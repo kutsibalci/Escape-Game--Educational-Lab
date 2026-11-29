@@ -369,7 +369,7 @@ class VadiKacisiGame {
       this._setKey(e.code, true, e.key);
 
       if (this.state === 'title' && e.code === 'Enter') {
-        this.startGame();
+        this.startWithLoading();
         return;
       }
       if (this.state === 'intro') {
@@ -508,7 +508,12 @@ class VadiKacisiGame {
       this.throwBottle(this._aimTarget);
     });
 
-    document.getElementById('btn-start').addEventListener('click', () => this.startGame());
+    document.getElementById('btn-start').addEventListener('click', () => this.startWithLoading());
+    // Last Pulse arayüzü: duraklatma ve sonuç ekranındaki "Ana Menü" butonları
+    ['lp-btn-main-menu', 'lp-btn-end-menu'].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (btn) btn.addEventListener('click', () => window.location.reload());
+    });
     document.getElementById('btn-start-garage').addEventListener('click', () => this.openGarage('title'));
     document.getElementById('btn-restart').addEventListener('click', () => this.restartGame());
     document.getElementById('btn-end-garage').addEventListener('click', () => this.openGarage('ended'));
@@ -652,6 +657,38 @@ class VadiKacisiGame {
     this.input.drift = false;
     this.input.fovIn = false;
     this.input.fovOut = false;
+  }
+
+  /**
+   * Last Pulse yükleme ekranı: menüden "Oyna" ile gelince araba + zombi
+   * animasyonlu bar dolar, sonra giriş sinematiği başlar.
+   */
+  startWithLoading() {
+    const ui = window.LastPulseUI;
+    const screen = document.getElementById('lp-loading');
+    if (!ui || !screen) {
+      this.startGame();
+      return;
+    }
+    if (this._lpLoading) return;
+    this._lpLoading = true;
+    this.sound.unlock();
+    this.ui.startOverlay.classList.add('hidden');
+    screen.classList.remove('hidden');
+    ui.setLoading(0);
+    const startedAt = performance.now();
+    const duration = 2600;
+    const timer = setInterval(() => {
+      const pct = Math.min(100, ((performance.now() - startedAt) / duration) * 100);
+      ui.setLoading(pct);
+      if (pct < 100) return;
+      clearInterval(timer);
+      setTimeout(() => {
+        screen.classList.add('hidden');
+        this._lpLoading = false;
+        this.startGame();
+      }, 250);
+    }, 40);
   }
 
   startGame() {
@@ -1995,6 +2032,7 @@ class VadiKacisiGame {
 
     this.ui.endBadge.textContent = won ? 'TAHLİYE TAMAMLANDI' : 'KAÇIŞ KESİLDİ';
     this.ui.endTitle.textContent = won ? "Tahliye Tepesi'ne Ulaştın" : 'Sürü Seni Durdurdu';
+    this.ui.endOverlay.classList.toggle('is-won', won);
     this.ui.endSubtitle.textContent = reason;
 
     this.ui.esRescued.textContent = `${this.passengers.length}`;
@@ -2069,6 +2107,17 @@ class VadiKacisiGame {
     this.ui.barStamina.className = `meter-fill ${this.player.staminaExhausted ? 'f-alert' : 'f-moss'}`;
     this.ui.valStamina.textContent = `${stamPct}`;
 
+    // Last Pulse nabız paneli: can, stamina ve sürü yaklaştıkça hızlanan nabız
+    if (window.LastPulseUI) {
+      const hordeNear = this.hordeZ - focusPos.z < 28;
+      window.LastPulseUI.setPulse({
+        hp: hpPct,
+        stamina: stamPct,
+        bpm: 72 + (100 - hpPct) * 0.5 + (hordeNear ? 40 : 0),
+        danger: hpPct < 35 || hordeNear,
+      });
+    }
+
     // Combo Pill
     if (this.vehicle.comboCount >= 2 && this.vehicle.comboTimer > 0) {
       this.ui.comboPill.classList.remove('hidden');
@@ -2120,7 +2169,8 @@ class VadiKacisiGame {
 
       this.ui.tauntCd.textContent = this.player.tauntCooldown > 0 ? `${this.player.tauntCooldown.toFixed(1)}s` : 'T';
       this.ui.btnTaunt.classList.toggle('cooldown', this.player.tauntCooldown > 0);
-      this.ui.cntBottle.textContent = `${this.player.bottleAmmo} · Q`;
+      this.ui.cntBottle.textContent = `${this.player.bottleAmmo}`;
+      this.ui.btnBottle.classList.toggle('is-empty', this.player.bottleAmmo <= 0);
       this.ui.btnBottle.classList.toggle('cooldown', this.player.bottleCooldown > 0 || this.player.bottleAmmo <= 0);
       this.ui.fireRingCd.textContent =
         this.player.fireRingCooldown > 0 ? `${this.player.fireRingCooldown.toFixed(1)}s` : 'G';
@@ -2789,6 +2839,16 @@ class VadiKacisiGame {
 }
 
 const game = new VadiKacisiGame();
+
+// Last Pulse açılışı: çene kapanır, ağız açılınca ana menü görünür
+if (window.LastPulseUI && game.state === 'title') {
+  game.ui.startOverlay.classList.add('hidden');
+  window.LastPulseUI.playBite(() => {
+    game.ui.startOverlay.classList.remove('hidden');
+    window.LastPulseUI.setMenuPanel('play');
+  });
+}
+
 if (import.meta.env.DEV) {
   window.__vadiGame = game;
 }

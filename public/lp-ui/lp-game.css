@@ -1,0 +1,73 @@
+/* ==========================================================================
+   Last Pulse arayüzünün oyuna özel ayarları
+   lp-ui.css paketteki gibi kalır; oyunun mevcut id'leri ve sınıflarıyla
+   (hidden, cooldown, active, is-locked …) uyum için gereken ekler burada.
+   ========================================================================== */
+
+/* Ekran okuyucu için görünmeyen etiketler (main.js metinlerini güncellemeye devam eder) */
+.lp-sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+
+/* --------------------------- Oyun içi HUD --------------------------- */
+#hud .lp-sq, #hud .lp-tab, #hud .lp-dock { pointer-events: auto; }
+#hud .lp-sq, #hud .lp-tab { font-family: Rubik, 'Segoe UI', system-ui, sans-serif; }
+#hud .hud-bottom .radar-cluster { margin-left: auto; }
+#hud .lp-hud-pulse { left: 16px; bottom: 14px; }
+#hud .lp-hud-dock { bottom: 18px; }
+
+.lp-sq__icon svg { width: 26px; height: 26px; }
+.lp-sq--item .lp-sq__icon svg, .lp-sq--top .lp-sq__icon svg { width: 22px; height: 22px; }
+
+/* main.js'in koyduğu durum sınıfları */
+.lp-sq.cooldown .lp-sq__bg { filter: brightness(.6); }
+.lp-sq.cooldown .lp-sq__icon { opacity: .55; }
+.lp-sq.is-locked { opacity: .55; }
+.lp-sq.is-paused .lp-sq__bg { filter: hue-rotate(160deg) saturate(1.4); }
+
+/* Kare taşın altındaki küçük etiket (kamera modu, in / bin) */
+.lp-sq__tag {
+  position: absolute; left: 50%; bottom: -21px; transform: translateX(-50%);
+  font: 900 10px Rubik, sans-serif; letter-spacing: .08em; color: #fff8ec; white-space: nowrap;
+  text-shadow: 1.5px 0 0 #1e241f, -1.5px 0 0 #1e241f, 0 1.5px 0 #1e241f, 0 -1.5px 0 #1e241f, 0 2.5px 0 #1e241f;
+  pointer-events: none;
+}
+
+/* ------------------------ Menü / duraklatma ------------------------ */
+.lp-btn__icon svg { width: 24px; height: 24px; }
+.lp-btn--sm .lp-btn__icon svg { width: 21px; height: 21px; }
+
+/* main.js'in metnini değiştirdiği buton yazısı (SES: AÇIK / KAPALI) */
+.lp-btn__txt {
+  position: relative; white-space: nowrap; color: var(--lp-light);
+  text-shadow: 3px 0 0 #1e241f, -3px 0 0 #1e241f, 0 3px 0 #1e241f, 0 -3px 0 #1e241f,
+    2px 2px 0 #1e241f, -2px 2px 0 #1e241f, 2px -2px 0 #1e241f, -2px -2px 0 #1e241f, 0 5px 0 #1e241f;
+  transition: color .12s;
+}
+.lp-btn:hover .lp-btn__txt { color: #ffe58a; }
+
+/* Motor sesi seçici: oyun "active" sınıfını kullanır */
+.lp-seg button.active { background: var(--lp-ink); color: var(--lp-paper); }
+
+/* ----------------------------- Sonuç ----------------------------- */
+.lp-end-title {
+  margin: 10px 0 2px; font-family: 'Lilita One', Rubik, sans-serif; font-size: 46px; font-weight: 400;
+  letter-spacing: .03em; line-height: 1.05; text-align: center; color: #e2574a;
+  text-shadow: 4px 0 0 #1e241f, -4px 0 0 #1e241f, 0 4px 0 #1e241f, 0 -4px 0 #1e241f,
+    3px 3px 0 #1e241f, -3px 3px 0 #1e241f, 3px -3px 0 #1e241f, -3px -3px 0 #1e241f, 0 7px 0 #1e241f;
+}
+#end-overlay.is-won .lp-end-title { color: #8ee65a; }
+#end-overlay.is-won .lp-death__ecg path { stroke: #8ee65a; stroke-dasharray: 560; animation: lp-ecg-s 2.2s linear infinite; }
+.lp-cell__v--sm { font-size: 21px; line-height: 1.55; }
+#end-overlay .lp-death__body { top: 18px; }
+#end-overlay .lp-death__ecg { margin-top: 8px; }
+#end-overlay .lp-death__sub { margin: 10px 0 12px; }
+#end-overlay #end-log-list { max-height: 70px; overflow-y: auto; font-size: 13px; }
+#end-overlay .lp-death__actions { margin-top: 30px; }
+
+/* --------------------- Küçük ekranlar (dizüstü) --------------------- */
+@media (max-height: 860px) { #pause-overlay .lp-pause, #end-overlay .lp-death { zoom: .9; } }
+@media (max-height: 770px) { #pause-overlay .lp-pause, #end-overlay .lp-death { zoom: .8; } .lp-menu { zoom: .9; } }
+@media (max-height: 680px) { #pause-overlay .lp-pause, #end-overlay .lp-death { zoom: .7; } .lp-menu { zoom: .8; } }
+@media (max-width: 1180px) { .lp-menu__card { width: 360px; } }

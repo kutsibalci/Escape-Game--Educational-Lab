@@ -1,0 +1,310 @@
+/* ==========================================================================
+   Last Pulse — Arayüz paketi (menü, yükleme, HUD, duraklatma, ölüm, ısırık geçişi)
+   Arka plan yoktur: her şey oyunun 3D sahnesinin üstüne biner.
+   Tüm sınıflar "lp-" ile başlar; oyunun mevcut styles.css'iyle çakışmaz.
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@500;700;900&display=swap');
+
+@font-face {
+  font-family: 'Foul Fiend';
+  src: url('fonts/FoulFiend.ttf') format('truetype');
+  font-display: block;
+}
+
+:root {
+  --lp-ink: #1e241f;
+  --lp-ink-soft: #434d44;
+  --lp-paper: #f3ece0;
+  --lp-paper-2: #e6dcc8;
+  --lp-ochre: #e08d22;
+  --lp-ochre-deep: #be7012;
+  --lp-yellow: #f2d23a;
+  --lp-alert: #d64c3b;
+  --lp-teal: #27948d;
+  --lp-light: #fff8ec;
+  --lp-grass: #7dc43c;
+  --lp-grass-hi: #8fd14a;
+}
+
+/* --------------------------------------------------------------------------
+   Kök katman: oyunda tam ekran, tıklamaları sadece arayüz elemanları alır
+   -------------------------------------------------------------------------- */
+.lp-root {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  font-family: Rubik, 'Segoe UI', system-ui, sans-serif;
+  color: var(--lp-ink);
+  overflow: hidden;
+}
+.lp-root *, .lp-root *::before, .lp-root *::after { box-sizing: border-box; }
+.lp-screen { position: absolute; inset: 0; display: none; pointer-events: none; }
+.lp-screen.is-active { display: block; }
+/* Oyun modu: <div class="lp-root" data-mode="game"> — main.js'in kullandığı
+   "hidden" sınıfıyla çalışır; ekranlar hidden değilse görünür. */
+.lp-root[data-mode="game"] .lp-screen { display: block; }
+.lp-root[data-mode="game"] .lp-screen.hidden { display: none; }
+.lp-screen button, .lp-screen a, .lp-screen input, .lp-screen .lp-card,
+.lp-screen .lp-tab, .lp-screen .lp-dock { pointer-events: auto; }
+.lp-dim { position: absolute; inset: 0; background: rgba(30, 36, 31, .32); pointer-events: auto; }
+.lp-center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.lp-sprites { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* Kaya renkleri: SVG yüzeyleri bu değişkenlerden boyanır */
+.lp-rock-gray   { --r1: #8d8797; --r2: #7a7484; --r3: #6e6878; --r4: #5a5565; }
+.lp-rock-orange { --r1: #f39a45; --r2: #e2741f; --r3: #d0661a; --r4: #b4550f; }
+.lp-rock-red    { --r1: #e8695a; --r2: #d64c3b; --r3: #c03f31; --r4: #a1342a; }
+.lp-rock-light  { --r1: #dcd7e3; --r2: #cdc7d6; --r3: #bdb7c8; --r4: #a7a1b3; }
+
+/* --------------------------------------------------------------------------
+   Başlık (LAST PULSE) ve nabız çizgisi
+   -------------------------------------------------------------------------- */
+.lp-title { display: grid; font-family: 'Foul Fiend', Rubik, sans-serif; font-size: 112px; line-height: 1; letter-spacing: .02em; white-space: nowrap; }
+.lp-title > span { grid-area: 1 / 1; }
+.lp-title__o1 { color: var(--lp-ink); -webkit-text-stroke: .27em var(--lp-ink); text-shadow: 0 .09em 0 var(--lp-ink); }
+.lp-title__o2 { color: var(--lp-yellow); -webkit-text-stroke: .16em var(--lp-yellow); }
+.lp-title__f  { color: #3fbf5f; -webkit-text-stroke: .045em #1b7a3a; }
+.lp-title--red .lp-title__f { color: #e2574a; -webkit-text-stroke-color: #8a2a1e; }
+
+@keyframes lp-ecg { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
+.lp-ecg__line { stroke-dasharray: 1000; animation: lp-ecg 2.6s linear infinite; }
+
+/* --------------------------------------------------------------------------
+   Kaya buton (menü, duraklatma, ölüm)
+   -------------------------------------------------------------------------- */
+.lp-btn {
+  position: relative; display: flex; align-items: center; gap: 12px;
+  width: 400px; height: 64px; padding: 6px 26px 0;
+  background: transparent; border: 0; cursor: pointer;
+  font-family: 'Lilita One', Rubik, sans-serif; font-size: 27px; letter-spacing: .04em;
+  text-decoration: none; text-align: left; color: var(--lp-light);
+  transition: transform .12s;
+}
+.lp-btn--lg { height: 76px; font-size: 34px; }
+.lp-btn--fluid { width: 100%; }
+.lp-btn--sm { height: 56px; font-size: 21px; padding: 6px 18px 0; }
+.lp-btn__rock { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.lp-btn__head { position: absolute; right: 34px; top: -30px; width: 50px; height: 50px; transition: transform .22s cubic-bezier(.3, 1.7, .5, 1); }
+.lp-btn--sm .lp-btn__head { right: 22px; top: -27px; width: 44px; height: 44px; }
+.lp-btn__hands { position: absolute; right: 28px; top: -7px; width: 62px; height: 16px; overflow: visible; }
+.lp-btn--sm .lp-btn__hands { right: 16px; width: 56px; height: 15px; }
+.lp-btn__icon { position: relative; display: flex; color: var(--lp-light); filter: drop-shadow(1.5px 0 0 #1e241f) drop-shadow(-1.5px 0 0 #1e241f) drop-shadow(0 1.5px 0 #1e241f) drop-shadow(0 -1.5px 0 #1e241f) drop-shadow(0 3px 0 #1e241f); }
+.lp-btn__label { position: relative; display: grid; }
+.lp-btn__label > span { grid-area: 1 / 1; white-space: nowrap; }
+.lp-btn__label .o { color: var(--lp-ink); -webkit-text-stroke: 7px var(--lp-ink); text-shadow: 0 4px 0 var(--lp-ink); }
+.lp-btn__label .f { color: var(--lp-light); transition: color .12s; }
+.lp-btn .lp-key { margin-left: auto; margin-right: 64px; }
+.lp-btn:hover, .lp-btn.is-active { transform: translateY(-3px); }
+.lp-btn:hover .lp-btn__head, .lp-btn.is-active .lp-btn__head { transform: translateY(-11px) rotate(-7deg); }
+.lp-btn:hover .lp-btn__label .f, .lp-btn.is-active .lp-btn__label .f { color: #ffe58a; }
+.lp-btn:active { transform: translateY(3px); }
+.lp-btn:focus-visible { outline: 4px solid var(--lp-ochre); outline-offset: 6px; border-radius: 8px; }
+.lp-btn.is-locked { cursor: not-allowed; }
+.lp-btn.is-locked:hover { transform: none; }
+.lp-btn.is-locked .lp-btn__rock, .lp-btn.is-locked .lp-btn__head, .lp-btn.is-locked .lp-btn__hands { filter: grayscale(1) brightness(.85); }
+.lp-btn.is-locked .lp-btn__head { transform: none; }
+.lp-btn__tag { position: absolute; left: 40%; top: -13px; transform: rotate(-4deg); background: var(--lp-yellow); color: var(--lp-ink); border: 3px solid var(--lp-ink); border-radius: 4px; padding: 1px 7px; font-family: Rubik, sans-serif; font-size: 11px; font-weight: 900; letter-spacing: .06em; }
+
+/* --------------------------------------------------------------------------
+   Küçük parçalar: tuş etiketi, çip, kağıt kart, segment seçici
+   -------------------------------------------------------------------------- */
+.lp-key { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 5px; background: #fff; color: var(--lp-ink); border: 3px solid var(--lp-ink); border-radius: 5px; font-family: Rubik, sans-serif; font-size: 10px; font-weight: 900; letter-spacing: 0; }
+.lp-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--lp-paper); color: var(--lp-ink); border: 3px solid var(--lp-ink); border-radius: 6px; box-shadow: 0 3px 0 var(--lp-ink); padding: 4px 10px; font-size: 12px; font-weight: 900; letter-spacing: .1em; white-space: nowrap; }
+.lp-chip--dark { background: var(--lp-ink); color: var(--lp-paper); box-shadow: none; border: 0; border-radius: 4px; }
+.lp-chip--ochre { background: var(--lp-ochre); }
+.lp-card { background: var(--lp-paper); color: var(--lp-ink); border: 4px solid var(--lp-ink); border-radius: 8px; box-shadow: 0 7px 0 var(--lp-ink); padding: 20px 24px; }
+.lp-card__head { font-size: 13px; font-weight: 900; letter-spacing: .14em; margin: 0 0 12px; }
+.lp-well { background: var(--lp-paper-2); border-radius: 6px; padding: 14px 16px; }
+.lp-seg { display: flex; border: 3px solid var(--lp-ink); border-radius: 6px; overflow: hidden; }
+.lp-seg button { font-family: Rubik, sans-serif; font-size: 12px; font-weight: 900; letter-spacing: .05em; padding: 7px 10px; min-height: 34px; border: 0; background: transparent; color: var(--lp-ink); cursor: pointer; }
+.lp-seg button.is-on { background: var(--lp-ink); color: var(--lp-paper); }
+.lp-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; font-weight: 700; }
+.lp-row input[type=range] { width: 150px; accent-color: var(--lp-ochre); }
+.lp-row output { width: 34px; text-align: right; font-weight: 900; }
+.lp-kbd { display: inline-block; min-width: 28px; text-align: center; font-size: 12px; font-weight: 900; background: #fff; color: var(--lp-ink); border: 3px solid var(--lp-ink); border-bottom-width: 5px; border-radius: 6px; padding: 1px 6px; }
+.lp-num { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--lp-ochre); border: 3px solid var(--lp-ink); font-weight: 900; font-size: 14px; }
+.lp-stat { background: var(--lp-paper-2); border-radius: 6px; padding: 8px 10px; }
+.lp-stat__k { font-size: 10px; font-weight: 900; letter-spacing: .1em; color: var(--lp-ink-soft); }
+.lp-stat__v { font-size: 18px; font-weight: 900; }
+
+/* --------------------------------------------------------------------------
+   1 · ANA MENÜ
+   -------------------------------------------------------------------------- */
+.lp-menu__title { position: absolute; left: 44px; top: 92px; display: flex; flex-direction: column; align-items: flex-start; }
+.lp-menu__title .lp-title { font-size: 96px; }
+.lp-menu__nav { position: absolute; left: 48px; top: 262px; display: flex; flex-direction: column; gap: 24px; }
+.lp-menu__card { position: absolute; right: 48px; top: 250px; width: 430px; }
+.lp-menu__foot { position: absolute; right: 48px; bottom: 18px; display: flex; gap: 16px; align-items: center; font-size: 12px; font-weight: 900; letter-spacing: .08em; }
+.lp-panel { display: none; }
+.lp-panel.is-active { display: block; }
+.lp-radio { margin: 12px 0 14px; min-height: 88px; font-family: 'Courier New', monospace; font-size: 15px; font-weight: 700; line-height: 1.55; }
+@keyframes lp-blink { 50% { opacity: .25; } }
+.lp-rec { width: 10px; height: 10px; border-radius: 50%; background: var(--lp-alert); animation: lp-blink 1.2s steps(1) infinite; }
+
+/* --------------------------------------------------------------------------
+   2 · YÜKLEME (araba + koşan zombiler + zombi kafalı bar)
+   -------------------------------------------------------------------------- */
+.lp-loading__title { position: absolute; left: 0; right: 0; top: 54px; display: flex; justify-content: center; }
+.lp-loading__title .lp-title { font-size: 84px; }
+.lp-loading__tip { position: absolute; left: 0; right: 0; top: 190px; display: flex; justify-content: center; }
+.lp-loading__tip .lp-card { display: flex; align-items: center; gap: 12px; max-width: 760px; padding: 10px 18px; font-size: 16px; font-weight: 700; box-shadow: 0 6px 0 var(--lp-ink); }
+.lp-load { --p: 0; position: absolute; left: 50%; bottom: 96px; width: min(1000px, 82vw); transform: translateX(-50%); }
+.lp-load__lane { position: relative; height: 112px; }
+.lp-load__car { position: absolute; bottom: 4px; left: calc(var(--p) * 1%); width: 200px; height: 104px; transform: translateX(-100%); }
+.lp-load__zombie { position: absolute; bottom: 0; width: 80px; height: 100px; transform: translateX(-100%); }
+.lp-load__zombie:nth-child(2) { left: calc(var(--p) * 1% - 190px); }
+.lp-load__zombie:nth-child(3) { left: calc(var(--p) * 1% - 274px); bottom: 6px; }
+.lp-load__zombie:nth-child(4) { left: calc(var(--p) * 1% - 358px); }
+.lp-load__bar { position: relative; height: 56px; background: #6e6878; border: 4px solid var(--lp-ink); border-radius: 10px; box-shadow: inset 0 6px 0 #5a5565, 0 6px 0 var(--lp-ink); padding: 4px 10px; display: flex; align-items: center; gap: 4px; }
+.lp-load__grass { position: absolute; left: -4px; right: -4px; top: -12px; height: 16px; width: calc(100% + 8px); }
+.lp-load__head { flex: none; width: 34px; height: 34px; opacity: 0; transform: scale(.2) translateY(12px); transition: opacity .2s, transform .4s cubic-bezier(.3, 1.8, .5, 1); }
+.lp-load__head.is-on { opacity: 1; transform: scale(1) translateY(0); }
+.lp-load__meta { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.lp-load__label { font-size: 16px; font-weight: 900; letter-spacing: .12em; }
+.lp-load__pct { margin-left: auto; font-family: 'Lilita One', Rubik, sans-serif; font-size: 30px; color: var(--lp-light); -webkit-text-stroke: 1.5px var(--lp-ink); text-shadow: 0 3px 0 var(--lp-ink); }
+@keyframes lp-leg { from { transform: rotate(-32deg); } to { transform: rotate(32deg); } }
+@keyframes lp-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes lp-spin { to { transform: rotate(360deg); } }
+@keyframes lp-beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.25); } 30% { transform: scale(1); } 45% { transform: scale(1.15); } }
+@keyframes lp-dust { 0% { opacity: .8; transform: translate(0, 0) scale(.6); } 100% { opacity: 0; transform: translate(-40px, -12px) scale(1.4); } }
+.lp-run { animation: lp-bob .3s ease-in-out infinite; }
+.lp-leg-a { animation: lp-leg .3s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 0; }
+.lp-leg-b { animation: lp-leg .3s ease-in-out infinite alternate-reverse; transform-box: fill-box; transform-origin: 50% 0; }
+.lp-car { animation: lp-bob .25s ease-in-out infinite; }
+.lp-wheel { animation: lp-spin .5s linear infinite; transform-box: fill-box; transform-origin: center; }
+.lp-dust { animation: lp-dust .7s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.lp-beat { animation: lp-beat 1.1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+
+/* --------------------------------------------------------------------------
+   3 · OYUN İÇİ HUD
+   -------------------------------------------------------------------------- */
+.lp-hud__tl { position: absolute; left: 24px; top: 24px; display: flex; align-items: center; gap: 16px; }
+.lp-hud__tr { position: absolute; right: 24px; top: 24px; display: flex; align-items: center; gap: 16px; }
+.lp-hud__compass { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); width: 440px; pointer-events: none; }
+.lp-compass { position: relative; height: 40px; background: var(--lp-paper); border: 3px solid var(--lp-ink); border-radius: 6px; box-shadow: 0 4px 0 var(--lp-ink); overflow: hidden; }
+.lp-compass__ticks { position: absolute; inset: 0; display: flex; justify-content: space-around; align-items: center; font-size: 14px; font-weight: 900; letter-spacing: .1em; color: #8a8f88; }
+.lp-compass__mark { position: absolute; top: 5px; bottom: 5px; width: 4px; border-radius: 2px; background: var(--lp-ochre); left: var(--goal, 62%); }
+.lp-hud__hint { position: absolute; left: 50%; bottom: 124px; transform: translateX(-50%); }
+.lp-hud__hint[hidden] { display: none; }
+
+/* Kare taş buton */
+.lp-sq { position: relative; width: 64px; height: 64px; display: inline-flex; align-items: center; justify-content: center; flex: none; padding: 0; border: 0; background: transparent; cursor: pointer; text-decoration: none; transition: transform .12s; }
+.lp-sq--item { width: 54px; height: 54px; }
+.lp-sq--top { width: 58px; height: 58px; }
+.lp-sq:hover { transform: translateY(-2px); }
+.lp-sq:active { transform: translateY(4px); }
+.lp-sq:focus-visible { outline: 4px solid var(--lp-ochre); outline-offset: 4px; border-radius: 6px; }
+.lp-sq__bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.lp-sq__icon { position: relative; display: flex; margin-top: 4px; color: var(--lp-light); filter: drop-shadow(1.5px 0 0 #1e241f) drop-shadow(-1.5px 0 0 #1e241f) drop-shadow(0 1.5px 0 #1e241f) drop-shadow(0 -1.5px 0 #1e241f) drop-shadow(0 3px 0 #1e241f); }
+.lp-sq__icon--fire { color: #ff8a5c; }
+.lp-sq__icon--car { color: #6fe6d8; }
+.lp-sq .lp-key { position: absolute; right: -7px; bottom: -8px; min-width: 20px; height: 20px; border-width: 2.5px; padding: 0 4px; }
+.lp-sq__count { position: absolute; right: -8px; top: -10px; min-width: 22px; height: 22px; padding: 0 4px; border-radius: 11px; background: var(--lp-yellow); border: 2.5px solid var(--lp-ink); font-size: 11px; font-weight: 900; color: var(--lp-ink); display: flex; align-items: center; justify-content: center; }
+.lp-sq__cd { --cd: 0; position: absolute; left: 5px; top: 8px; right: 4px; bottom: 7px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-family: 'Lilita One', Rubik, sans-serif; font-size: 22px; color: #fff; pointer-events: none; background: conic-gradient(rgba(30, 36, 31, .75) calc(var(--cd) * 1turn), rgba(30, 36, 31, 0) 0); }
+.lp-sq__cd[hidden] { display: none; }
+.lp-sq__glow { position: absolute; left: 2px; top: 4px; right: 2px; bottom: 4px; border-radius: 6px; pointer-events: none; }
+@keyframes lp-ready { 0% { box-shadow: 0 0 0 0 rgba(242, 210, 58, .95); } 100% { box-shadow: 0 0 0 14px rgba(242, 210, 58, 0); } }
+.lp-sq.is-ready .lp-sq__glow { animation: lp-ready .9s ease-out 2; }
+.lp-sq.is-empty .lp-sq__bg { filter: grayscale(1) brightness(.75); }
+.lp-sq.is-empty .lp-sq__icon { color: #b9b4c0; }
+.lp-sq.is-empty .lp-sq__count { background: #c3bdcc; }
+
+.lp-dock { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; background: rgba(30, 36, 31, .28); border-radius: 14px; padding: 16px 20px; }
+.lp-dock__sep { width: 3px; height: 50px; border-radius: 2px; background: rgba(30, 36, 31, .4); }
+.lp-dock__group { display: flex; gap: 16px; }
+.lp-dock__group[hidden] { display: none; }
+
+/* Taş tablet paneller (nabız, harita) */
+.lp-tab { position: absolute; bottom: 22px; width: 300px; height: 164px; padding: 20px 22px; color: var(--lp-ink); background: transparent; border: 0; text-align: left; font-family: Rubik, sans-serif; }
+.lp-tab--left { left: 24px; cursor: pointer; }
+.lp-tab--right { right: 24px; }
+.lp-tab__bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.lp-tab--right .lp-tab__bg { transform: scaleX(-1); }
+.lp-tab__in { position: relative; display: flex; flex-direction: column; gap: 7px; }
+.lp-tab__row { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 900; letter-spacing: .12em; }
+.lp-tab__big { margin-left: auto; font-family: 'Lilita One', Rubik, sans-serif; font-size: 22px; letter-spacing: .03em; }
+.lp-screen-dark { height: 44px; border-radius: 6px; background: #23282e; box-shadow: inset 0 4px 0 #14181c; overflow: hidden; }
+.lp-bar { display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 900; letter-spacing: .1em; }
+.lp-bar__k { width: 56px; }
+.lp-bar__t { flex: 1; height: 11px; border-radius: 6px; background: #9b95a8; box-shadow: inset 0 3px 0 #7f7990; overflow: hidden; }
+.lp-bar__f { height: 100%; border-radius: 6px; width: 50%; transition: width .2s; }
+.lp-bar__v { width: 24px; text-align: right; }
+@keyframes lp-ecg-s { from { stroke-dashoffset: 560; } to { stroke-dashoffset: 0; } }
+.lp-pulse__line { stroke-dasharray: 560; animation: lp-ecg-s 2.2s linear infinite; stroke: #8ee65a; }
+.lp-pulse__heart { animation: lp-beat 1.1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.lp-tab.is-danger .lp-pulse__line { animation-duration: .9s; stroke: #ff6a52; }
+.lp-tab.is-danger .lp-pulse__heart { animation-duration: .45s; }
+.lp-tab.is-danger #lp-bpm { color: #ae3627; }
+.lp-tab.is-danger #lp-hp-fill { background: #ff6a52 !important; }
+
+/* --------------------------------------------------------------------------
+   4 · DURAKLATMA
+   -------------------------------------------------------------------------- */
+.lp-pause { width: 860px; padding: 28px 36px 36px; box-shadow: 0 9px 0 var(--lp-ink); }
+.lp-pause__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+.lp-pause__head .lp-title { font-size: 56px; }
+.lp-pause__grid { display: grid; grid-template-columns: 340px 1fr; gap: 48px; }
+.lp-pause__left { display: flex; flex-direction: column; gap: 18px; }
+.lp-pause__right { display: flex; flex-direction: column; gap: 24px; padding-top: 14px; }
+.lp-crew { display: flex; flex-wrap: wrap; gap: 10px; }
+.lp-crew__item { display: flex; align-items: center; gap: 8px; background: var(--lp-paper); border: 3px solid var(--lp-ink); border-radius: 6px; padding: 6px 10px; font-size: 13px; font-weight: 900; }
+.lp-crew__dot { width: 14px; height: 14px; border: 2px solid var(--lp-ink); }
+.lp-confirm { background: #fbe3dd; border: 3px solid var(--lp-ink); border-radius: 6px; padding: 10px 12px; }
+.lp-confirm[hidden] { display: none; }
+.lp-confirm p { margin: 0 0 8px; font-size: 14px; font-weight: 700; }
+.lp-confirm__row { display: flex; gap: 10px; }
+.lp-flat-btn { flex: 1; min-height: 44px; padding: 0 14px; border: 3px solid var(--lp-ink); border-radius: 6px; box-shadow: 0 4px 0 var(--lp-ink); background: var(--lp-paper); color: var(--lp-ink); font-family: 'Lilita One', Rubik, sans-serif; font-size: 17px; letter-spacing: .04em; cursor: pointer; }
+.lp-flat-btn--danger { background: var(--lp-alert); color: var(--lp-light); }
+.lp-flat-btn:active { transform: translateY(3px); box-shadow: 0 0 0 var(--lp-ink); }
+
+/* --------------------------------------------------------------------------
+   5 · NABIZ DURDU (ölüm) — zombi ellerinin tuttuğu taş tablet
+   -------------------------------------------------------------------------- */
+@keyframes lp-rise { 0% { transform: translateY(300px); } 60% { transform: translateY(-14px); } 80% { transform: translateY(6px); } 100% { transform: translateY(0); } }
+@keyframes lp-grip { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
+@keyframes lp-fall { 0% { transform: translateY(-30px); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(120px); opacity: 0; } }
+@keyframes lp-flat { from { stroke-dashoffset: 760; } to { stroke-dashoffset: 0; } }
+.lp-death { position: relative; width: 864px; height: 572px; animation: lp-rise 1s cubic-bezier(.3, .9, .4, 1) both; }
+.lp-death__art { position: absolute; left: -210px; top: -118px; width: 1280px; height: 960px; overflow: visible; pointer-events: none; }
+.lp-death__grip { animation: lp-grip 1.6s ease-in-out infinite; }
+.lp-death__fall { animation: lp-fall 2.6s linear infinite; }
+.lp-death__body { position: absolute; left: 80px; top: 32px; width: 700px; display: flex; flex-direction: column; align-items: center; pointer-events: auto; }
+.lp-death__body .lp-title { font-size: 70px; }
+.lp-death__ecg { margin-top: 12px; width: 640px; height: 46px; }
+.lp-death__ecg path { stroke-dasharray: 760; animation: lp-flat 2.2s ease-out .6s both; }
+.lp-death__sub { margin: 12px 0 16px; font-size: 16px; font-weight: 700; text-align: center; }
+.lp-death__stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; width: 100%; }
+.lp-cell { background: rgba(30, 36, 31, .1); border-radius: 6px; box-shadow: inset 0 4px 0 rgba(30, 36, 31, .14); padding: 10px 14px; }
+.lp-cell__k { font-size: 11px; font-weight: 900; letter-spacing: .12em; color: var(--lp-ink-soft); }
+.lp-cell__v { font-family: 'Lilita One', Rubik, sans-serif; font-size: 28px; letter-spacing: .02em; line-height: 1.15; }
+.lp-death__log { width: 100%; margin-top: 12px; font-size: 14px; line-height: 1.5; }
+.lp-death__log ul { margin: 4px 0 0; padding-left: 18px; }
+.lp-death__actions { display: flex; gap: 22px; width: 100%; margin-top: 34px; }
+.lp-death__actions .lp-btn { flex: 1; width: auto; }
+
+/* --------------------------------------------------------------------------
+   6 · ISIRIK GEÇİŞİ (intro sonunda menüye geçerken)
+   -------------------------------------------------------------------------- */
+.lp-bite { position: absolute; inset: 0; display: none; pointer-events: none; z-index: 5; }
+.lp-bite.is-playing { display: block; pointer-events: auto; }
+.lp-bite__dark { position: absolute; inset: 0; background: #4a1f2a; opacity: 0; }
+.lp-bite__jaw { position: absolute; left: 0; width: 100%; height: 65%; }
+.lp-bite__jaw--top { top: 0; transform: translateY(-112%); }
+.lp-bite__jaw--bottom { top: 35%; transform: translateY(112%); }
+.lp-bite__ham { position: absolute; left: 0; right: 0; top: 41%; display: flex; justify-content: center; opacity: 0; font-family: 'Lilita One', Rubik, sans-serif; font-size: 96px; letter-spacing: .04em; color: var(--lp-light); -webkit-text-stroke: 4px var(--lp-ink); text-shadow: 0 8px 0 var(--lp-ink); }
+@keyframes lp-jaw-top { 0% { transform: translateY(-112%); } 15% { transform: translateY(-48%); animation-timing-function: ease-in-out; } 28% { transform: translateY(-56%); animation-timing-function: cubic-bezier(.75, 0, 1, .6); } 34% { transform: translateY(0); } 37% { transform: translateY(-3%); } 40%, 52% { transform: translateY(0); } 56% { transform: translateY(-9%); } 60%, 66% { transform: translateY(0); animation-timing-function: cubic-bezier(.55, 0, .25, 1); } 100% { transform: translateY(-116%); } }
+@keyframes lp-jaw-bottom { 0% { transform: translateY(112%); } 15% { transform: translateY(48%); animation-timing-function: ease-in-out; } 28% { transform: translateY(56%); animation-timing-function: cubic-bezier(.75, 0, 1, .6); } 34% { transform: translateY(0); } 37% { transform: translateY(3%); } 40%, 52% { transform: translateY(0); } 56% { transform: translateY(9%); } 60%, 66% { transform: translateY(0); animation-timing-function: cubic-bezier(.55, 0, .25, 1); } 100% { transform: translateY(116%); } }
+@keyframes lp-bite-dark { 0% { opacity: 0; } 15% { opacity: .55; } 34%, 64% { opacity: 1; } 72%, 100% { opacity: 0; } }
+@keyframes lp-ham { 0%, 33% { opacity: 0; transform: scale(.3) rotate(-8deg); } 36% { opacity: 1; transform: scale(1.15) rotate(-4deg); } 42% { opacity: 1; transform: scale(1) rotate(-4deg); } 50%, 100% { opacity: 0; transform: scale(1) rotate(-4deg); } }
+@keyframes lp-shake { 0%, 33.5% { transform: translate(0, 0); } 35% { transform: translate(-14px, 9px); } 37% { transform: translate(12px, -7px); } 39% { transform: translate(-6px, 4px); } 41%, 55% { transform: translate(0, 0); } 57% { transform: translate(7px, 5px); } 59%, 100% { transform: translate(0, 0); } }
+.lp-bite.is-playing { animation: lp-shake 3.4s linear forwards; }
+.lp-bite.is-playing .lp-bite__jaw--top { animation: lp-jaw-top 3.4s forwards; }
+.lp-bite.is-playing .lp-bite__jaw--bottom { animation: lp-jaw-bottom 3.4s forwards; }
+.lp-bite.is-playing .lp-bite__dark { animation: lp-bite-dark 3.4s forwards; }
+.lp-bite.is-playing .lp-bite__ham { animation: lp-ham 3.4s forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-root *, .lp-root *::before, .lp-root *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

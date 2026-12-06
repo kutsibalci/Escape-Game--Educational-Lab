@@ -312,6 +312,18 @@
 
       <!-- Transient Notification Strip, Live NPC Subtitle Strip & Context Prompt -->
       <div id="toast-box" class="toast-box"></div>
+      <!-- İlk oyun öğreticisi (Faz 4.3) -->
+      <div id="tutorial-box" class="tutorial-box hidden" role="status" aria-live="polite">
+        <div class="tutorial-box__head">
+          <span class="tutorial-box__tag" data-i18n="tut.tag">ÖĞRETİCİ</span>
+          <span class="tutorial-box__count" data-tut="count">1/6</span>
+          <button type="button" id="tutorial-skip" class="tutorial-box__skip" data-i18n="tut.skip">GEÇ</button>
+        </div>
+        <div class="tutorial-box__title" data-tut="title"></div>
+        <div class="tutorial-box__body" data-tut="body"></div>
+        <div class="tutorial-box__keys" data-tut="keys"></div>
+        <div class="tutorial-box__track"><div class="tutorial-box__bar" data-tut="bar"></div></div>
+      </div>
       <div id="npc-chatter-box" class="npc-chatter-box hidden"></div>
       <div id="npc-subtitle-bar" class="npc-subtitle-bar hidden"></div>
       <div id="context-prompt" class="context-prompt hidden"></div>
@@ -1089,6 +1101,12 @@
                 <div class="lp-seg" id="lp-set-lang">
                   <button type="button" data-lang="tr" class="is-on">TÜRKÇE</button>
                   <button type="button" data-lang="en">ENGLISH</button>
+                </div>
+              </div>
+              <div class="lp-row">
+                <span data-i18n="tut.setting">İlk Oyun Öğreticisi</span>
+                <div class="lp-seg" id="lp-set-tutorial">
+                  <button type="button" id="lp-tutorial-replay" data-i18n="tut.replay">TEKRAR GÖSTER</button>
                 </div>
               </div>
               <h3 class="lp-set-subhead" data-i18n="a11y.head">ERİŞİLEBİLİRLİK</h3>

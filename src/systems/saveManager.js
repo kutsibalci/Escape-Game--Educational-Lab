@@ -72,6 +72,7 @@ export function createDefaultSaveState() {
     graphicsQuality: 'medium',
     language: 'tr',
     accessibility: createDefaultAccessibility(),
+    tutorialDone: false,
     baseUnlocked: false,
     baseLevel: 1,
     materials: createEmptyMaterials(DEFAULT_STARTER_MATERIALS),
@@ -109,6 +110,9 @@ function sanitizeSaveState(raw) {
     base.language = raw.language;
   }
   base.accessibility = sanitizeAccessibility(raw.accessibility);
+  // Alan eski kayıtlarda yok: daha önce en az bir sefer oynamış oyuncuya öğretici gösterilmez
+  base.tutorialDone =
+    typeof raw.tutorialDone === 'boolean' ? raw.tutorialDone : Number(raw.stats?.totalRuns) > 0;
   base.version = SAVE_VERSION;
   base.baseLevel = Math.min(maxBaseLv, Math.max(1, Math.floor(Number(raw.baseLevel) || 1)));
   base.materials = createEmptyMaterials(raw.materials || DEFAULT_STARTER_MATERIALS);
@@ -336,6 +340,11 @@ export class SaveManager {
     this.state.accessibility = sanitizeAccessibility({ ...this.state.accessibility, ...patch });
     this.save();
     return this.state.accessibility;
+  }
+
+  setTutorialDone(done) {
+    this.state.tutorialDone = !!done;
+    this.save();
   }
 
   setLanguage(id) {

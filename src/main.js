@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { t, setLanguage, getLanguage } from './i18n/index.js';
+import { Tutorial } from './systems/tutorial.js';
 import {
   WORLD,
   VEHICLE,
@@ -1084,6 +1085,24 @@ class VadiKacisiGame {
       });
     }
     this._applyAccessibility(null);
+    // İlk oyun öğreticisi (Faz 4.3)
+    this.tutorial = new Tutorial({
+      box: document.getElementById('tutorial-box'),
+      nitroKey: () => this.skills.getSkillKeyLabel('vehicle', 'veh_nitro') || 'SHIFT',
+      onFinish: () => {
+        this.saveManager.setTutorialDone(true);
+        this.showToast(t('tut.done'));
+      },
+    });
+    document.getElementById('tutorial-skip')?.addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      this.tutorial.skip();
+    });
+    document.getElementById('lp-tutorial-replay')?.addEventListener('click', () => {
+      this.saveManager.setTutorialDone(false);
+      this.tutorial.resumeIndex = 0;
+      this.showToast(t('tut.replayToast'));
+    });
     document.querySelectorAll('#lp-set-eng button').forEach((btn) => {
       btn.addEventListener('click', () => {
         const eng = btn.dataset.eng;
@@ -2059,6 +2078,7 @@ class VadiKacisiGame {
   }
 
   returnToMainMenu() {
+    this.tutorial?.hide();
     this.sound.unlock();
     this.sound.updateEngine(0, false, false);
     this.sound.stopSurvivorHelp();
@@ -3616,6 +3636,14 @@ class VadiKacisiGame {
     this._hordeWarned = false;
     this._hordeThreatDist = Infinity;
     this._runCounted = false;
+    // Öğretici yalnızca Bölüm 1'de ve henüz bitirilmemişse; ilk oyun karesinde başlar
+    this.tutorial?.hide();
+    this._tutorialPending = !this.saveManager.state.tutorialDone && this.level === 1;
+    this._tutHeldHorde = false;
+    this._runPickups = 0;
+    this._tutDriveTime = 0;
+    this._tutMoved = 0;
+    this._tutLastPos = null;
     this.runTime = 0;
     this.zombieVoiceTimer = 1.8;
     this.waterfallMistTimer = 0;
@@ -3852,6 +3880,9 @@ class VadiKacisiGame {
     this.hordeZ = spawnZ + 62;
     this._hordeHold = HORDE.RESPAWN_GRACE;
     this._hordeHoldOriginZ = null;
+    // Öğretici yarıda kaldıysa kontrol noktasından dönünce kaldığı adımdan sürer
+    this._tutorialPending = !this.saveManager.state.tutorialDone && this.level === 1;
+    this._tutLastPos = null;
     this._hordeWarned = false;
     this.inVehicle = true;
     this._onFootAfterBreakdown = false;
@@ -3901,6 +3932,30 @@ class VadiKacisiGame {
       this.showToast(t('lang.changed'));
     }
     this._syncLanguageUI();
+  }
+
+  /** Öğreticiyi başlatır / ilerletir. Oyun karesinde (state === 'playing') çağrılır. */
+  _updateTutorial(dt, focusPos) {
+    if (!this.tutorial) return;
+    if (this._tutLastPos) {
+      this._tutMoved += Math.hypot(focusPos.x - this._tutLastPos.x, focusPos.z - this._tutLastPos.z);
+    }
+    this._tutLastPos = { x: focusPos.x, z: focusPos.z };
+    // Araç başlangıç yokuşunda kendiliğinden kayabildiği için sürüş, tuşa basılı geçen
+    // süreyle birlikte ölçülür
+    if (this.input.forward || this.input.backward) this._tutDriveTime += dt;
+    const ctx = {
+      movedDist: this._tutDriveTime > 1.2 ? this._tutMoved : 0,
+      nitroActive: this.inVehicle && !!this.vehicle?.nitroActive,
+      pickupsCollected: this._runPickups || 0,
+      inVehicle: this.inVehicle,
+    };
+    if (this._tutorialPending) {
+      this._tutorialPending = false;
+      this.tutorial.begin(ctx);
+      return;
+    }
+    this.tutorial.update(dt, ctx);
   }
 
   /**
@@ -3956,6 +4011,7 @@ class VadiKacisiGame {
     document.querySelectorAll('#lp-set-lang button').forEach((b) => b.classList.toggle('is-on', b.dataset.lang === lang));
     this._syncMuteLabels();
     if (this.ui.btnPause) this._syncPauseButton();
+    this.tutorial?.refresh();
   }
 
   _syncMuteLabels() {
@@ -6837,6 +6893,7 @@ class VadiKacisiGame {
           : outcomeOrWon;
     const isSuccess = outcome === 'completed' || outcome === 'extracted';
 
+    this.tutorial?.hide();
     this.state = 'ended';
     this._clearHudFx();
     this.fpLook?.sync();
@@ -7996,9 +8053,17 @@ class VadiKacisiGame {
         (HORDE.BASE_SPEED + progress * HORDE.SPEED_PER_PROGRESS) *
         (this.activeLevelConfig?.hordeSpeedMult || levelCfg.hordeSpeedMult || 1.0) *
         (this.difficultyConfig?.hordeSpeedMult ?? 1.0);
+      this._updateTutorial(dt, focusPos);
       // Başlangıçta güvenli süre: sürü birkaç saniye ya da oyuncu yola çıkana kadar bekler
       let hordeHeld = false;
-      if (this._hordeHold > 0) {
+      if (this.tutorial?.holdsHorde) {
+        // Öğreticinin ilk adımlarında sürü bekler; adımlar geçince hemen yola çıkar
+        hordeHeld = true;
+        this._tutHeldHorde = true;
+      } else if (this._tutHeldHorde) {
+        this._tutHeldHorde = false;
+        this._hordeHold = 0;
+      } else if (this._hordeHold > 0) {
         // Oyuncu gaza basınca / yürüyünce hemen başlar (araç yokuşta kendiliğinden kayabildiği
         // için mesafe yalnızca yedek koşul)
         const acted = this.input.forward || this.input.backward || (!this.inVehicle && this.player.currentSpeed > 0.5);
@@ -8233,6 +8298,7 @@ class VadiKacisiGame {
         if (dist < lootRadius) {
           p.collected = true;
           p.mesh.visible = false;
+          this._runPickups = (this._runPickups || 0) + 1;
           if (p.type in this.inventory) {
             this.inventory[p.type]++;
           }

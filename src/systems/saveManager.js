@@ -13,6 +13,20 @@ import {
 } from '../data/progressionCatalog.js';
 
 const STORAGE_KEY = 'vadi_kacisi_save_v1';
+// Okunamayan ya da daha yeni sürümden gelen kayıt silinmeden önce buraya kopyalanır
+const BACKUP_KEY = 'vadi_kacisi_save_v1_yedek';
+export const SAVE_VERSION = 1;
+
+/**
+ * Eski sürüm kayıtları güncel biçime taşır. Yeni alan eklenip eskisi değiştiğinde
+ * buraya `if (v < 2) { ...; v = 2; }` biçiminde bir adım eklenir.
+ */
+function migrateSave(raw) {
+  const v = Number(raw.version) || 1;
+  // (şimdilik göç adımı yok — sürüm 1 güncel)
+  raw.version = v;
+  return raw;
+}
 // Aynı bölüm tekrar bitirildiğinde verilen bölüm ödülü oranı (ilk bitiriş = 1)
 export const REPEAT_CLEAR_REWARD_SCALE = 0.25;
 
@@ -69,6 +83,7 @@ function sanitizeSaveState(raw) {
   if (['low', 'medium', 'high'].includes(raw.graphicsQuality)) {
     base.graphicsQuality = raw.graphicsQuality;
   }
+  base.version = SAVE_VERSION;
   base.baseLevel = Math.min(maxBaseLv, Math.max(1, Math.floor(Number(raw.baseLevel) || 1)));
   base.materials = createEmptyMaterials(raw.materials || DEFAULT_STARTER_MATERIALS);
 
@@ -161,16 +176,42 @@ export class SaveManager {
   }
 
   load() {
+    /** 'corrupt' | 'newer' | null — oyun açılışında oyuncuya bildirilir */
+    this.loadIssue = null;
+    let raw = null;
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (!raw) {
-        const fresh = createDefaultSaveState();
-        this.save(fresh);
-        return fresh;
-      }
-      return sanitizeSaveState(JSON.parse(raw));
+      raw = window.localStorage.getItem(STORAGE_KEY);
     } catch {
       return createDefaultSaveState();
+    }
+    if (!raw) {
+      const fresh = createDefaultSaveState();
+      this.save(fresh);
+      return fresh;
+    }
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') throw new Error('kayıt nesne değil');
+    } catch {
+      // Eskiden burada sessizce sıfırlanıyordu; şimdi önce yedek alınır
+      this._backupRaw(raw);
+      this.loadIssue = 'corrupt';
+      return createDefaultSaveState();
+    }
+    if ((Number(parsed.version) || 1) > SAVE_VERSION) {
+      // Daha yeni bir sürümün kaydı: tanımadığımız alanlar kaybolmasın diye yedekle
+      this._backupRaw(raw);
+      this.loadIssue = 'newer';
+    }
+    return sanitizeSaveState(migrateSave(parsed));
+  }
+
+  _backupRaw(raw) {
+    try {
+      window.localStorage.setItem(BACKUP_KEY, raw);
+    } catch {
+      // Depolama dolu / gizli mod: yedek alınamadı
     }
   }
 
@@ -289,8 +330,10 @@ export class SaveManager {
     rescuedNames = [],
     reputation = 50,
     runTimeSec = 0,
+    countRun = true,
   }) {
-    this.state.stats.totalRuns += 1;
+    // Kontrol noktasından devam edilen sefer ikinci kez sayılmasın
+    if (countRun) this.state.stats.totalRuns += 1;
 
     let banked = createEmptyMaterials();
     let bonusReward = createEmptyMaterials();

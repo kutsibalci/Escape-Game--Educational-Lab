@@ -796,6 +796,8 @@ export class ZombieManager {
     const ignorePlayer = !!(options && options.ignorePlayer);
     const attackCdOverride = options && options.attackCooldown != null ? options.attackCooldown : null;
     const freezeAI = !!(options && options.freezeAI);
+    // Bölüm başı güvenli süre: sürü zombileri oyuncuyu henüz takip etmez
+    const holdHorde = !!(options && options.holdHorde);
 
     const targetFireZone = !targetInVehicle ? this._findContainingFireZone(targetPos.x, targetPos.z, fireZones, 0.2) : null;
     const activeIndices = this._activeIndices;
@@ -1022,19 +1024,20 @@ export class ZombieManager {
 
       // --- AKTİF SINIF YAPAY ZEKÂSI ---
       if (!freezeAI) {
+        const zIgnore = ignorePlayer || (holdHorde && z.isHordePack);
         const dx = targetPos.x - z.pos.x;
         const dz = targetPos.z - z.pos.z;
         const dist = Math.hypot(dx, dz);
         const zVisionRange = z.getVisionRange(defaultVisionRange);
 
         const canSee =
-          !ignorePlayer &&
+          !zIgnore &&
           this._canSeeTarget(z, targetPos, worldColliders, vehicle, targetInVehicle, zVisionRange, visionFovRad);
         z.canSeeTarget = canSee;
 
-        const hearsPlayer = !ignorePlayer && !targetSilent && dist <= (z.isHordePack ? 145 : noiseRadius);
-        const taunted = !ignorePlayer && z.tauntTimer > 0;
-        const alerted = !ignorePlayer && z.alertTimer > 0;
+        const hearsPlayer = !zIgnore && !targetSilent && dist <= (z.isHordePack ? 145 : noiseRadius);
+        const taunted = !zIgnore && z.tauntTimer > 0;
+        const alerted = !zIgnore && z.alertTimer > 0;
 
         const aiCtx = this._aiCtx;
         aiCtx.targetPos = targetPos;
@@ -1048,7 +1051,7 @@ export class ZombieManager {
         aiCtx.targetSilent = targetSilent;
         aiCtx.targetFireZone = targetFireZone;
         aiCtx.targetInVehicle = targetInVehicle;
-        aiCtx.ignorePlayer = ignorePlayer;
+        aiCtx.ignorePlayer = zIgnore;
         aiCtx.fireZones = fireZones;
         aiCtx.zoneSpeedMult = zoneSpeedMult;
         aiCtx.visionRange = zVisionRange;

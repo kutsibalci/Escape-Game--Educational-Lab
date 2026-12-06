@@ -600,6 +600,11 @@ export const HORDE = {
   BASE_SPEED: 4.2,              // Gradually pressures player forward without feeling unfair
   SPEED_PER_PROGRESS: 2.8,
   MAX_CATCHUP_GAP: 115,         // Rubber-bands softly so horde stays a scenic threat
+  START_GRACE: 10,              // Bölüm başında sürü bu kadar sn bekler (oyuncu ekranı tanısın)
+  GRACE_MOVE_DIST: 20,          // ...ya da oyuncu gaza basınca / bu kadar m ilerleyince hemen harekete geçer
+  RESPAWN_GRACE: 5,             // Kontrol noktasından dönüşte bekleme süresi
+  WARN_DIST: 30,                // Sürü bu mesafeye girince ekran kenarı uyarısı + ses
+  CRITICAL_DIST: 14,            // Bu mesafede uyarı hızlanır
 };
 
 export const ZONES = [

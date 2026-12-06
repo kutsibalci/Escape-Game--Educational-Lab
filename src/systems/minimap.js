@@ -383,9 +383,10 @@ export class MinimapRadar {
     }
 
     // Lucky Helpers (emerald circles)
-    for (const h of luckyHelpers) {
-      if (h.claimed) continue;
-      const pt = toScreen(h.pos.x, h.pos.z);
+    // Döngü değişkeni "helper": "h" adı canvas yüksekliğini gölgeleyip sınır kontrolünü bozuyordu
+    for (const helper of luckyHelpers) {
+      if (helper.claimed) continue;
+      const pt = toScreen(helper.pos.x, helper.pos.z);
       if (pt.x < -8 || pt.x > w + 8 || pt.y < -8 || pt.y > h + 8) continue;
       ctx.fillStyle = '#22c55e';
       ctx.strokeStyle = '#fef08a';

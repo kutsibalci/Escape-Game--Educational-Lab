@@ -192,6 +192,9 @@ const RESERVED_KEY_REASONS = {
   KeyC: 'C kamera değiştirme tuşudur, atanamaz.',
   KeyP: 'P oyunu duraklatma tuşudur, atanamaz.',
   KeyM: 'M sesi açma/kapatma tuşudur, atanamaz.',
+  KeyG: 'G yayayken ateş çemberi tuşudur, yeteneğe atanamaz.',
+  KeyB: 'B ekip telsizi tuşudur, yeteneğe atanamaz.',
+  KeyV: 'V kokpit bakışını ortalama tuşudur, yeteneğe atanamaz.',
   Escape: 'ESC menü tuşudur, atanamaz.',
   Enter: 'Enter onay tuşudur, atanamaz.',
   Tab: 'Tab tarayıcı odağını değiştirdiği için atanamaz.',
@@ -219,15 +222,12 @@ const ALLOWED_KEYS = new Set([
   'KeyT',
   'KeyY',
   'KeyU',
-  'KeyG',
   'KeyH',
   'KeyJ',
   'KeyK',
   'KeyL',
   'KeyZ',
   'KeyX',
-  'KeyV',
-  'KeyB',
   'KeyN',
 ]);
 
@@ -248,7 +248,7 @@ export function validateBindableKey(rawCode) {
   if (!norm || !ALLOWED_KEYS.has(norm)) {
     return {
       ok: false,
-      reason: 'Geçersiz tuş. 1–5, Shift, Space veya Q, T, G, H, K, V, X, Z, B kullanabilirsin.',
+      reason: 'Geçersiz tuş. 1–5, Shift, Space veya Q, T, H, K, X, Z kullanabilirsin.',
     };
   }
   return { ok: true, code: norm };
@@ -320,7 +320,7 @@ export class SkillLoadoutManager {
       if (!key) {
         key = !usedKeys.has(defaults[i].key)
           ? defaults[i].key
-          : ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Space', 'Shift', 'KeyQ', 'KeyR'].find(
+          : ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Space', 'Shift', 'KeyQ', 'KeyT'].find(
               (k) => !usedKeys.has(k)
             );
       }

@@ -3,6 +3,7 @@ import { t, setLanguage, getLanguage } from './i18n/index.js';
 import { Tutorial } from './systems/tutorial.js';
 import { Snowfall, whitenTerrain } from './world/snowfall.js';
 import { GamepadInput } from './systems/gamepadInput.js';
+import { TouchControls } from './systems/touchControls.js';
 import {
   getDailyChallenge,
   buildDailyDifficulty,
@@ -250,6 +251,9 @@ class VadiKacisiGame {
     // Gamepad (Faz 4.5): düğmeler sanal tuşlara çevrilir, menülerde odakla gezinilir
     this.gamepad = new GamepadInput(this, t);
     this.cameraRig.onShake = (intensity, duration) => this.gamepad.rumble(intensity, duration);
+    // Dokunmatik kontroller (Faz 4.8) — açık/kapalı durumu erişilebilirlik ayarından gelir
+    this.touch = new TouchControls(this, t);
+    this.touch.setMode(this.saveManager?.state?.accessibility?.touch || 'auto');
     this._hudSkillCards = [];
     this._renderedSkillMode = null;
     this.cabinTab = 'base';
@@ -993,25 +997,7 @@ class VadiKacisiGame {
       this.sound.unlock();
       // İlk tıklamada fare imlecini kilitle ve gizle (hem 1. şahıs hem 3. şahıs, araç içi & yaya!)
       if (this.fpLook.handleDown()) return;
-      if (this.state === 'playing' && !this.inVehicle) {
-        if (this.player.spikedBatTimer > 0) {
-          this._triggerSpikedBatSwing();
-          return;
-        }
-        const hasBottle = this.skills.isSkillEquipped('foot', 'foot_bottle');
-        const hasSpecial = this.skills.isSkillEquipped('foot', 'foot_special');
-        if (this.cameraRig.mode === 'fp') {
-          if (hasBottle) this.throwBottle();
-          else if (hasSpecial) this.triggerFAbility();
-          return;
-        }
-        if (!hasBottle && !hasSpecial) return;
-        this._pointerNdc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
-        this._hasPointerAim = true;
-        this._updatePointerAim();
-        if (hasBottle) this.throwBottle(this._aimTarget);
-        else this.triggerFAbility(this._aimTarget);
-      }
+      this._footClickAt(e.clientX, e.clientY);
     });
 
     if (this.ui.splashScreen) {
@@ -1092,6 +1078,7 @@ class VadiKacisiGame {
       ['#lp-set-motion', 'motion', (v) => ({ reduceMotion: v === '1' })],
       ['#lp-set-uiscale', 'scale', (v) => ({ uiScale: Number(v) })],
       ['#lp-set-color', 'color', (v) => ({ colorMode: v })],
+      ['#lp-set-touch', 'touch', (v) => ({ touch: v })],
     ];
     for (const [sel, key, toPatch] of a11yGroups) {
       document.querySelectorAll(`${sel} button`).forEach((btn) => {
@@ -1103,6 +1090,7 @@ class VadiKacisiGame {
     this.tutorial = new Tutorial({
       box: document.getElementById('tutorial-box'),
       nitroKey: () => this.skills.getSkillKeyLabel('vehicle', 'veh_nitro') || 'SHIFT',
+      touch: () => !!this.touch?.enabled,
       onFinish: () => {
         this.saveManager.setTutorialDone(true);
         this.showToast(t('tut.done'));
@@ -1381,6 +1369,31 @@ class VadiKacisiGame {
     if (Math.hypot(dx, dy) < 120) {
       this.cameraRig.addHeadLook(-dx * 0.0046, -dy * 0.0036);
     }
+  }
+
+  /**
+   * Yayayken ekrana tıklama / dokunma: çivili sopa varsa savur, yoksa tıklanan yere
+   * şişe ya da özel atış (dokunmatik kontroller de bunu kullanır).
+   */
+  _footClickAt(clientX, clientY) {
+    if (this.state !== 'playing' || this.inVehicle) return;
+    if (this.player.spikedBatTimer > 0) {
+      this._triggerSpikedBatSwing();
+      return;
+    }
+    const hasBottle = this.skills.isSkillEquipped('foot', 'foot_bottle');
+    const hasSpecial = this.skills.isSkillEquipped('foot', 'foot_special');
+    if (this.cameraRig.mode === 'fp') {
+      if (hasBottle) this.throwBottle();
+      else if (hasSpecial) this.triggerFAbility();
+      return;
+    }
+    if (!hasBottle && !hasSpecial) return;
+    this._pointerNdc.set((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1);
+    this._hasPointerAim = true;
+    this._updatePointerAim();
+    if (hasBottle) this.throwBottle(this._aimTarget);
+    else this.triggerFAbility(this._aimTarget);
   }
 
   _handleLockedMouseLook(dx, dy) {
@@ -4311,6 +4324,8 @@ class VadiKacisiGame {
     mark('#lp-set-motion', 'motion', a.reduceMotion ? '1' : '0');
     mark('#lp-set-uiscale', 'scale', String(a.uiScale));
     mark('#lp-set-color', 'color', a.colorMode);
+    mark('#lp-set-touch', 'touch', a.touch);
+    this.touch?.setMode(a.touch);
   }
 
   /**
@@ -4320,7 +4335,8 @@ class VadiKacisiGame {
    */
   _applyUiScale() {
     const wanted = this.saveManager.state.accessibility?.uiScale ?? 1;
-    const fit = Math.max(1, Math.min(window.innerWidth / 1000, window.innerHeight / 640));
+    // Telefon gibi 1000×640'tan küçük ekranlarda HUD sığacak kadar küçülür (en az %62)
+    const fit = Math.max(0.62, Math.min(window.innerWidth / 1000, window.innerHeight / 640));
     const zoom = Math.min(wanted, fit);
     const root = document.documentElement.style;
     root.setProperty('--lp-hud-zoom', zoom.toFixed(3));
@@ -9014,6 +9030,7 @@ class VadiKacisiGame {
     requestAnimationFrame(this._boundLoop);
     const dt = Math.min(0.05, this.clock.getDelta());
     this.gamepad?.poll(dt);
+    this.touch?.update();
     if (this.state === 'intro' && this.introCinematic) {
       this._pauseRendered = false;
       this.introCinematic.update(dt);

@@ -21,6 +21,7 @@ export const TUTORIAL_STEPS = [
   {
     id: 'drive',
     keys: () => ['W', 'A', 'S', 'D'],
+    touchBody: true, // dokunmatikte tut.<id>.bodyTouch metni
     holdHorde: true,
     minTime: 2,
     done: (c, s) => c.movedDist - s.movedDist > 20,
@@ -28,6 +29,7 @@ export const TUTORIAL_STEPS = [
   {
     id: 'nitro',
     keys: (g) => [g.nitroKey || 'SHIFT'],
+    touchBody: true,
     holdHorde: true,
     minTime: 1.5,
     maxTime: 15,
@@ -42,7 +44,7 @@ export const TUTORIAL_STEPS = [
     done: (c, s) => c.pickupsCollected > s.pickupsCollected,
   },
   { id: 'goal', keys: () => [], minTime: 7, maxTime: 7 },
-  { id: 'pause', keys: () => ['ESC', 'P'], minTime: 7, maxTime: 7 },
+  { id: 'pause', keys: () => ['ESC', 'P'], touchBody: true, minTime: 7, maxTime: 7 },
 ];
 
 export class Tutorial {
@@ -52,9 +54,10 @@ export class Tutorial {
    * @param {() => string} opts.nitroKey  nitro tuşunun etiketi (tuş ataması değişebilir)
    * @param {() => void} opts.onFinish  tüm adımlar bittiğinde ya da geçildiğinde
    */
-  constructor({ box, nitroKey, onFinish }) {
+  constructor({ box, nitroKey, touch, onFinish }) {
     this.box = box;
     this.nitroKey = nitroKey;
+    this.touch = touch; // dokunmatik kontroller açıksa tuş yerine dokunma anlatılır
     this.onFinish = onFinish;
     this.index = -1;
     this.resumeIndex = 0; // sefer yarıda kalırsa bir sonraki seferde buradan devam edilir
@@ -153,10 +156,11 @@ export class Tutorial {
     const e = this._els;
     if (e.count) e.count.textContent = `${this.index + 1}/${TUTORIAL_STEPS.length}`;
     if (e.title) e.title.textContent = t(`tut.${step.id}.title`);
-    if (e.body) e.body.textContent = t(`tut.${step.id}.body`);
+    const touch = !!this.touch?.();
+    if (e.body) e.body.textContent = t(`tut.${step.id}.${touch && step.touchBody ? 'bodyTouch' : 'body'}`);
     if (e.keys) {
       e.keys.replaceChildren(
-        ...step.keys({ nitroKey: this.nitroKey?.() }).map((k) => {
+        ...(touch ? [] : step.keys({ nitroKey: this.nitroKey?.() })).map((k) => {
           const kbd = document.createElement('kbd');
           kbd.textContent = k;
           return kbd;

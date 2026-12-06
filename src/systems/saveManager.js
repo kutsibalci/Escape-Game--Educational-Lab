@@ -22,9 +22,10 @@ const SUPPORTED_LANGUAGES = ['tr', 'en'];
 export const SHAKE_LEVELS = [1, 0.4, 0];
 export const UI_SCALES = [1, 1.15, 1.3];
 export const COLOR_MODES = ['standard', 'cb'];
+export const TOUCH_MODES = ['auto', 'on', 'off'];
 
 function createDefaultAccessibility() {
-  return { shake: 1, reduceMotion: false, uiScale: 1, colorMode: 'standard' };
+  return { shake: 1, reduceMotion: false, uiScale: 1, colorMode: 'standard', touch: 'auto' };
 }
 
 function sanitizeAccessibility(raw) {
@@ -34,6 +35,7 @@ function sanitizeAccessibility(raw) {
   a.reduceMotion = raw.reduceMotion === true;
   if (UI_SCALES.includes(raw.uiScale)) a.uiScale = raw.uiScale;
   if (COLOR_MODES.includes(raw.colorMode)) a.colorMode = raw.colorMode;
+  if (TOUCH_MODES.includes(raw.touch)) a.touch = raw.touch;
   return a;
 }
 

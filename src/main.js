@@ -103,14 +103,20 @@ import {
   getVehicleUnlockStatus,
 } from './data/progressionCatalog.js';
 
+// name, okunduğu anda geçerli dilde döner (getter)
 const GARAGE_SWATCHES = [
-  { name: 'Çöl Okra', hex: 0xd97925, css: '#d97925' },
-  { name: 'Orman Yeşili', hex: 0x4e731e, css: '#4e731e' },
-  { name: 'Kutup Turkuaz', hex: 0x27948d, css: '#27948d' },
-  { name: 'Kurtarma Kırmızısı', hex: 0xd64c3b, css: '#d64c3b' },
-  { name: 'Taktik Gri', hex: 0x3b444c, css: '#3b444c' },
-  { name: 'Kum Beji', hex: 0xc9a96e, css: '#c9a96e' },
-];
+  { nameKey: 'mainA.swatch.desertOchre', hex: 0xd97925, css: '#d97925' },
+  { nameKey: 'mainA.swatch.forestGreen', hex: 0x4e731e, css: '#4e731e' },
+  { nameKey: 'mainA.swatch.polarTeal', hex: 0x27948d, css: '#27948d' },
+  { nameKey: 'mainA.swatch.rescueRed', hex: 0xd64c3b, css: '#d64c3b' },
+  { nameKey: 'mainA.swatch.tacticalGrey', hex: 0x3b444c, css: '#3b444c' },
+  { nameKey: 'mainA.swatch.sandBeige', hex: 0xc9a96e, css: '#c9a96e' },
+].map((sw) => ({
+  ...sw,
+  get name() {
+    return t(sw.nameKey);
+  },
+}));
 
 const CAMERA_FAR = 420;
 
@@ -758,7 +764,7 @@ class VadiKacisiGame {
           e.preventDefault();
           if (e.code === 'Escape') {
             this.skillsListeningSlot = null;
-            this._showSkillsFeedback('Tuş ataması iptal edildi.', false);
+            this._showSkillsFeedback(t('mainA.skills.bindCancelled'), false);
             this._renderSkillsModal();
             return;
           }
@@ -766,11 +772,11 @@ class VadiKacisiGame {
           const res = this.skills.setSlotKey(mode, index, e.code);
           this.skillsListeningSlot = null;
           if (!res.ok) {
-            this._showSkillsFeedback(res.reason || 'Bu tuş atanamaz.', true);
+            this._showSkillsFeedback(res.reason || t('mainA.skills.keyInvalid'), true);
           } else if (res.swappedWith) {
-            this._showSkillsFeedback(`[${res.label}] atandı (${res.swappedWith} ile yer değiştirildi).`, false);
+            this._showSkillsFeedback(t('mainA.skills.keySwapped', { key: res.label, other: res.swappedWith }), false);
           } else {
-            this._showSkillsFeedback(`Slot ${index + 1} tuşu [${res.label}] olarak güncellendi.`, false);
+            this._showSkillsFeedback(t('mainA.skills.keyUpdated', { n: index + 1, key: res.label }), false);
           }
           this._renderSkillsModal();
           return;
@@ -915,13 +921,13 @@ class VadiKacisiGame {
       else if (this.inVehicle && this.cameraRig.mode === 'fp') {
         if (e.code === 'KeyV') {
           this.cameraRig.resetHeadLook();
-          this.showToast('Kokpit bakışı ortalandı.', 'centerView');
+          this.showToast(t('mainA.cockpit.centered'), 'centerView');
         } else if (e.key === '+' || e.key === '=' || e.code === 'Equal' || e.code === 'NumpadAdd') {
           const fov = this.cameraRig.adjustCockpitFov(-4);
-          this.showToast(`Kokpit Bakışı Yakınlaştırıldı (${fov}°)`, 'camera1p');
+          this.showToast(t('mainA.cockpit.zoomIn', { fov }), 'camera1p');
         } else if (e.key === '-' || e.key === '_' || e.code === 'Minus' || e.code === 'NumpadSubtract') {
           const fov = this.cameraRig.adjustCockpitFov(4);
-          this.showToast(`Kokpit Bakışı Genişletildi (${fov}°)`, 'camera1p');
+          this.showToast(t('mainA.cockpit.zoomOut', { fov }), 'camera1p');
         }
       }
     });
@@ -1064,7 +1070,7 @@ class VadiKacisiGame {
         if (!mode) return;
         this.cameraRig.mode = mode;
         this.ui.icoCam.innerHTML = icon(mode === 'top3p' ? 'camera3p' : 'camera1p', 17);
-        this.ui.camLabel.textContent = mode === 'top3p' ? '3. KİŞİ' : '1. KİŞİ';
+        this.ui.camLabel.textContent = t(mode === 'top3p' ? 'cam.tp' : 'cam.fp');
         document.querySelectorAll('#lp-set-cam button').forEach((b) => b.classList.toggle('is-on', b.dataset.cam === mode));
       });
     });
@@ -1222,13 +1228,13 @@ class VadiKacisiGame {
         this.sound.unlock();
         this.sound.setEngineMode('sample');
         this._syncPauseAudioUI();
-        this.showToast('Motor sesi: Gerçek MP3', 'audio');
+        this.showToast(t('mainA.audio.engineSample'), 'audio');
       });
       this.ui.btnEngSynth.addEventListener('click', () => {
         this.sound.unlock();
         this.sound.setEngineMode('synth');
         this._syncPauseAudioUI();
-        this.showToast('Motor sesi: Prosedürel EV Synth', 'audio');
+        this.showToast(t('mainA.audio.engineSynth'), 'audio');
       });
     }
     if (this.ui.pauseTimeBtns && this.ui.pauseTimeBtns.length > 0) {
@@ -1240,7 +1246,7 @@ class VadiKacisiGame {
           this._applyTimeLightingState(this.timeOfDay.state, 1.0);
           this._syncPauseTimeUI();
           this._updateHUD(this.inVehicle ? this.vehicle.position : this.player.position);
-          this.showToast(`Günün Zamanı: ${preset.label} (${this.timeOfDay.state.clockStr})`, 'sun');
+          this.showToast(t('mainA.time.toast', { label: preset.label, clock: this.timeOfDay.state.clockStr }), 'sun');
         });
       });
     }
@@ -1279,19 +1285,19 @@ class VadiKacisiGame {
     this.ui.btnSkillsPresetNum.addEventListener('click', () => {
       this.skillsListeningSlot = null;
       this.skills.applyNumericPreset(this.skillsActiveTab);
-      this._showSkillsFeedback('Aktif modun 4 slotu 1-2-3-4 tuşlarına atandı.', false);
+      this._showSkillsFeedback(t('mainA.skills.presetNumeric'), false);
       this._renderSkillsModal();
     });
     this.ui.btnSkillsPresetRec.addEventListener('click', () => {
       this.skillsListeningSlot = null;
       this.skills.applyRecommendedPreset(this.skillsActiveTab);
-      this._showSkillsFeedback('Bu mod için önerilen yetenek ve tuş düzeni yüklendi.', false);
+      this._showSkillsFeedback(t('mainA.skills.presetRecommended'), false);
       this._renderSkillsModal();
     });
     this.ui.btnSkillsReset.addEventListener('click', () => {
       this.skillsListeningSlot = null;
       this.skills.resetAll();
-      this._showSkillsFeedback('Tüm modların yetenek ve tuş atamaları sıfırlandı.', false);
+      this._showSkillsFeedback(t('mainA.skills.resetAll'), false);
       this._renderSkillsModal();
     });
 
@@ -1331,7 +1337,7 @@ class VadiKacisiGame {
       this._fpLastMouse = null;
       if (this.garageCockpitPreview) {
         this.cameraRig.resetHeadLook();
-        this.showToast('İç kabin önizleme: Oklar veya Fare ile etrafa bak!', 'camera1p');
+        this.showToast(t('mainA.garage.cockpitPreview'), 'camera1p');
       }
     });
     this.ui.btnGarageCopilot.addEventListener('click', () => {
@@ -1349,10 +1355,10 @@ class VadiKacisiGame {
           hats[idx % hats.length],
           roles[idx % roles.length]
         );
-        this.showToast(`Test yolcusu bindirildi (${idx + 1}/${cap}). İç kabin veya arkadan gör!`, 'seat');
+        this.showToast(t('mainA.garage.testPassengerAdded', { n: idx + 1, cap }), 'seat');
       } else {
         baseVeh.clearPassengers();
-        this.showToast('Test yolcuları sıfırlandı.', 'seat');
+        this.showToast(t('mainA.garage.testPassengersCleared'), 'seat');
       }
     });
   }
@@ -1482,19 +1488,19 @@ class VadiKacisiGame {
   _getFootDeathReason(focusPos) {
     const hordeCaught = focusPos ? this.hordeZ - focusPos.z <= 2 : false;
     if (this._onFootAfterBreakdown && hordeCaught) {
-      return 'Sürü aracına yetişip onu parçaladı; yaya kalınca enfekteler seni durdurdu. Sürü her saniye yaklaşır, aracı hareket halinde tut.';
+      return t('mainA.death.hordeWreckedCar');
     }
     if (this._onFootAfterBreakdown) {
-      return `Araç bozulunca yaya kaldın ve enfekteler seni durdurdu. Aracın yanında ${this._getRepairHintText()} kullanmayı ya da Kaçınma, Şişe ve Ateş Çemberi ile mesafe korumayı dene.`;
+      return t('mainA.death.brokeDown', { repair: this._getRepairHintText() });
     }
     if (hordeCaught) {
-      return 'Sürü sana yetişti. Durmadan ilerle; sürü her saniye biraz daha yaklaşır.';
+      return t('mainA.death.hordeCaught');
     }
-    return 'Yaya mücadele sırasında enfekteler seni durdurdu. Yaya yetenek barındaki Kaçınma, Şişe, Medkit ve Ateş Çemberi ile mesafeni koru.';
+    return t('mainA.death.onFoot');
   }
 
   _getRepairHintText() {
-    return '[R] Tamir Et';
+    return t('mainA.repairHint');
   }
 
   _syncTitleKeyGrid() {
@@ -1509,12 +1515,12 @@ class VadiKacisiGame {
       .join(' · ');
 
     this.ui.titleKeyGrid.innerHTML = `
-      <div class="key-item"><kbd>W A S D</kbd><span>Sürüş / Yürüyüş</span></div>
-      <div class="key-item"><kbd>E / R / F</kbd><span>İn-Bin / Araç Tamiri / Etkileşim</span></div>
-      <div class="key-item"><kbd>ARAÇ (4)</kbd><span>${vehSummary}</span></div>
-      <div class="key-item"><kbd>YAYA (4)</kbd><span>${footSummary}</span></div>
-      <div class="key-item"><kbd>C / G / B</kbd><span>Kamera / Ateş Çemberi (yaya) / Ekip Telsizi</span></div>
-      <div class="key-item"><kbd>P / M</kbd><span>Duraklat / Ses</span></div>
+      <div class="key-item"><kbd>W A S D</kbd><span>${t('mainA.keys.driveWalk')}</span></div>
+      <div class="key-item"><kbd>E / R / F</kbd><span>${t('mainA.keys.enterRepairInteract')}</span></div>
+      <div class="key-item"><kbd>${t('mainA.keys.vehicle')}</kbd><span>${vehSummary}</span></div>
+      <div class="key-item"><kbd>${t('mainA.keys.foot')}</kbd><span>${footSummary}</span></div>
+      <div class="key-item"><kbd>C / G / B</kbd><span>${t('mainA.keys.camFireRadio')}</span></div>
+      <div class="key-item"><kbd>P / M</kbd><span>${t('mainA.keys.pauseSound')}</span></div>
     `;
   }
 
@@ -1538,7 +1544,7 @@ class VadiKacisiGame {
         break;
       case 'veh_wipers': {
         const on = this.vehicle.toggleWipers();
-        this.showToast(`Silecekler: ${on ? 'AÇIK' : 'KAPALI'}`, 'wiper');
+        this.showToast(t('mainA.toast.wipers', { state: t(on ? 'mainA.common.on' : 'mainA.common.off') }), 'wiper');
         break;
       }
       case 'foot_dash':
@@ -1576,7 +1582,7 @@ class VadiKacisiGame {
     this.ui.skillBarPlate.classList.toggle('mode-vehicle', mode === 'vehicle');
     this.ui.skillBarPlate.classList.toggle('mode-foot', mode === 'foot');
     this.ui.icoSkillMode.innerHTML = icon(mode === 'vehicle' ? 'car' : 'foot', 12);
-    this.ui.skillModeTitle.textContent = mode === 'vehicle' ? 'ARAÇ YETENEKLERİ' : 'YAYA YETENEKLERİ';
+    this.ui.skillModeTitle.textContent = t(mode === 'vehicle' ? 'mainA.skillBar.vehicleTitle' : 'mainA.skillBar.footTitle');
 
     const slots = this.skills.getSlots(mode);
     this.ui.skillSlotsRow.innerHTML = '';
@@ -1656,12 +1662,12 @@ class VadiKacisiGame {
           break;
         }
         case 'veh_drift':
-          meta = 'TUT';
+          meta = t('mainA.skillBar.hold');
           isActive = this.vehicle.isDrifting || this.skills.isSkillHeld('vehicle', 'veh_drift');
           break;
         case 'veh_horn':
           cd = this.vehicle.pulseTimer;
-          meta = this.vehicle.isUpgradeActive('policeBeacon') ? 'SİREN' : '';
+          meta = this.vehicle.isUpgradeActive('policeBeacon') ? t('mainA.skillBar.siren') : '';
           break;
         case 'veh_battery':
           meta = `x${this.inventory.battery}`;
@@ -1672,14 +1678,14 @@ class VadiKacisiGame {
           isEmpty = this.inventory.medkit <= 0;
           break;
         case 'veh_wipers':
-          meta = this.vehicle.wipersOn ? 'AÇIK' : 'KAPALI';
+          meta = t(this.vehicle.wipersOn ? 'mainA.common.on' : 'mainA.common.off');
           isActive = this.vehicle.wipersOn;
           break;
         case 'foot_dash':
           cd = this.player.dashCooldown;
           isActive = this.player.isDashing;
           isEmpty = this.player.staminaExhausted || this.player.stamina < PLAYER.DASH_STAMINA_COST;
-          meta = isEmpty ? 'YORGUN' : '';
+          meta = isEmpty ? t('mainA.skillBar.tired') : '';
           break;
         case 'foot_bottle':
           cd = this.player.bottleCooldown;
@@ -1692,7 +1698,7 @@ class VadiKacisiGame {
           break;
         case 'foot_special':
           cd = this.player.fAbilityCooldown;
-          meta = cd > 0 ? '' : 'HAZIR';
+          meta = cd > 0 ? '' : t('mainA.skillBar.ready');
           break;
         case 'foot_firering':
           cd = this.player.fireRingCooldown;
@@ -1779,15 +1785,11 @@ class VadiKacisiGame {
 
     this.ui.skillsModeNote.classList.toggle('is-vehicle', mode === 'vehicle');
     if (mode === 'vehicle') {
-      this.ui.skillsModeNote.innerHTML =
-        '<strong>Araç Modu (En Fazla 4 Yetenek):</strong> Sürüş sırasında yalnızca bu 4 yetenek aktiftir. ' +
-        '<strong>Araç içindeyken araç tamir edilemez</strong> — tamir için araçtan inip aracın yanında <strong>[R]</strong> kullanmalısın.';
+      this.ui.skillsModeNote.innerHTML = t('mainA.skills.noteVehicle');
     } else {
       const shiftBound = this.skills.isKeyBoundInMode('foot', 'Shift');
       this.ui.skillsModeNote.innerHTML =
-        '<strong>Yaya Modu (En Fazla 4 Yetenek):</strong> Araç yanına geldiğinde ekranda <strong>(E) Araca Bin</strong> ve hasar varsa <strong>(R) Tamir Et</strong> dairesi belirir. ' +
-        'Vana, kazazede ve ters araç etkileşimleri <strong>[F]</strong> tuşundadır.' +
-        (shiftBound ? ' <em>(Not: SHIFT şu an bir yeteneğe atandığı için yaya koşusu devre dışıdır.)</em>' : '');
+        t('mainA.skills.noteFoot') + (shiftBound ? ` ${t('mainA.skills.noteShift')}` : '');
     }
 
     const slots = this.skills.getSlots(mode);
@@ -1817,15 +1819,15 @@ class VadiKacisiGame {
         <div class="skill-slot-info">
           <div class="skill-slot-top">
             <span class="skill-slot-num">SLOT ${idx + 1}</span>
-            <select class="skill-select" aria-label="Slot ${idx + 1} yeteneği">${optionsHtml}</select>
+            <select class="skill-select" aria-label="${t('mainA.skills.slotAria', { n: idx + 1 })}">${optionsHtml}</select>
             <span class="skill-kind-pill ${def.kind === 'hold' ? 'is-hold' : ''}">
-              ${def.kind === 'hold' ? 'BASILI TUT' : 'BAS'}
+              ${t(def.kind === 'hold' ? 'mainA.skills.kindHold' : 'mainA.skills.kindPress')}
             </span>
           </div>
           <div class="skill-slot-desc">${def.desc}</div>
         </div>
         <button type="button" class="keybind-btn ${isListening ? 'is-listening' : ''}">
-          ${isListening ? 'TUŞA BAS...' : formatKeyLabel(slot.key)}
+          ${isListening ? t('mainA.skills.listening') : formatKeyLabel(slot.key)}
         </button>
       `;
 
@@ -1833,14 +1835,14 @@ class VadiKacisiGame {
       selectEl.addEventListener('change', () => {
         this.skillsListeningSlot = null;
         this.skills.setSlotSkill(mode, idx, selectEl.value);
-        this._showSkillsFeedback(`Slot ${idx + 1} -> ${SKILL_DEFS[selectEl.value].fullName}`, false);
+        this._showSkillsFeedback(t('mainA.skills.slotSkill', { n: idx + 1, skill: SKILL_DEFS[selectEl.value].fullName }), false);
         this._renderSkillsModal();
       });
 
       const keyBtn = row.querySelector('.keybind-btn');
       keyBtn.addEventListener('click', () => {
         this.skillsListeningSlot = { mode, index: idx };
-        this._showSkillsFeedback(`Slot ${idx + 1} için atamak istediğin tuşa bas (ESC: iptal)...`, false);
+        this._showSkillsFeedback(t('mainA.skills.pressKeyFor', { n: idx + 1 }), false);
         this._renderSkillsModal();
       });
 
@@ -1867,7 +1869,7 @@ class VadiKacisiGame {
 
     this._syncDifficultyUI();
     if (this.state !== 'title') {
-      this.showToast(`Zorluk: ${this.difficultyConfig.label} (${this.difficultyConfig.tag})`, 'sliders');
+      this.showToast(t('mainA.diff.toast', { label: this.difficultyConfig.label, tag: this.difficultyConfig.tag }), 'sliders');
     }
   }
 
@@ -1909,13 +1911,13 @@ class VadiKacisiGame {
       b.classList.toggle('is-on', b.dataset.diff === id);
     });
     if (this.ui.lpTopDiffChip) {
-      this.ui.lpTopDiffChip.textContent = `ZORLUK: ${diff.label}`;
+      this.ui.lpTopDiffChip.textContent = t('mainA.diff.chip', { label: diff.label });
       this.ui.lpTopDiffChip.className = `lp-chip ${chipCls}`;
     }
     if (this.ui.hudDiffChip) {
       this.ui.hudDiffChip.textContent = diff.label;
       this.ui.hudDiffChip.className = `lp-chip ${chipCls}`;
-      this.ui.hudDiffChip.title = `Zorluk: ${diff.label} — ${diff.desc}`;
+      this.ui.hudDiffChip.title = t('mainA.diff.chipTitle', { label: diff.label, desc: diff.desc });
     }
     if (this.ui.pauseDiffBadge) {
       this.ui.pauseDiffBadge.textContent = diff.label;
@@ -1940,13 +1942,13 @@ class VadiKacisiGame {
     const lvlCfg = getLevelConfig(save.selectedLevelId);
     const vehSpec = VEHICLE_MODELS.find((m) => m.id === save.selectedModelId) || VEHICLE_MODELS[0];
     if (this.ui.lpMenuStatLevel) {
-      this.ui.lpMenuStatLevel.textContent = lvlCfg ? `Bölüm ${lvlCfg.order || 1}` : 'Bölüm 1';
+      this.ui.lpMenuStatLevel.textContent = t('mainA.menu.levelN', { n: lvlCfg ? lvlCfg.order || 1 : 1 });
     }
     if (this.ui.lpMenuStatCar) {
       this.ui.lpMenuStatCar.textContent = vehSpec ? vehSpec.name.split(' ')[0] : 'KAÇIŞ-35';
     }
     if (this.ui.lpMenuStatBase) {
-      this.ui.lpMenuStatBase.textContent = baseUnlocked ? `Lv. ${save.baseLevel || 1}` : 'Keşfedilmedi';
+      this.ui.lpMenuStatBase.textContent = baseUnlocked ? `Lv. ${save.baseLevel || 1}` : t('mainA.menu.baseUndiscovered');
     }
     const btnStartBaseInfo = document.getElementById('btn-start-base-info');
     const btnStartDirect = document.getElementById('btn-start-direct');
@@ -2085,7 +2087,7 @@ class VadiKacisiGame {
     this.sound.unlock();
     this._clearInput();
     this.ui.startOverlay.classList.add('hidden');
-    const label = resolvedTarget === 'level' ? 'SEFER HARİTASI HAZIRLANIYOR' : 'ANA ÜS VE GARAJ HAZIRLANIYOR';
+    const label = t(resolvedTarget === 'level' ? 'mainA.loading.level' : 'mainA.loading.base');
     const hasLoadingUi =
       window.LastPulseUI && typeof window.LastPulseUI.runLoadingTransition === 'function';
     const launch = () => {
@@ -2238,7 +2240,7 @@ class VadiKacisiGame {
     this._renderSeatPips();
     this._updateHUD(this.vehicle.position);
     this.showToast(
-      `${this.activeLevelConfig.name} başladı (${this.vehicle.spec.name}).`,
+      t('mainA.run.started', { level: this.activeLevelConfig.name, vehicle: this.vehicle.spec.name }),
       'car'
     );
   }
@@ -2287,11 +2289,17 @@ class VadiKacisiGame {
       const lvCfg = getTerrainLevelConfig(this.level);
       const tod = this.timeOfDay.state;
       this.showToast(
-        `${this.activeLevelConfig.name} — ${this.vehicle.spec.name} yolda! (${tod.label} · ${tod.clockStr} · Sürtünme x${lvCfg.frictionMult.toFixed(2)})`,
+        t('mainA.run.onTheRoad', {
+          level: this.activeLevelConfig.name,
+          vehicle: this.vehicle.spec.name,
+          time: tod.label,
+          clock: tod.clockStr,
+          friction: lvCfg.frictionMult.toFixed(2),
+        }),
         'car'
       );
     } else {
-      this.showToast('Kaçışa devam ediliyor.', 'car');
+      this.showToast(t('mainA.run.resumed'), 'car');
     }
     this._introReturnToRun = false;
   }
@@ -2335,9 +2343,10 @@ class VadiKacisiGame {
         })
         .filter(Boolean)
         .join(' · ');
-      const rescuedTxt = summary.rescuedCount > 0 ? ` · ${summary.rescuedCount} kurtulan üsse katıldı` : '';
+      const rescuedTxt =
+        summary.rescuedCount > 0 ? ` · ${t('mainA.base.rescuedJoined', { n: summary.rescuedCount })}` : '';
       this.showToast(
-        `Yeni Ana Üs Keşfedildi! Bölüm 1 ganimetleri depoya aktarıldı${gainedParts ? ` (${gainedParts})` : ''}${rescuedTxt}.`,
+        t('mainA.base.discovered', { parts: gainedParts ? ` (${gainedParts})` : '', rescued: rescuedTxt }),
         'garage'
       );
     }
@@ -2357,10 +2366,10 @@ class VadiKacisiGame {
     this.ui.hud.classList.add('hidden');
     if (this.isBaseUnlocked()) {
       this.enterBaseMap('title');
-      this.showToast('Görev iptal edildi — tahliye edilmeyen sefer ganimeti kaybedildi.', 'horde');
+      this.showToast(t('mainA.run.abortLootLost'), 'horde');
     } else {
       this.returnToMainMenu();
-      this.showToast('Görev iptal edildi — ana menüye dönüldü.', 'horde');
+      this.showToast(t('mainA.run.abortToMenu'), 'horde');
     }
   }
 
@@ -2379,7 +2388,7 @@ class VadiKacisiGame {
     this.ui.hordeVignette?.classList.remove('active', 'critical');
       this.sound.updateEngine(0, false, false);
       this.sound.setBgmActive(false);
-      this.ui.pauseZone.textContent = `Bölge: ${this.currentZoneName}`;
+      this.ui.pauseZone.textContent = t('mainA.pause.zone', { zone: this.currentZoneName });
       const btnPauseAbort = document.getElementById('btn-pause-abort');
       if (btnPauseAbort) btnPauseAbort.classList.toggle('hidden', !this.isBaseUnlocked());
       this._renderPauseCrew();
@@ -2576,7 +2585,7 @@ class VadiKacisiGame {
     this.fpLook?.sync();
 
     this.showToast(
-      `${baseStage.name} (Üs Lv.${baseStage.level}) — Kulübeye (Dr. Selin) gir, Garaj Tezgahında [F] aracı modifiye et veya [E] ile araca bin.`,
+      t('mainA.base.welcome', { stage: baseStage.name, lvl: baseStage.level }),
       'garage'
     );
   }
@@ -2596,7 +2605,7 @@ class VadiKacisiGame {
       this.baseInVehicle = false;
       this.cameraRig.resetHeadLook();
       this.sound.playDoorToggle(false);
-      this.showToast('Araçtan indin. Soldaki Kulübeye veya Garaj Tezgahına yürüyebilirsin.', 'foot');
+      this.showToast(t('mainA.base.gotOut'), 'foot');
     } else {
       const dist = Math.hypot(ply.position.x - veh.position.x, ply.position.z - veh.position.z);
       if (dist <= PLAYER.ENTER_EXIT_RADIUS + 0.6) {
@@ -2606,9 +2615,9 @@ class VadiKacisiGame {
         this.baseInVehicle = true;
         this.cameraRig.resetHeadLook();
         this.sound.playDoorToggle(true);
-        this.showToast(`${veh.spec.name} aracına bindin! Kuzey Kapısından sürerek sefere çık.`, 'car');
+        this.showToast(t('mainA.base.gotIn', { vehicle: veh.spec.name }), 'car');
       } else {
-        this.showToast('Araca binmek için biraz daha yaklaş.', 'car');
+        this.showToast(t('mainA.base.tooFar'), 'car');
       }
     }
   }
@@ -2632,7 +2641,7 @@ class VadiKacisiGame {
       return;
     }
     if (!this.baseInVehicle && this.garageBase.isNearExitGatePrompt(ply.position)) {
-      this.showToast('Sefere çıkmak için önce [E] ile garajdaki aracına binmelisin!', 'car');
+      this.showToast(t('mainA.base.needVehicle'), 'car');
     }
   }
 
@@ -2640,17 +2649,17 @@ class VadiKacisiGame {
     this.ui.calloutLayer.innerHTML = '';
     const anchors = [
       {
-        label: 'BİLİM KULÜBESİ (İÇ MEKAN)',
+        label: t('mainA.base.calloutCabin'),
         ico: 'lab',
         worldPos: new THREE.Vector3(BASE_CABIN_DOOR_POS.x - 1.1, 3.05, BASE_CABIN_DOOR_POS.z),
       },
       {
-        label: 'ARAÇ GARAJI (ARABALAR)',
+        label: t('mainA.base.calloutGarage'),
         ico: 'garage',
         worldPos: new THREE.Vector3(BASE_GARAGE_BENCH_POS.x, 2.35, BASE_GARAGE_BENCH_POS.z),
       },
       {
-        label: 'SEFER ÇIKIŞ KAPISI',
+        label: t('mainA.base.calloutGate'),
         ico: 'extract',
         worldPos: new THREE.Vector3(BASE_EXIT_GATE_POS.x, 3.85, BASE_EXIT_GATE_POS.z + 1.2),
       },
@@ -2716,14 +2725,14 @@ class VadiKacisiGame {
       this.ui.icoMode.innerHTML = icon(this.baseInVehicle ? 'car' : 'foot', 14);
       this.ui.icoMode.classList.toggle('is-foot', !this.baseInVehicle);
       this.ui.icoDoor.innerHTML = icon(this.baseInVehicle ? 'doorExit' : 'doorEnter', 17);
-      this.ui.carToggleLabel.textContent = this.baseInVehicle ? 'İN' : 'BİN';
+      this.ui.carToggleLabel.textContent = t(this.baseInVehicle ? 'mainA.hud.getOut' : 'mainA.hud.getIn');
     }
-    this.ui.modeLabel.textContent = this.baseInVehicle ? shortCarName : 'ÜS / YAYA';
+    this.ui.modeLabel.textContent = this.baseInVehicle ? shortCarName : t('mainA.hud.modeBaseFoot');
 
     const kmh = this.baseInVehicle
       ? Math.round(Math.abs(veh.speed) * 3.1)
       : Math.round(ply.currentSpeed * 2.1);
-    this.ui.speedReadout.textContent = `${kmh} KM/S`;
+    this.ui.speedReadout.textContent = t('mainA.hud.speed', { n: kmh });
 
     const batPct = Math.round((veh.battery / veh.maxBattery) * 100);
     const hullPct = Math.round((veh.hull / veh.maxHull) * 100);
@@ -2754,15 +2763,15 @@ class VadiKacisiGame {
       : Infinity;
 
     if (!this.baseInVehicle && this.garageBase.isNearCabinDoorPrompt(ply.position)) {
-      this._setContextPrompt(`${icon('lab', 16)}<span>Bilim Kulübesi (İç Mekan) — [F] veya Kapıdan İçeri Gir</span>`);
+      this._setContextPrompt(`${icon('lab', 16)}<span>${t('mainA.base.promptCabinDoor')}</span>`);
     } else if (!this.baseInVehicle && this.garageBase.isNearGarageBenchPrompt(ply.position)) {
-      this._setContextPrompt(`${icon('garage', 16)}<span>Araç Garajı Tezgahı — [F] Araç Seç / Kilit Aç / Modifiye Et</span>`);
+      this._setContextPrompt(`${icon('garage', 16)}<span>${t('mainA.base.promptGarageBench')}</span>`);
     } else if (this.baseInVehicle && this.garageBase.isNearExitGatePrompt(veh.position)) {
-      this._setContextPrompt(`${icon('extract', 16)}<span>${lvlCfg.name} — [F] veya İleri Sürerek Seferi Başlat</span>`);
+      this._setContextPrompt(`${icon('extract', 16)}<span>${t('mainA.base.promptExitGate', { level: lvlCfg.name })}</span>`);
     } else if (!this.baseInVehicle && this.garageBase.isNearExitGatePrompt(ply.position)) {
-      this._setContextPrompt(`${icon('car', 16)}<span>Kuzey Sefer Kapısı — Sefere çıkmak için önce [E] ile aracına bin</span>`);
+      this._setContextPrompt(`${icon('car', 16)}<span>${t('mainA.base.promptGateOnFoot')}</span>`);
     } else if (!this.baseInVehicle && carDist <= PLAYER.ENTER_EXIT_RADIUS + 0.8) {
-      this._setContextPrompt(`${icon('car', 16)}<span>${veh.spec.name} aracına binmek için [E] tuşuna bas</span>`);
+      this._setContextPrompt(`${icon('car', 16)}<span>${t('mainA.base.promptEnterVehicle', { vehicle: veh.spec.name })}</span>`);
     } else {
       this._setContextPrompt('');
     }
@@ -2797,7 +2806,7 @@ class VadiKacisiGame {
     this._mountCabinCallouts();
     this._updateCabinHUD();
     this.fpLook?.sync();
-    this.showToast('Bilim Kulübesine girdin. Dr. Selin Demir tezgahın başında!', 'lab');
+    this.showToast(t('mainA.cabin.entered'), 'lab');
   }
 
   exitCabinToYard() {
@@ -2829,7 +2838,7 @@ class VadiKacisiGame {
     this._renderBaseSeatPips();
     this._updateBaseHUD();
     this.fpLook?.sync();
-    this.showToast('Üs Avlusuna çıktın. Sağdaki Garajda aracını hazırlayıp sefere çıkabilirsin.', 'garage');
+    this.showToast(t('mainA.cabin.exitedToYard'), 'garage');
   }
 
   tryInteractCabinContext() {
@@ -2874,12 +2883,12 @@ class VadiKacisiGame {
     this.ui.calloutLayer.innerHTML = '';
     const anchors = [
       {
-        label: 'DR. SELİN · BİLİM ATÖLYESİ',
+        label: t('mainA.cabin.calloutScientist'),
         ico: 'lab',
         worldPos: new THREE.Vector3(CABIN_SCIENTIST_POS.x, 2.25, CABIN_SCIENTIST_POS.z),
       },
       {
-        label: 'AVLÜYA ÇIKIŞ KAPISI',
+        label: t('mainA.cabin.calloutExit'),
         ico: 'doorExit',
         worldPos: new THREE.Vector3(CABIN_EXIT_POS.x, 2.1, CABIN_EXIT_POS.z),
       },
@@ -2923,9 +2932,9 @@ class VadiKacisiGame {
       this._lastInVehicleUI = 'cabin';
       this.ui.icoMode.innerHTML = icon('foot', 14);
       this.ui.icoMode.classList.add('is-foot');
-      this.ui.modeLabel.textContent = 'KULÜBE';
+      this.ui.modeLabel.textContent = t('mainA.hud.modeCabin');
     }
-    this.ui.speedReadout.textContent = `${Math.round(ply.currentSpeed * 2.1)} KM/S`;
+    this.ui.speedReadout.textContent = t('mainA.hud.speed', { n: Math.round(ply.currentSpeed * 2.1) });
 
     const hpPct = Math.round(ply.health);
     this.ui.barHealth.style.width = `${hpPct}%`;
@@ -2943,9 +2952,9 @@ class VadiKacisiGame {
     if (this.ui.valLootFuel) this.ui.valLootFuel.textContent = `${save.materials.fuel || 0}`;
 
     if (this.cabinInterior.isNearWorkbenchPrompt(ply.position)) {
-      this._setContextPrompt(`${icon('lab', 16)}<span>Dr. Selin Demir — [F] Üs Geliştirme &amp; Sefer Planı</span>`);
+      this._setContextPrompt(`${icon('lab', 16)}<span>${t('mainA.cabin.promptScientist')}</span>`);
     } else if (this.cabinInterior.isNearExitDoorPrompt(ply.position)) {
-      this._setContextPrompt(`${icon('doorExit', 16)}<span>Kulübe Çıkış Kapısı — [F] veya Yürüyerek Üs Avlusuna Çık</span>`);
+      this._setContextPrompt(`${icon('doorExit', 16)}<span>${t('mainA.cabin.promptExit')}</span>`);
     } else {
       this._setContextPrompt('');
     }

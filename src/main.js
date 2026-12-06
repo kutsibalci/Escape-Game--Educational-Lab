@@ -40,6 +40,7 @@ import {
 import { SoundFX } from './audio.js';
 import { icon } from './ui/icons.js';
 import { computeRunStars, formatMMSS } from './systems/runStars.js';
+import { pickSideObjectives } from './systems/sideObjectives.js';
 import { buildWorld, updateWorldProps, cullWorldByCamera, disposeWorld } from './world/worldBuilder.js';
 import { disposeObject3D, markShared } from './utils/dispose.js';
 import { RiverAndBridge } from './world/bridge.js';
@@ -114,6 +115,19 @@ const GARAGE_SWATCHES = [
   { nameKey: 'mainA.swatch.rescueRed', hex: 0xd64c3b, css: '#d64c3b' },
   { nameKey: 'mainA.swatch.tacticalGrey', hex: 0x3b444c, css: '#3b444c' },
   { nameKey: 'mainA.swatch.sandBeige', hex: 0xc9a96e, css: '#c9a96e' },
+].map((sw) => ({
+  ...sw,
+  get name() {
+    return t(sw.nameKey);
+  },
+}));
+
+// Yıldızla açılan kozmetik boyalar (Faz 4.13): toplam en iyi yıldız sayısına göre açılır
+const STAR_SWATCHES = [
+  { nameKey: 'paint.nightBlue', hex: 0x24406e, css: '#24406e', stars: 3 },
+  { nameKey: 'paint.goldPulse', hex: 0xd9a62b, css: '#d9a62b', stars: 6 },
+  { nameKey: 'paint.toxicGreen', hex: 0x63d12f, css: '#63d12f', stars: 9 },
+  { nameKey: 'paint.iceWhite', hex: 0xe6f1f7, css: '#e6f1f7', stars: 12 },
 ].map((sw) => ({
   ...sw,
   get name() {
@@ -2582,6 +2596,117 @@ class VadiKacisiGame {
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // Yan görevler (Faz 4.13)
+  // ---------------------------------------------------------------------------
+
+  _sideObjValue(o) {
+    switch (o.id) {
+      case 'rescue':
+        return this.passengers?.length || 0;
+      case 'nitro':
+        return this._objCounters?.nitro || 0;
+      case 'zombies':
+        return this._objCounters?.zombies || 0;
+      case 'pickups':
+        return this._objCounters?.pickups || 0;
+      case 'hull':
+        return this.vehicle?.maxHull ? Math.round((this.vehicle.hull / this.vehicle.maxHull) * 100) : 0;
+      default:
+        return 0;
+    }
+  }
+
+  _sideObjLabel(o) {
+    return t(`side.${o.id}.name`, { n: o.target });
+  }
+
+  _sideObjProgress(o) {
+    const v = this._sideObjValue(o);
+    if (o.id === 'hull') return `%${v}`;
+    return `${Math.min(v, o.target)}/${o.target}`;
+  }
+
+  /** Sefer içi tamamlananları işaretler (final görevler sonda ölçülür) ve HUD'u günceller. */
+  _tickSideObjectives() {
+    const list = this._sideObjectives;
+    if (!list?.length || this.state !== 'playing') return;
+    for (const o of list) {
+      if (o.final || o.done) continue;
+      if (this._sideObjValue(o) >= o.target) {
+        o.done = true;
+        this.showToast(t('side.toastDone', { name: this._sideObjLabel(o) }), 'check');
+        this.sound.playCheckpointUnlock?.();
+      }
+    }
+    this._renderSideObjectivesHud();
+  }
+
+  _renderSideObjectivesHud() {
+    const box = this.ui.hudObjectives || (this.ui.hudObjectives = document.getElementById('hud-objectives'));
+    if (!box) return;
+    const list = this._sideObjectives || [];
+    if (!list.length) {
+      box.classList.add('hidden');
+      return;
+    }
+    box.classList.remove('hidden');
+    const html =
+      `<div class="hud-obj__head">${t('side.head')}</div>` +
+      list
+        .map((o) => {
+          const live = o.final ? this._sideObjValue(o) >= o.target : o.done;
+          return `<div class="hud-obj__row ${o.done ? 'is-done' : live ? 'is-live' : ''}"><span class="hud-obj__chk">${o.done ? icon('check', 10) : ''}</span><span class="hud-obj__lbl">${this._sideObjLabel(o)}</span><b>${this._sideObjProgress(o)}</b></div>`;
+        })
+        .join('');
+    if (box._lastHtml !== html) {
+      box.innerHTML = html;
+      box._lastHtml = html;
+    }
+  }
+
+  /**
+   * Sefer sonunda görevleri kesinleştirir. Başarılı bitişte ödüller toplanır.
+   * @returns {{ list: {id:string,label:string,ok:boolean,reward:object}[], reward: object, count: number }}
+   */
+  _finalizeSideObjectives(isSuccess) {
+    const list = (this._sideObjectives || []).map((o) => {
+      const reached = o.final ? this._sideObjValue(o) >= o.target : o.done;
+      return { id: o.id, label: this._sideObjLabel(o), ok: isSuccess && reached, reached, reward: o.reward };
+    });
+    const reward = {};
+    let count = 0;
+    for (const o of list) {
+      if (!o.ok) continue;
+      count++;
+      for (const [k, v] of Object.entries(o.reward)) reward[k] = (reward[k] || 0) + v;
+    }
+    return { list, reward, count };
+  }
+
+  _renderEndObjectives(res, isSuccess) {
+    const box = this.ui.endObjectives || (this.ui.endObjectives = document.getElementById('end-objectives'));
+    if (!box) return;
+    if (!res?.list.length) {
+      box.classList.add('hidden');
+      return;
+    }
+    box.classList.remove('hidden');
+    const rows = res.list
+      .map((o) => {
+        const chips = Object.entries(o.reward)
+          .map(([id, v]) => {
+            const def = MATERIAL_DEFS.find((m) => m.id === id);
+            return `<span class="cost-chip ${o.ok ? 'ok' : ''}">${icon(def?.icon || 'scrap', 11)}<span>+${v} ${def?.name || id}</span></span>`;
+          })
+          .join('');
+        return `<li class="${o.ok ? 'ok' : 'miss'}">${icon(o.ok ? 'check' : 'lock', 11)}<span class="end-obj__lbl">${o.label}</span><span class="end-obj__chips">${chips}</span></li>`;
+      })
+      .join('');
+    const note = !isSuccess && res.list.some((o) => o.reached) ? `<div class="end-obj__note">${t('side.rewardLost')}</div>` : '';
+    box.innerHTML = `<div class="mini-head">${t('side.endHead')}</div><ul class="end-obj__list">${rows}</ul>${note}`;
+  }
+
   /** Duraklatmada o seferin anlık sayaçları (Faz 4.12) */
   _renderPauseRunStats() {
     const box = document.getElementById('pause-run-stats');
@@ -3624,10 +3749,15 @@ class VadiKacisiGame {
       </div>`;
     }).join('');
 
-    this.ui.garageSwatches.innerHTML = GARAGE_SWATCHES.map(
-      (sw) =>
-        `<button class="g-swatch ${sw.hex === this.selectedPaintHex ? 'active' : ''}" data-hex="${sw.hex}" style="background:${sw.css}" title="${sw.name}"></button>`
-    ).join('');
+    const totalStars = this.saveManager.getTotalStars();
+    this.ui.garageSwatches.innerHTML = [...GARAGE_SWATCHES, ...STAR_SWATCHES]
+      .map((sw) => {
+        const locked = !!sw.stars && totalStars < sw.stars;
+        const title = locked ? t('paint.lockedTitle', { name: sw.name, n: sw.stars }) : sw.name;
+        const badge = sw.stars ? `<span class="g-swatch__star">${locked ? `${sw.stars}★` : '★'}</span>` : '';
+        return `<button class="g-swatch ${sw.hex === this.selectedPaintHex ? 'active' : ''} ${sw.stars ? 'is-star' : ''} ${locked ? 'is-locked' : ''}" data-hex="${sw.hex}" ${locked ? `data-need="${sw.stars}"` : ''} style="background:${sw.css}" title="${title}">${badge}</button>`;
+      })
+      .join('');
 
     this.ui.garageModels.querySelectorAll('[data-model]').forEach((card) => {
       card.addEventListener('click', (e) => {
@@ -3720,6 +3850,10 @@ class VadiKacisiGame {
 
     this.ui.garageSwatches.querySelectorAll('.g-swatch').forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (btn.dataset.need) {
+          this.showToast(t('paint.lockedToast', { n: btn.dataset.need, have: this.saveManager.getTotalStars() }), 'lock');
+          return;
+        }
         this.selectedPaintHex = parseInt(btn.dataset.hex, 10);
         this.saveManager.setPaintColor(this.selectedPaintHex);
         this.garageBase.vehicle.setPaintColor(this.selectedPaintHex);
@@ -3877,6 +4011,11 @@ class VadiKacisiGame {
     this._runPickups = 0;
     this._resetRunStats(0);
     this._runZombiesTotal = 0;
+    // Yan görevler (Faz 4.13): kontrol noktasından dönüşte korunur, yeni seferde yeniden seçilir
+    this._objCounters = { nitro: 0, zombies: 0, pickups: 0 };
+    this._sideObjectives = pickSideObjectives(this.level);
+    this._sideObjTimer = 0;
+    this._renderSideObjectivesHud();
     this._usedCheckpoint = false;
     this._achCheckTimer = 1;
     this._tutDriveTime = 0;
@@ -4328,6 +4467,11 @@ class VadiKacisiGame {
       if (d < 8) rs.distance += d;
     }
     this._statsLastPos = { x: focusPos.x, z: focusPos.z };
+    this._sideObjTimer = (this._sideObjTimer || 0) - dt;
+    if (this._sideObjTimer <= 0) {
+      this._sideObjTimer = 0.25;
+      this._tickSideObjectives();
+    }
     this._achCheckTimer -= dt;
     if (this._achCheckTimer <= 0) {
       this._achCheckTimer = 1;
@@ -4591,6 +4735,7 @@ class VadiKacisiGame {
     else if (hubFrom === 'cabin') this._mountCabinCallouts();
     else if ((this.state === 'playing' || this.state === 'paused') && this.survivors) this._mountShoutCallouts();
     if (this.state === 'paused') this._renderPauseCrew();
+    this._renderSideObjectivesHud();
     if (this.state === 'skills') this._renderSkillsModal();
     if (this.state === 'trader') this._renderTraderModal();
     if (this.state === 'crewChat') this._renderCrewChat();
@@ -7495,6 +7640,12 @@ class VadiKacisiGame {
     } else {
       this.sound.playDefeat?.() ?? this.sound.playNegativeChoice();
     }
+    // Yan görevler: ödül yalnızca başarılı bitişte çantaya eklenir (commit ile üsse aktarılır)
+    const sideRes = this._finalizeSideObjectives(isSuccess);
+    if (sideRes.count > 0) {
+      this.runLoot = addMaterials(this.runLoot, sideRes.reward);
+      this.saveManager.state.stats.sideObjectives = (this.saveManager.state.stats.sideObjectives || 0) + sideRes.count;
+    }
 
     const runSummary = {
       ...this._runStats,
@@ -7592,6 +7743,7 @@ class VadiKacisiGame {
     this._countUp(this.ui.esRep, this.reputation, { duration: 900, delay: 250 });
     this._countUp(this.ui.esTime, Math.floor(this.runTime), { duration: 900, delay: 250, format: formatMMSS });
     this._renderEndStars(starResult, starRecord, this.activeLevelConfig.id);
+    this._renderEndObjectives(sideRes, isSuccess);
 
     const baseUnlocked = this.isBaseUnlocked();
     const btnEndGarage = document.getElementById('btn-end-garage');
@@ -8504,7 +8656,10 @@ class VadiKacisiGame {
           h.userData.armR.rotation.x = -1.35 - pump;
         });
       }
-      if (this.vehicle.nitroActive && !this.vehicle._wasNitroActive && this._runStats) this._runStats.nitroUses++;
+      if (this.vehicle.nitroActive && !this.vehicle._wasNitroActive && this._runStats) {
+        this._runStats.nitroUses++;
+        if (this._objCounters) this._objCounters.nitro++;
+      }
       if (this.vehicle.nitroActive && !this.vehicle._wasNitroActive) {
         this.sound.playNitroBurst();
       }
@@ -8834,6 +8989,7 @@ class VadiKacisiGame {
           onZombieKoPoof: (pos) => {
             this.particles.spawnKoPoof(pos);
             if (this._runStats) this._runStats.zombies++;
+            if (this._objCounters) this._objCounters.zombies++;
             this._runZombiesTotal = (this._runZombiesTotal || 0) + 1;
           },
           onZombieHit: (z, hitCar) => {
@@ -8928,6 +9084,7 @@ class VadiKacisiGame {
           p.mesh.visible = false;
           this._runPickups = (this._runPickups || 0) + 1;
           if (this._runStats) this._runStats.pickups++;
+          if (this._objCounters) this._objCounters.pickups++;
           if (p.type in this.inventory) {
             this.inventory[p.type]++;
           }

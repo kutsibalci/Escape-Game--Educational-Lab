@@ -6185,3 +6185,125 @@ body.lp-reduce-motion .end-star.is-pop {
   font-size: 16px;
   color: var(--ink, #1e241f);
 }
+
+/* ------------------------------------------------------------------ */
+/* Faz 4.13 — yan görevler ve yıldız boyaları                           */
+/* ------------------------------------------------------------------ */
+.hud-objectives {
+  position: absolute;
+  right: 16px;
+  top: 74px;
+  min-width: 190px;
+  max-width: 250px;
+  padding: 6px 9px;
+  background: rgba(244, 239, 226, 0.92);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: 0 2px 0 var(--ink);
+  font-size: 11px;
+  font-weight: 800;
+  pointer-events: none;
+}
+.hud.is-base-mode .hud-objectives {
+  display: none;
+}
+.hud-obj__head {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  opacity: 0.65;
+  margin-bottom: 3px;
+}
+.hud-obj__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.35;
+}
+.hud-obj__row b {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.hud-obj__chk {
+  display: inline-grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  flex: none;
+}
+.hud-obj__row.is-done {
+  color: #2f7d1c;
+}
+.hud-obj__row.is-done .hud-obj__chk {
+  background: #8ee65a;
+}
+.hud-obj__row.is-live b {
+  color: #2f7d1c;
+}
+
+.end-objectives {
+  align-self: stretch;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 10px;
+  text-align: left;
+}
+.end-obj__list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.end-obj__list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.end-obj__list li.miss {
+  opacity: 0.6;
+}
+.end-obj__list li.ok {
+  color: #2f7d1c;
+}
+.end-obj__chips {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 4px;
+}
+.end-obj__note {
+  margin-top: 4px;
+  font-size: 11px;
+  font-style: italic;
+  opacity: 0.75;
+}
+
+.g-swatch {
+  position: relative;
+}
+.g-swatch.is-locked {
+  filter: grayscale(0.85) brightness(0.8);
+  cursor: not-allowed;
+}
+.g-swatch__star {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  min-width: 16px;
+  padding: 0 3px;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 14px;
+  color: #1e241f;
+  background: #ffd54a;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  white-space: nowrap;
+}

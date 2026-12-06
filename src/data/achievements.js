@@ -54,6 +54,7 @@ export const ACHIEVEMENTS = [
     value: (c) => (c.run?.outcome === 'completed' && c.run.usedCheckpoint ? 1 : 0),
   },
   { id: 'veteran', icon: 'garage', target: 25, value: (c) => c.life.totalRuns },
+  { id: 'daily_3', icon: 'target', target: 3, value: (c) => c.save.daily?.totalCompleted || 0 },
 ];
 
 /** Bağlama göre yeni açılan başarımların listesini döner (zaten açık olanlar atlanır). */

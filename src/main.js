@@ -2,6 +2,14 @@ import * as THREE from 'three';
 import { t, setLanguage, getLanguage } from './i18n/index.js';
 import { Tutorial } from './systems/tutorial.js';
 import { GamepadInput } from './systems/gamepadInput.js';
+import {
+  getDailyChallenge,
+  buildDailyDifficulty,
+  computeDailyScore,
+  dateKey,
+  previousDateKey,
+  DAILY_REWARD,
+} from './systems/dailyChallenge.js';
 import { ACHIEVEMENTS, findNewAchievements, achievementProgress } from './data/achievements.js';
 import {
   WORLD,
@@ -1103,6 +1111,9 @@ class VadiKacisiGame {
       e.currentTarget.blur();
       this.tutorial.skip();
     });
+    // Günlük meydan okuma kartı (OYNA paneli)
+    document.getElementById('btn-daily-start')?.addEventListener('click', () => this._startDaily());
+    this._renderDailyCard();
     // Başarımlar paneli: üst çubuktaki düğmeye gelince/tıklayınca yenilenir
     const achBtn = document.getElementById('lp-btn-ach');
     ['mouseenter', 'focus', 'click'].forEach((ev) => achBtn?.addEventListener(ev, () => this._renderAchievementsPanel()));
@@ -2089,6 +2100,8 @@ class VadiKacisiGame {
 
   returnToMainMenu() {
     this._bankUnfinishedRunStats();
+    this._exitDailyMode();
+    this._renderDailyCard();
     this.tutorial?.hide();
     this.sound.unlock();
     this.sound.updateEngine(0, false, false);
@@ -2153,6 +2166,13 @@ class VadiKacisiGame {
     const lvlStatus = getLevelStatus(save.selectedLevelId, save);
     this.selectedLevelId = lvlStatus.unlocked ? save.selectedLevelId : LEVELS[0].id;
     this.activeLevelConfig = getLevelConfig(this.selectedLevelId);
+    // Günlük meydan okuma: günün bölümü, günün tohumu (harita + saat) ve değiştiriciler
+    if (this.dailyRun) {
+      this.activeLevelConfig = { ...getLevelConfig(this.dailyRun.levelId), seed: this.dailyRun.seed };
+      this.difficultyConfig = buildDailyDifficulty(this.dailyRun);
+    } else {
+      this.difficultyConfig = getDifficultyConfig(this.difficultyId);
+    }
 
     this._baseCalloutEls = null;
     this._cabinCalloutEls = null;
@@ -2482,6 +2502,7 @@ class VadiKacisiGame {
   }
 
   enterBaseMap(fromState = 'title') {
+    this._exitDailyMode();
     if (!this.isBaseUnlocked()) {
       if (fromState === 'title') {
         this.deployToLevel({ playIntroIfFirst: true });
@@ -3650,7 +3671,7 @@ class VadiKacisiGame {
     this._runCounted = false;
     // Öğretici yalnızca Bölüm 1'de ve henüz bitirilmemişse; ilk oyun karesinde başlar
     this.tutorial?.hide();
-    this._tutorialPending = !this.saveManager.state.tutorialDone && this.level === 1;
+    this._tutorialPending = !this.saveManager.state.tutorialDone && this.level === 1 && !this.dailyRun;
     this._tutHeldHorde = false;
     this._runPickups = 0;
     this._resetRunStats(0);
@@ -3953,6 +3974,94 @@ class VadiKacisiGame {
   }
 
   // ---------------------------------------------------------------------------
+  // Günlük meydan okuma (Faz 4.6)
+  // ---------------------------------------------------------------------------
+
+  _startDaily() {
+    this.dailyRun = getDailyChallenge(this.saveManager.state);
+    this.dailyResult = null;
+    this._startWithLoading('level');
+    const mods = this.dailyRun.mods.map((m) => t(`daily.mod.${m.id}.name`)).join(' + ');
+    setTimeout(() => this.showToast(t('daily.startToast', { mods }), 'target'), 1600);
+  }
+
+  _exitDailyMode() {
+    if (!this.dailyRun) return;
+    this.dailyRun = null;
+    this.difficultyConfig = getDifficultyConfig(this.difficultyId);
+    this._renderDailyCard();
+  }
+
+  /** Sefer bittiğinde günlük puanı hesaplar ve kaydeder. */
+  _finishDailyRun(outcome, run) {
+    this.dailyResult = null;
+    if (!this.dailyRun) return;
+    const pos = this.inVehicle ? this.vehicle.position : this.player.position;
+    const goalZ = this.activeLevelConfig?.goalZ ?? WORLD.GOAL_Z;
+    const progress =
+      outcome === 'completed' ? 1 : THREE.MathUtils.clamp((WORLD.START_Z - pos.z) / (WORLD.START_Z - goalZ), 0, 1);
+    const score = computeDailyScore({
+      outcome,
+      progress,
+      rescued: this.passengers.length,
+      zombies: run.zombiesTotal || 0,
+      reputation: this.reputation,
+      runTime: this.runTime,
+      usedCheckpoint: run.usedCheckpoint,
+    });
+    const today = this.dailyRun.date;
+    const res = this.saveManager.recordDailyResult({
+      today,
+      yesterday: previousDateKey(today),
+      score,
+      success: outcome === 'completed' || outcome === 'extracted',
+      reward: DAILY_REWARD,
+    });
+    this.dailyResult = { score, ...res };
+  }
+
+  _renderDailyEndBlock() {
+    const box = document.getElementById('end-daily');
+    if (!box) return;
+    const r = this.dailyResult;
+    box.classList.toggle('hidden', !r);
+    if (!r) return;
+    box.querySelector('[data-d="score"]').textContent = String(r.score);
+    box.querySelector('[data-d="best"]').textContent = r.isBest ? t('daily.newBest') : t('daily.bestIs', { n: r.best });
+    const rw = r.rewarded;
+    box.querySelector('[data-d="reward"]').textContent = rw
+      ? t('daily.reward', { streak: r.streak, items: Object.entries(rw).filter(([, v]) => v > 0).map(([k, v]) => `+${v} ${MATERIAL_DEFS.find((m) => m.id === k)?.name || k}`).join(' · ') })
+      : '';
+  }
+
+  /** OYNA panelindeki günlük meydan okuma kartı. */
+  _renderDailyCard() {
+    const card = document.getElementById('daily-card');
+    if (!card) return;
+    const save = this.saveManager.state;
+    const ch = getDailyChallenge(save);
+    const d = save.daily?.date === ch.date ? save.daily : { bestScore: 0, completed: false, attempts: 0 };
+    const lvl = LEVELS.find((l) => l.id === ch.levelId);
+    card.querySelector('[data-d="date"]').textContent = ch.date;
+    card.querySelector('[data-d="level"]').textContent = lvl?.name || ch.levelId;
+    card.querySelector('[data-d="mods"]').replaceChildren(
+      ...ch.mods.map((m) => {
+        const chip = document.createElement('span');
+        chip.className = 'daily-mod';
+        chip.innerHTML = `${icon(m.icon, 13)}<b></b>`;
+        chip.querySelector('b').textContent = t(`daily.mod.${m.id}.name`);
+        chip.title = t(`daily.mod.${m.id}.desc`);
+        return chip;
+      }),
+    );
+    card.querySelector('[data-d="best"]').textContent = d.bestScore ? String(d.bestScore) : '—';
+    const streakAlive = save.daily?.lastCompletedDate === ch.date || save.daily?.lastCompletedDate === previousDateKey(ch.date);
+    card.querySelector('[data-d="streak"]').textContent = String(streakAlive ? save.daily.streak : 0);
+    card.classList.toggle('is-done', !!d.completed);
+    card.querySelector('[data-d="status"]').textContent = d.completed ? t('daily.doneToday') : t('daily.rewardHint');
+  }
+
+  // ---------------------------------------------------------------------------
   // Başarımlar & istatistikler (Faz 4.4)
   // ---------------------------------------------------------------------------
 
@@ -4107,6 +4216,7 @@ class VadiKacisiGame {
       ['stat.nitro', s.nitroUses],
       ['stat.bestRep', s.bestReputation],
       ['stat.playTime', fmtTime(s.playTimeSec)],
+      ['stat.daily', save.daily?.totalCompleted || 0],
     ];
     for (const lvl of LEVELS) {
       const best = save.bestTimes?.[lvl.id];
@@ -4206,6 +4316,7 @@ class VadiKacisiGame {
     if (this.ui.btnPause) this._syncPauseButton();
     this.tutorial?.refresh();
     if (document.querySelector('.lp-panel[data-panel="ach"].is-active')) this._renderAchievementsPanel();
+    this._renderDailyCard();
   }
 
   _syncMuteLabels() {
@@ -7133,6 +7244,7 @@ class VadiKacisiGame {
       countRun: !this._runCounted,
     });
     this._runCounted = true;
+    this._finishDailyRun(outcome, runSummary);
     this._checkAchievements(runSummary);
 
     // At the end of Level 1 (first clear), discover the hidden Base via 3D cinematic and enter Base!
@@ -7184,6 +7296,7 @@ class VadiKacisiGame {
       }
     }
 
+    this._renderDailyEndBlock();
     this.ui.esRescued.textContent = `${this.passengers.length}`;
     this.ui.esRep.textContent = `${this.reputation}`;
     this.ui.esRank.textContent = rank;

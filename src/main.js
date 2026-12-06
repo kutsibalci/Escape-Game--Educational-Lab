@@ -98,6 +98,19 @@ const GARAGE_SWATCHES = [
   { name: 'Kum Beji', hex: 0xc9a96e, css: '#c9a96e' },
 ];
 
+// HUD yardımcıları: DOM'a yalnızca değer değiştiyse yaz. Aynı metni yeniden yazmak bile
+// tarayıcıda stil/yerleşim hesabını tetikler; HUD her karede ~25 alan günceller.
+function setText(el, v) {
+  const str = String(v);
+  if (el.textContent !== str) el.textContent = str;
+}
+function setClass(el, v) {
+  if (el.className !== v) el.className = v;
+}
+function setWidth(el, v) {
+  if (el.style.width !== v) el.style.width = v;
+}
+
 class VadiKacisiGame {
   constructor() {
     this.container = document.getElementById('canvas-root');
@@ -1610,14 +1623,14 @@ class VadiKacisiGame {
           break;
       }
 
-      card.metaEl.textContent = meta;
+      setText(card.metaEl, meta);
       card.el.classList.toggle('is-active', isActive);
       card.el.classList.toggle('is-cooldown', cd > 0);
       card.el.classList.toggle('is-empty', isEmpty);
       card.el.classList.toggle('is-out-of-range', isOutOfRange);
 
       if (cd > 0) {
-        card.cdEl.textContent = `${cd.toFixed(1)}s`;
+        setText(card.cdEl, `${cd.toFixed(1)}s`);
         card.cdEl.classList.remove('hidden');
       } else {
         card.cdEl.classList.add('hidden');
@@ -6971,18 +6984,18 @@ class VadiKacisiGame {
       this.ui.icoMode.innerHTML = icon(this.inVehicle ? 'car' : 'foot', 14);
       this.ui.icoMode.classList.toggle('is-foot', !this.inVehicle);
       this.ui.icoDoor.innerHTML = icon(this.inVehicle ? 'doorExit' : 'doorEnter', 17);
-      this.ui.carToggleLabel.textContent = this.inVehicle ? 'İN' : 'BİN';
+      setText(this.ui.carToggleLabel, this.inVehicle ? 'İN' : 'BİN');
       this.ui.btnToggleCar.classList.toggle('is-foot', !this.inVehicle);
       this.ui.btnToggleCar.classList.toggle('hidden', !this.inVehicle);
       this.skills.clearHeld();
       this._renderSkillBarStructure(true);
     }
-    this.ui.modeLabel.textContent = this.inVehicle ? shortCarName : 'YAYA';
+    setText(this.ui.modeLabel, this.inVehicle ? shortCarName : 'YAYA');
 
     const kmh = this.inVehicle
       ? Math.round(Math.abs(this.vehicle.speed) * 3.1)
       : Math.round(this.player.currentSpeed * 2.1);
-    this.ui.speedReadout.textContent = `${kmh} KM/S`;
+    setText(this.ui.speedReadout, `${kmh} KM/S`);
 
     const batPct = Math.round((this.vehicle.battery / this.vehicle.maxBattery) * 100);
     const hullPct = Math.round((this.vehicle.hull / this.vehicle.maxHull) * 100);
@@ -6990,17 +7003,17 @@ class VadiKacisiGame {
     const hpPct = Math.round(this.player.health);
     const stamPct = Math.round(this.player.stamina);
 
-    this.ui.barBattery.style.width = `${batPct}%`;
-    this.ui.valBattery.textContent = `${Math.round(this.vehicle.battery)}`;
-    this.ui.barHull.style.width = `${hullPct}%`;
-    this.ui.barHull.className = `meter-fill ${this.vehicle.broken ? 'f-alert' : 'f-ochre'}`;
-    this.ui.valHull.textContent = this.vehicle.broken ? 'BOZUK' : `${Math.round(this.vehicle.hull)}`;
+    setWidth(this.ui.barBattery, `${batPct}%`);
+    setText(this.ui.valBattery, `${Math.round(this.vehicle.battery)}`);
+    setWidth(this.ui.barHull, `${hullPct}%`);
+    setClass(this.ui.barHull, `meter-fill ${this.vehicle.broken ? 'f-alert' : 'f-ochre'}`);
+    setText(this.ui.valHull, this.vehicle.broken ? 'BOZUK' : `${Math.round(this.vehicle.hull)}`);
     this.ui.valHull.classList.toggle('is-broken', this.vehicle.broken);
-    this.ui.barHealth.style.width = `${hpPct}%`;
-    this.ui.valHealth.textContent = `${hpPct}`;
-    this.ui.barNitro.style.width = `${nitPct}%`;
+    setWidth(this.ui.barHealth, `${hpPct}%`);
+    setText(this.ui.valHealth, `${hpPct}`);
+    setWidth(this.ui.barNitro, `${nitPct}%`);
     this.ui.barNitro.classList.toggle('active', this.vehicle.nitroActive);
-    this.ui.valNitro.textContent = `${nitPct}`;
+    setText(this.ui.valNitro, `${nitPct}`);
     if (this.ui.nitroRow) {
       this.ui.nitroRow.classList.toggle('hidden', !this.inVehicle);
     }
@@ -7017,16 +7030,16 @@ class VadiKacisiGame {
       this.ui.nitroReadyTag.classList.toggle('hidden', !showReady);
       if (showReady) {
         const keyLbl = this.skills.getSkillKeyLabel('vehicle', 'veh_nitro') || 'SHIFT';
-        this.ui.nitroReadyTag.textContent = `NİTRO DOLU · ${keyLbl}`;
+        setText(this.ui.nitroReadyTag, `NİTRO DOLU · ${keyLbl}`);
       }
     }
     if (this.ui.boostVignette) {
       this.ui.boostVignette.classList.toggle('active', this.inVehicle && this.vehicle.nitroActive);
     }
     this.ui.staminaRow.classList.toggle('hidden', this.inVehicle);
-    this.ui.barStamina.style.width = `${stamPct}%`;
-    this.ui.barStamina.className = `meter-fill ${this.player.staminaExhausted ? 'f-alert' : 'f-moss'}`;
-    this.ui.valStamina.textContent = `${stamPct}`;
+    setWidth(this.ui.barStamina, `${stamPct}%`);
+    setClass(this.ui.barStamina, `meter-fill ${this.player.staminaExhausted ? 'f-alert' : 'f-moss'}`);
+    setText(this.ui.valStamina, `${stamPct}`);
 
     // Pet Dog HP Row
     if (this.ui.petRow && this.petDogs) {
@@ -7035,8 +7048,8 @@ class VadiKacisiGame {
       this.ui.petRow.classList.toggle('hidden', !showPet);
       if (showPet) {
         const petPct = Math.round((pet.hp / pet.maxHp) * 100);
-        this.ui.barPet.style.width = `${petPct}%`;
-        this.ui.valPet.textContent = `${pet.name.slice(0, 5)} ${Math.round(pet.hp)}`;
+        setWidth(this.ui.barPet, `${petPct}%`);
+        setText(this.ui.valPet, `${pet.name.slice(0, 5)} ${Math.round(pet.hp)}`);
       }
     }
 
@@ -7048,7 +7061,7 @@ class VadiKacisiGame {
       const batActive = this.player.spikedBatTimer > 0;
       this.ui.batTimerPill.classList.toggle('hidden', !batActive);
       if (batActive) {
-        this.ui.batTimerVal.textContent = `ÇİVİLİ SOPA ${this.player.spikedBatTimer.toFixed(1)}s`;
+        setText(this.ui.batTimerVal, `ÇİVİLİ SOPA ${this.player.spikedBatTimer.toFixed(1)}s`);
       }
     }
 
@@ -7062,7 +7075,7 @@ class VadiKacisiGame {
         const nextGate = this.checkpoints.getNextGateInfo(focusPos.z);
         const req = nextGate ? nextGate.requiredCleanNpcs : FINAL_GOAL_REQUIRED_NPCS;
         const lbl = nextGate ? `SV.${nextGate.level}` : 'FİNAL';
-        this.ui.checkpointVal.textContent = `${lbl} · TEMİZ NPC ${cleanCnt}/${req}`;
+        setText(this.ui.checkpointVal, `${lbl} · TEMİZ NPC ${cleanCnt}/${req}`);
         this.ui.checkpointPill.classList.toggle('is-ready', cleanCnt >= req);
       }
     }
@@ -7070,14 +7083,13 @@ class VadiKacisiGame {
     // Combo Pill
     if (this.vehicle.comboCount >= 2 && this.vehicle.comboTimer > 0) {
       this.ui.comboPill.classList.remove('hidden');
-      this.ui.comboCount.textContent =
-        this.vehicle.comboCount >= 5 ? `x${this.vehicle.comboCount} SÜPER!` : `x${this.vehicle.comboCount} COMBO`;
+      setText(this.ui.comboCount, this.vehicle.comboCount >= 5 ? `x${this.vehicle.comboCount} SÜPER!` : `x${this.vehicle.comboCount} COMBO`);
       if (this.ui.comboGain && this._lastComboNitroGain > 0) {
-        this.ui.comboGain.textContent = `+${this._lastComboNitroGain}% NİTRO`;
+        setText(this.ui.comboGain, `+${this._lastComboNitroGain}% NİTRO`);
       }
       this.ui.comboPill.classList.toggle('tier-3', this.vehicle.comboCount >= 3 && this.vehicle.comboCount < 5);
       this.ui.comboPill.classList.toggle('tier-max', this.vehicle.comboCount >= 5);
-      this.ui.comboBarFill.style.width = `${Math.round((this.vehicle.comboTimer / VEHICLE.COMBO_WINDOW) * 100)}%`;
+      setWidth(this.ui.comboBarFill, `${Math.round((this.vehicle.comboTimer / VEHICLE.COMBO_WINDOW) * 100)}%`);
     } else {
       this.ui.comboPill.classList.add('hidden');
       this.ui.comboPill.classList.remove('tier-3', 'tier-max');
@@ -7089,23 +7101,23 @@ class VadiKacisiGame {
       let stealthState = 'noise';
       if (inFire) {
         stealthState = 'fire';
-        this.ui.pillStealth.textContent = 'ATEŞ GÜVENLİ';
-        this.ui.pillStealth.className = 'foot-pill is-fire';
+        setText(this.ui.pillStealth, 'ATEŞ GÜVENLİ');
+        setClass(this.ui.pillStealth, 'foot-pill is-fire');
       } else if (this.player.staminaExhausted) {
         stealthState = 'exhausted';
-        this.ui.pillStealth.textContent = 'YORGUN';
-        this.ui.pillStealth.className = 'foot-pill is-alert';
+        setText(this.ui.pillStealth, 'YORGUN');
+        setClass(this.ui.pillStealth, 'foot-pill is-alert');
       } else if (this.player.isSilent) {
         stealthState = 'silent';
-        this.ui.pillStealth.textContent = 'SESSİZ';
-        this.ui.pillStealth.className = 'foot-pill is-silent';
+        setText(this.ui.pillStealth, 'SESSİZ');
+        setClass(this.ui.pillStealth, 'foot-pill is-silent');
       } else if (this.player.tauntTimer > 0) {
         stealthState = 'taunt';
-        this.ui.pillStealth.textContent = 'TAUNT!';
-        this.ui.pillStealth.className = 'foot-pill is-alert';
+        setText(this.ui.pillStealth, 'TAUNT!');
+        setClass(this.ui.pillStealth, 'foot-pill is-alert');
       } else {
-        this.ui.pillStealth.textContent = `SES ${Math.round(this.player.noiseRadius)}m`;
-        this.ui.pillStealth.className = 'foot-pill';
+        setText(this.ui.pillStealth, `SES ${Math.round(this.player.noiseRadius)}m`);
+        setClass(this.ui.pillStealth, 'foot-pill');
       }
       if (stealthState !== this._lastStealthState) {
         this._lastStealthState = stealthState;
@@ -7124,16 +7136,16 @@ class VadiKacisiGame {
         water: 'NEHİR',
       };
       const surfName = surfMap[this.player.currentSurface] || this.player.currentSurface.toUpperCase();
-      this.ui.pillSurface.textContent = `${surfName} x${this.player.currentTerrainMult.toFixed(2)}`;
-      this.ui.pillSurface.className = `foot-pill ${this.player.currentTerrainMult < 0.8 ? 'is-alert' : ''}`;
+      setText(this.ui.pillSurface, `${surfName} x${this.player.currentTerrainMult.toFixed(2)}`);
+      setClass(this.ui.pillSurface, `foot-pill ${this.player.currentTerrainMult < 0.8 ? 'is-alert' : ''}`);
     }
     const lvCfg = getTerrainLevelConfig(this.level);
-    if (this.ui.valLevel) this.ui.valLevel.textContent = `SEVİYE ${this.level}`;
-    if (this.ui.valFriction) this.ui.valFriction.textContent = `x${lvCfg.frictionMult.toFixed(2)}`;
+    if (this.ui.valLevel) setText(this.ui.valLevel, `SEVİYE ${this.level}`);
+    if (this.ui.valFriction) setText(this.ui.valFriction, `x${lvCfg.frictionMult.toFixed(2)}`);
     if (this.ui.valTimeClock && this.ui.valTimePhase) {
       const tod = this.timeOfDay.state;
-      this.ui.valTimeClock.textContent = tod.clockStr;
-      this.ui.valTimePhase.textContent = tod.label;
+      setText(this.ui.valTimeClock, tod.clockStr);
+      setText(this.ui.valTimePhase, tod.label);
       if (this.ui.timePlate) {
         this.ui.timePlate.classList.toggle('is-night', tod.darkness >= 0.65);
         this.ui.timePlate.classList.toggle('is-sunset', tod.darkness >= 0.25 && tod.darkness < 0.65);
@@ -7141,24 +7153,24 @@ class VadiKacisiGame {
     }
 
     // Top-right Reputation & Run Loot Counters
-    this.ui.valRep.textContent = `${this.reputation}`;
-    if (this.ui.valLootScrap) this.ui.valLootScrap.textContent = `${this.runLoot.scrap || 0}`;
-    if (this.ui.valLootMetal) this.ui.valLootMetal.textContent = `${this.runLoot.metal || 0}`;
-    if (this.ui.valLootParts) this.ui.valLootParts.textContent = `${this.runLoot.parts || 0}`;
-    if (this.ui.valLootFuel) this.ui.valLootFuel.textContent = `${this.runLoot.fuel || 0}`;
+    setText(this.ui.valRep, `${this.reputation}`);
+    if (this.ui.valLootScrap) setText(this.ui.valLootScrap, `${this.runLoot.scrap || 0}`);
+    if (this.ui.valLootMetal) setText(this.ui.valLootMetal, `${this.runLoot.metal || 0}`);
+    if (this.ui.valLootParts) setText(this.ui.valLootParts, `${this.runLoot.parts || 0}`);
+    if (this.ui.valLootFuel) setText(this.ui.valLootFuel, `${this.runLoot.fuel || 0}`);
     const goalTargetZ = this.world?.militaryBase?.enterZ ?? this.activeLevelConfig?.goalZ ?? WORLD.GOAL_Z;
     const distToGoal = Math.max(0, Math.round(focusPos.z - goalTargetZ));
-    this.ui.goalDist.textContent = `${distToGoal}m`;
+    setText(this.ui.goalDist, `${distToGoal}m`);
     const hordeGap = Math.max(0, Math.round(this.hordeZ - focusPos.z));
-    this.ui.hordeDist.textContent = `${hordeGap}m`;
+    setText(this.ui.hordeDist, `${hordeGap}m`);
     this.ui.hordeChip.classList.toggle('danger', hordeGap < 28);
 
     // Salvage Parts counter & Crew Radio Chat button
-    if (this.ui.cntParts) this.ui.cntParts.textContent = `${this.inventory.parts ?? 0}`;
+    if (this.ui.cntParts) setText(this.ui.cntParts, `${this.inventory.parts ?? 0}`);
     if (this.ui.btnCrewChat) {
       const hasCrew = this.passengers.length > 0;
       this.ui.btnCrewChat.classList.toggle('hidden', !hasCrew);
-      if (this.ui.crewChatCnt) this.ui.crewChatCnt.textContent = `${this.passengers.length}`;
+      if (this.ui.crewChatCnt) setText(this.ui.crewChatCnt, `${this.passengers.length}`);
     }
 
     // Context Prompt (Fire / Repair / Bridge / Extraction / Dog / Helper / Trader / EV / Gas / Survivor / Vehicle)

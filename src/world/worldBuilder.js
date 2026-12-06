@@ -1281,7 +1281,7 @@ export function buildWorld(scene, options = {}) {
     minZ: goalZ - 31,
   };
 
-  return {
+  const world = {
     worldGroup,
     terrain,
     levelState,
@@ -1305,6 +1305,60 @@ export function buildWorld(scene, options = {}) {
     militaryBase,
     goalPos: new THREE.Vector3(goalX, goalY, goalZ),
   };
+  freezeStaticWorldObjects(world);
+  return world;
+}
+
+/**
+ * Dünyadaki hareketsiz nesnelerin yerel matrisini bir kez hesaplayıp her karedeki
+ * yeniden hesaplamayı kapatır (~6 bin nesne). `world` üzerindeki herhangi bir alanda
+ * (yıkılabilir, animasyonlu, toplanabilir vb.) referansı tutulan nesneler ve
+ * çocukları dokunulmadan bırakılır; sonradan eklenen nesneler de etkilenmez.
+ */
+function freezeStaticWorldObjects(world) {
+  const dynamic = new Set();
+  const skip = new Set(['worldGroup', 'terrain', 'chunks', 'terrainChunks', 'mountainMeshes', 'goalPos']);
+  // Kayıtlardaki `chunk` alanı parça grubunu gösterir; onu hareketli saymayalım
+  const containers = new Set([world.worldGroup]);
+  for (const ch of world.chunks) containers.add(ch.group);
+  const scan = (val, depth) => {
+    if (!val || typeof val !== 'object' || depth > 5) return;
+    if (val.isObject3D) {
+      if (containers.has(val)) return;
+      val.traverse((c) => dynamic.add(c));
+      return;
+    }
+    if (val.isVector3 || val.isBufferGeometry || val.isMaterial || val.isTexture) return;
+    if (Array.isArray(val)) {
+      for (let i = 0; i < val.length; i++) scan(val[i], depth + 1);
+    } else if (val.constructor === Object) {
+      for (const k in val) if (k !== 'chunk') scan(val[k], depth + 1);
+    }
+  };
+  for (const k in world) if (!skip.has(k)) scan(world[k], 0);
+
+  let frozen = 0;
+  world.worldGroup.traverse((o) => {
+    if (o === world.worldGroup || dynamic.has(o) || !o.matrixAutoUpdate) return;
+    o.updateMatrix();
+    o.matrixAutoUpdate = false;
+    frozen++;
+  });
+  world.frozenStaticCount = frozen;
+}
+
+// Görünmeyen zombi sahne ağacından geçici olarak çıkarılır: three.js gizli nesnelerin
+// matrislerini de her karede hesapladığı için (zombi başına ~50 nesne) bu ciddi CPU tasarrufu.
+function detachCulledZombie(z) {
+  const parent = z.mesh.parent;
+  if (!parent) return;
+  z._cullParent = parent;
+  parent.remove(z.mesh);
+}
+
+function reattachZombie(z) {
+  if (z.mesh.parent || !z._cullParent || z._disposed) return;
+  z._cullParent.add(z.mesh);
 }
 
 // Bu mesafeden (m) uzaktaki zombilerde küçük yüz/pençe parçaları gizlenir
@@ -1357,11 +1411,14 @@ export function cullWorldByCamera(world, camera, options = null) {
       const z = options.zombies[i];
       if (z.state === 'dead') {
         z.mesh.visible = false;
+        detachCulledZombie(z);
         continue;
       }
       _tmpSphere.center.copy(z.pos);
       _tmpSphere.radius = 2.6;
       z.mesh.visible = _frustum.intersectsSphere(_tmpSphere);
+      if (z.mesh.visible) reattachZombie(z);
+      else detachCulledZombie(z);
       // Mesafe LOD'u: uzaktaki zombide yüz/pençe ayrıntılarını çizme (zombi başına ~8 çizim çağrısı)
       const detail = z.parts && z.parts.lodDetail;
       if (detail && z.mesh.visible) {

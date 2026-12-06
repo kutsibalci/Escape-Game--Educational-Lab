@@ -440,6 +440,16 @@
               </div>
             </div>
 
+            <div id="pause-run-stats" class="lp-well pause-run-stats">
+              <h2 class="lp-card__head" style="margin-bottom:8px;color:#434d44" data-i18n="pause.runHead">BU SEFER</h2>
+              <div class="pause-run-stats__grid">
+                <div><span data-i18n="pause.runTime">SÜRE</span><b data-rs="time">00:00</b></div>
+                <div><span data-i18n="pause.runDist">MESAFE</span><b data-rs="dist">0 m</b></div>
+                <div><span data-i18n="pause.runZombies">DEVRİLEN</span><b data-rs="zombies">0</b></div>
+                <div><span data-i18n="pause.runRescued">KURTARILAN</span><b data-rs="rescued">0</b></div>
+              </div>
+            </div>
+
             <div id="pause-crew-box" class="lp-well hidden">
               <h2 class="lp-card__head" style="margin-bottom:8px;color:#434d44" data-i18n="html.pause.crewHead">ARAÇTAKİ EKİP</h2>
               <div id="pause-crew-list" class="pause-crew-list"></div>
@@ -1029,6 +1039,9 @@
               <div class="lp-stat"><div class="lp-stat__k" data-i18n="html.menu.statBase">ANA ÜS</div><div class="lp-stat__v" id="lp-menu-stat-base">Lv. 1</div></div>
             </div>
 
+            <!-- İlerleme satırı (Faz 4.12): seçili bölümün yıldızları, en iyi süresi ve toplam yıldız -->
+            <div id="lp-menu-progress" class="lp-menu-progress"></div>
+
             <!-- Günlük meydan okuma (Faz 4.6) -->
             <div id="daily-card" class="daily-card">
               <div class="daily-card__head">
@@ -1211,6 +1224,24 @@
             </p>
           </div>
 
+          <!-- HAKKINDA / JENERİK Paneli (Faz 4.12) -->
+          <div class="lp-panel" data-panel="about">
+            <h2 class="lp-card__head" data-i18n="about.head">HAKKINDA</h2>
+            <div class="lp-about">
+              <p class="lp-about__title"><b>Last Pulse — <span data-i18n="about.subtitle">Vadi Kaçışı 2035</span></b> <span class="lp-about__ver">v0.4</span></p>
+              <p class="lp-about__desc" data-i18n="about.desc">Zombi salgınında Çamlı Vadi'den kaçış: aracını yükselt, yolcuları kurtar, kararlarının bedelini öde.</p>
+              <dl class="lp-about__credits">
+                <dt data-i18n="about.project">Proje</dt>
+                <dd data-i18n="about.projectVal">Escape Game — Eğitim Laboratuvarı</dd>
+                <dt data-i18n="about.team">Katkıda bulunanlar</dt>
+                <dd>Ersel · Hüseyin Kutsi Balcı · SentryCoderDev · omerfanb · Emir Hamurcu</dd>
+                <dt data-i18n="about.tech">Teknoloji</dt>
+                <dd>Three.js · Vite · Electron · Web Audio API</dd>
+              </dl>
+              <p class="lp-about__thanks" data-i18n="about.thanks">Oynadığın için teşekkürler. Nabzın atmaya devam etsin.</p>
+            </div>
+          </div>
+
           <!-- LAB Paneli -->
           <div class="lp-panel" data-panel="lab">
             <h2 class="lp-card__head" data-i18n="menu.lab">ATÖLYE / LAB</h2>
@@ -1224,6 +1255,8 @@
       <footer class="lp-menu__foot">
         <span><span class="lp-kbd">ENTER</span> <span data-i18n="html.menu.footStart">BAŞLA</span></span>
         <span><span class="lp-kbd">P</span> / <span class="lp-kbd">ESC</span> <span data-i18n="html.menu.footPause">DURAKLAT</span></span>
+        <button type="button" id="lp-btn-about" class="lp-foot-link" data-i18n="about.link">HAKKINDA</button>
+        <button type="button" id="lp-btn-quit" class="lp-foot-link lp-foot-link--quit hidden" data-i18n="about.quit">OYUNDAN ÇIK</button>
         <span style="margin-left:auto">LAST PULSE · v0.4</span>
       </footer>
     </section>

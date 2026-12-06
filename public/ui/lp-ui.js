@@ -18,6 +18,7 @@
     return v && v !== key ? v : fallback;
   };
 
+  const TIP_COUNT = 18;
   const LOAD_TIPS = [
     'İlk kez oynuyorsan KOLAY zorluk daha yavaş sürü, düşük hasar ve ekstra malzeme sunar.',
     'Hareketsiz kalınca birkaç saniyede sessizleşirsin; zombiler seni görmezse izini kaybeder.',
@@ -137,8 +138,9 @@
 
       const tipEl = $('#lp-load-tip', root);
       if (tipEl) {
-        const tipIdx = Math.floor(Math.random() * LOAD_TIPS.length);
-        tipEl.textContent = tr(`ui.tip.${tipIdx + 1}`, LOAD_TIPS[tipIdx]);
+        // Sözlükte TIP_COUNT ipucu var; sözlük yoksa yerel Türkçe listeye düşülür
+        const tipIdx = Math.floor(Math.random() * TIP_COUNT);
+        tipEl.textContent = tr(`ui.tip.${tipIdx + 1}`, LOAD_TIPS[tipIdx % LOAD_TIPS.length]);
       }
       UI.setLoading(0, label);
       root.classList.remove('hidden');

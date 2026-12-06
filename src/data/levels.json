@@ -88,5 +88,37 @@
       }
     ],
     "completionReward": { "scrap": 15, "metal": 12, "parts": 10, "fuel": 10 }
+  },
+  {
+    "id": "level_4",
+    "order": 4,
+    "name": "Bölüm 4: Karlı Geçit",
+    "subtitle": "Dağ geçidi · Kar fırtınası, buzlu yol ve en büyük sürü",
+    "description": "Bölüm 3'ü bitirip üssü Tahliye Kalesi'ne yükseltenler için. Kar yağarken buzlu yolda araç virajlarda kayar; Kar Bıçağı kaymayı azaltır. Vadinin en zengin sevkiyatı burada.",
+    "unlockedByDefault": false,
+    "minBaseLevel": 4,
+    "requiredCompletedLevels": ["level_3"],
+    "seed": 203617,
+    "startZ": -10,
+    "goalZ": -1160,
+    "hordeSpeedMult": 1.42,
+    "zombieSpeedMult": 1.28,
+    "zombieDensityMult": 1.75,
+    "lootRichness": 2.3,
+    "skyTint": 12900839,
+    "fogTint": 15132400,
+    "weather": "snow",
+    "iceFactor": 0.65,
+    "extractionPoints": [
+      {
+        "id": "ext_pass_hut",
+        "name": "Geçit Kulübesi Tahliye Pisti",
+        "z": -605,
+        "side": 1,
+        "offset": 11.5,
+        "radius": 7.8
+      }
+    ],
+    "completionReward": { "scrap": 20, "metal": 16, "parts": 14, "fuel": 12 }
   }
 ]

@@ -725,6 +725,7 @@ export class EscapeVehicle {
   setPose(x, z, yaw = 0) {
     this.position.set(x, this._getTerrainHeight(x, z), z);
     this.yaw = yaw;
+    this._slideYaw = null;
     this.speed = 0;
     this.velocity.set(0, 0, 0);
     this.steerAngle = 0;
@@ -3060,7 +3061,19 @@ export class EscapeVehicle {
         rearFishtail) *
       dt;
 
-    const travelYaw = this.yaw - this.driftAngle * 0.55;
+    let travelYaw = this.yaw - this.driftAngle * 0.55;
+    // Buzlu yol (Bölüm 4): gidiş yönü burnun baktığı yöne geç yetişir → virajda kayma.
+    // Kar Bıçağı takılıysa kayma yarıya iner.
+    const ice = (this.iceFactor || 0) * (this.isUpgradeActive('snowPlow') ? 0.5 : 1);
+    if (ice > 0 && this._slideYaw != null) {
+      const rate = THREE.MathUtils.lerp(14, 2.0, ice);
+      let diff = travelYaw - this._slideYaw;
+      diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      this._slideYaw += diff * (1 - Math.exp(-rate * dt));
+      travelYaw = this._slideYaw;
+    } else {
+      this._slideYaw = travelYaw;
+    }
     const fwdX = -Math.sin(travelYaw);
     const fwdZ = -Math.cos(travelYaw);
     this.velocity.set(fwdX * this.speed, 0, fwdZ * this.speed);

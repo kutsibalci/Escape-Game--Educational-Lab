@@ -935,7 +935,14 @@ class VadiKacisiGame {
     });
 
     window.addEventListener('keyup', (e) => this._setKey(e.code, false, e.key));
-    window.addEventListener('blur', () => this._clearInput());
+    window.addEventListener('blur', () => {
+      this._clearInput();
+      this._autoPause();
+    });
+    // Sekme ya da pencere arka plana geçince sefer kendiliğinden duraklar (Faz 4.10)
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this._autoPause();
+    });
 
     const canvas = this.renderer.domElement;
     canvas.addEventListener('pointerdown', (e) => {
@@ -2082,8 +2089,9 @@ class VadiKacisiGame {
   }
 
   _startWithLoading(target = 'level') {
-    // Yükleme sürerken ikinci bir başlatma isteğini (çift tık / Enter) yok say
-    if (this._launching) return;
+    // Yükleme sürerken ikinci bir başlatma isteğini (çift tık / Enter) yok say;
+    // yalnızca ana menüden başlatılabilir (sinematik ya da sefer sürerken değil)
+    if (this._launching || this.state !== 'title') return;
     this._launching = true;
     const resolvedTarget = target === 'base' && !this.isBaseUnlocked() ? 'level' : target;
     this.sound.unlock();
@@ -2375,6 +2383,12 @@ class VadiKacisiGame {
     }
   }
 
+  /** Odak kaybında yalnızca aktif seferi duraklatır (menü, üs ve sonuç ekranına dokunmaz). */
+  _autoPause() {
+    if (this.state !== 'playing') return;
+    this.togglePause();
+  }
+
   togglePause() {
     if (this.state === 'base' || this.state === 'cabin' || this.state === 'hub_paused') {
       this._toggleHubPause();
@@ -2387,7 +2401,6 @@ class VadiKacisiGame {
       this._clearInput();
       if (this.ui.boostVignette) this.ui.boostVignette.classList.remove('active');
       this.ui.hordeVignette?.classList.remove('active', 'critical');
-    this.ui.hordeVignette?.classList.remove('active', 'critical');
       this.sound.updateEngine(0, false, false);
       this.sound.setBgmActive(false);
       this.ui.pauseZone.textContent = t('mainA.pause.zone', { zone: this.currentZoneName });
@@ -4034,6 +4047,7 @@ class VadiKacisiGame {
   // ---------------------------------------------------------------------------
 
   _startDaily() {
+    if (this._launching || this.state !== 'title') return;
     this.dailyRun = getDailyChallenge(this.saveManager.state);
     this.dailyResult = null;
     this._startWithLoading('level');

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CHECKPOINT_GATES, WORLD, ENCOUNTERS, TRADER_OUTPOSTS } from '../config.js';
 import { disposeObject3D } from '../utils/dispose.js';
+import { t } from '../i18n/index.js';
 import {
   TERRAIN_ZONES,
   RIVER_CONFIG,
@@ -215,7 +216,7 @@ export function buildWorld(scene, options = {}) {
     : [
         {
           id: 'ext_valley_bridge',
-          name: 'Köprü Karşı Tahliye Pisti',
+          name: t('sys.world.extractionBridge'),
           z: -605,
           side: 1,
           offset: 11.5,
@@ -457,7 +458,7 @@ export function buildWorld(scene, options = {}) {
     yaw,
     radius,
     requiredUpgrades = null,
-    upgradeHint = null,
+    upgradeHintKey = null,
     minSpeed = 4.2,
     speedRetention = 0.86,
     debrisColor = 0xb27948,
@@ -478,7 +479,10 @@ export function buildWorld(scene, options = {}) {
       radius,
       origRadius: radius,
       requiredUpgrades,
-      upgradeHint,
+      // Görünen ipucu dile göre (getter); anahtar sys.world.hint.*
+      get upgradeHint() {
+        return upgradeHintKey ? t(upgradeHintKey) : null;
+      },
       minSpeed,
       speedRetention,
       debrisColor,
@@ -541,7 +545,7 @@ export function buildWorld(scene, options = {}) {
         yaw,
         radius: 1.55,
         requiredUpgrades: ['snowPlow', 'armoredDoors', 'rearRollCage'],
-        upgradeHint: 'Kar Bıçağı veya Zırh gerekir!',
+        upgradeHintKey: 'sys.world.hint.plowOrArmor',
         minSpeed: 6.2,
         speedRetention: 0.84,
         debrisColor: 0xf59e0b,
@@ -558,7 +562,7 @@ export function buildWorld(scene, options = {}) {
         yaw: yaw + (rand() - 0.5) * 0.65,
         radius: 1.55,
         requiredUpgrades: ['snowPlow', 'armoredDoors'],
-        upgradeHint: 'Hurdayı parçalama: Kar Bıçağı veya Zırh!',
+        upgradeHintKey: 'sys.world.hint.wreck',
         minSpeed: 7.4,
         speedRetention: 0.8,
         debrisColor: 0x6b3a24,
@@ -577,7 +581,7 @@ export function buildWorld(scene, options = {}) {
         yaw: logYaw,
         radius: 1.45,
         requiredUpgrades: ['frontWinch', 'snowPlow', 'monsterWheels'],
-        upgradeHint: 'Kütük barikatı: Ön Vinç, Kar Bıçağı veya Dev Teker!',
+        upgradeHintKey: 'sys.world.hint.logs',
         minSpeed: 6.8,
         speedRetention: 0.85,
         debrisColor: 0x825433,
@@ -596,7 +600,7 @@ export function buildWorld(scene, options = {}) {
         yaw: rand() * Math.PI * 2,
         radius: r * 0.84,
         requiredUpgrades: ['snowPlow', 'monsterWheels'],
-        upgradeHint: 'Kaya engeli: Dev Teker veya Kar Bıçağı!',
+        upgradeHintKey: 'sys.world.hint.boulder',
         minSpeed: 9.2,
         speedRetention: 0.82,
         debrisColor: 0x9da0ae,
@@ -620,7 +624,7 @@ export function buildWorld(scene, options = {}) {
         yaw: getRoadYaw(zGate),
         radius: 1.85,
         requiredUpgrades: ['frontWinch', 'snowPlow'],
-        upgradeHint: 'Zincirli kapı: Ön Vinç veya Kar Bıçağı gerekir!',
+        upgradeHintKey: 'sys.world.hint.gate',
         minSpeed: 5.5,
         speedRetention: 0.86,
         debrisColor: 0xd9433b,

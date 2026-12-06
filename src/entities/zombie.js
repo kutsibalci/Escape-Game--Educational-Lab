@@ -11,6 +11,7 @@ import {
   isInWaterFeature,
 } from '../world/terrain.js';
 import { testCircleVsVehicleOBB } from './vehicle.js';
+import { t } from '../i18n/index.js';
 import {
   BaseZombie,
   BehemothZombie,
@@ -147,7 +148,7 @@ export class ZombieManager {
   /**
    * Ölen evcil köpeği anında saldırgan bir Zombi Köpeğe dönüştürür!
    */
-  spawnTurnedPetDogAt(x, z, worldColliders = [], targetPos = null, petName = 'Köpek') {
+  spawnTurnedPetDogAt(x, z, worldColliders = [], targetPos = null, petName = t('sys.dog.default')) {
     const startYaw = targetPos
       ? Math.atan2(-(targetPos.x - x), -(targetPos.z - z))
       : Math.random() * Math.PI * 2;
@@ -168,7 +169,7 @@ export class ZombieManager {
   /**
    * Reddedilen veya arabada ihanet eden enfekte NPC'yi anında saldırgan düşmana dönüştürür!
    */
-  spawnHostileInfectedAt(x, z, worldColliders = [], targetPos = null, npcName = 'Enfekte Kurtulan') {
+  spawnHostileInfectedAt(x, z, worldColliders = [], targetPos = null, npcName = t('sys.zombie.infectedSurvivor')) {
     const startYaw = targetPos
       ? Math.atan2(-(targetPos.x - x), -(targetPos.z - z))
       : Math.random() * Math.PI * 2;

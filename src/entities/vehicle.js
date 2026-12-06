@@ -12,6 +12,7 @@ import {
 } from '../world/terrain.js';
 import { createVehicleDriverHead, createVehiclePassengerFigure } from './characterMeshes.js';
 import { disposeObject3D, markShared } from '../utils/dispose.js';
+import { t } from '../i18n/index.js';
 
 export const VEHICLE_HALF_W = 1.18;
 export const VEHICLE_HALF_L = 2.68;
@@ -3157,8 +3158,8 @@ export class EscapeVehicle {
           } else if (absSpd >= 3.2 && this._crashSfxCooldown <= 0) {
             this._crashSfxCooldown = 0.45;
             const reason = !hasUpgrade
-              ? (dp.upgradeHint || 'Özel yükseltme gerekir!')
-              : `Kırmak için daha hızlı çarp (${Math.round(dp.minSpeed * 3.1)} km/s)`;
+              ? (dp.upgradeHint || t('sys.vehicle.needUpgrade'))
+              : t('sys.vehicle.hitFaster', { speed: Math.round(dp.minSpeed * 3.1) });
             if (callbacks && callbacks.onPropBreak) {
               callbacks.onPropBreak(dp, false, reason);
             }

@@ -1,19 +1,28 @@
 import * as THREE from 'three';
+import { t as tr } from '../i18n/index.js';
 
 // Continuous 24-hour Time-of-Day cycle + Level Time Presets
+// label dile göre çevrilir (getter): aynı nesneyi okuyan her yer güncel dili görür
+const preset = (id, t) => ({
+  id,
+  t,
+  get label() {
+    return tr(`sys.time.${id}`);
+  },
+});
 export const TIME_PRESETS = [
-  { id: 'dawn',     label: 'ŞAFAK',       t: 0.235 }, // ~05:38
-  { id: 'morning',  label: 'SABAH',       t: 0.355 }, // ~08:31
-  { id: 'noon',     label: 'ÖĞLEN',       t: 0.540 }, // ~12:58
-  { id: 'sunset',   label: 'GÜN BATIMI',  t: 0.760 }, // ~18:14
-  { id: 'night',    label: 'GECE',        t: 0.880 }, // ~21:07
-  { id: 'midnight', label: 'GECE YARISI', t: 0.020 }, // ~00:29
+  preset('dawn', 0.235), // ~05:38
+  preset('morning', 0.355), // ~08:31
+  preset('noon', 0.54), // ~12:58
+  preset('sunset', 0.76), // ~18:14
+  preset('night', 0.88), // ~21:07
+  preset('midnight', 0.02), // ~00:29
 ];
 
 const KEYFRAMES = [
   {
     t: 0.0,
-    label: 'GECE YARISI',
+    phase: 'midnight',
     sky: 0x070c16,
     fog: 0x0c1424,
     fogNear: 34,
@@ -29,7 +38,7 @@ const KEYFRAMES = [
   },
   {
     t: 0.235,
-    label: 'ŞAFAK',
+    phase: 'dawn',
     sky: 0x6a799f,
     fog: 0xb69996,
     fogNear: 50,
@@ -45,7 +54,7 @@ const KEYFRAMES = [
   },
   {
     t: 0.355,
-    label: 'SABAH',
+    phase: 'morning',
     sky: 0x9fc2e6,
     fog: 0xb6d0e6,
     fogNear: 68,
@@ -61,7 +70,7 @@ const KEYFRAMES = [
   },
   {
     t: 0.54,
-    label: 'ÖĞLEN',
+    phase: 'noon',
     sky: 0x7db8eb,
     fog: 0xb0d3ef,
     fogNear: 76,
@@ -77,7 +86,7 @@ const KEYFRAMES = [
   },
   {
     t: 0.76,
-    label: 'GÜN BATIMI',
+    phase: 'sunset',
     sky: 0xd47b55,
     fog: 0xe09f7a,
     fogNear: 52,
@@ -93,7 +102,7 @@ const KEYFRAMES = [
   },
   {
     t: 0.88,
-    label: 'GECE',
+    phase: 'night',
     sky: 0x132036,
     fog: 0x192944,
     fogNear: 42,
@@ -109,7 +118,7 @@ const KEYFRAMES = [
   },
   {
     t: 1.0,
-    label: 'GECE YARISI',
+    phase: 'midnight',
     sky: 0x070c16,
     fog: 0x0c1424,
     fogNear: 34,
@@ -143,14 +152,18 @@ export function formatClockFromTime01(t01) {
   return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
 }
 
-export function getPhaseLabelFromTime01(t01) {
+export function getPhaseIdFromTime01(t01) {
   const norm = ((t01 % 1) + 1) % 1;
-  if (norm < 0.17 || norm >= 0.94) return 'GECE YARISI';
-  if (norm < 0.29) return 'ŞAFAK';
-  if (norm < 0.46) return 'SABAH';
-  if (norm < 0.67) return 'ÖĞLEN';
-  if (norm < 0.82) return 'GÜN BATIMI';
-  return 'GECE';
+  if (norm < 0.17 || norm >= 0.94) return 'midnight';
+  if (norm < 0.29) return 'dawn';
+  if (norm < 0.46) return 'morning';
+  if (norm < 0.67) return 'noon';
+  if (norm < 0.82) return 'sunset';
+  return 'night';
+}
+
+export function getPhaseLabelFromTime01(t01) {
+  return tr(`sys.time.${getPhaseIdFromTime01(t01)}`);
 }
 
 export class TimeOfDaySystem {
@@ -162,7 +175,11 @@ export class TimeOfDaySystem {
 
     this.state = {
       time01: this.time01,
-      label: getPhaseLabelFromTime01(this.time01),
+      phaseId: getPhaseIdFromTime01(this.time01),
+      // Görünen ad dile göre (getter)
+      get label() {
+        return tr(`sys.time.${this.phaseId}`);
+      },
       clockStr: formatClockFromTime01(this.time01),
       skyColor: new THREE.Color(),
       fogColor: new THREE.Color(),
@@ -220,7 +237,7 @@ export class TimeOfDaySystem {
 
     const s = this.state;
     s.time01 = t;
-    s.label = getPhaseLabelFromTime01(t);
+    s.phaseId = getPhaseIdFromTime01(t);
     const totalMins = Math.floor(t * 24 * 60);
     if (totalMins !== this._lastTotalMins) {
       this._lastTotalMins = totalMins;

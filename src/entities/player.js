@@ -8,6 +8,7 @@ import {
   createFireExtinguisherMesh,
 } from './characterMeshes.js';
 import { testCircleVsVehicleOBB } from './vehicle.js';
+import { t } from '../i18n/index.js';
 import { disposeObject3D } from '../utils/dispose.js';
 
 // (vx, vz) hızını (tx, tz) hedefine en fazla maxDelta kadar yaklaştırır — yönden bağımsız ivme
@@ -487,7 +488,7 @@ export class PlayerCharacter {
     const sprintMult =
       isSprinting && PLAYER.WALK_SPEED > 0 ? PLAYER.SPRINT_SPEED / PLAYER.WALK_SPEED : 1.0;
     this.speedSystem.setModifier('sprint', {
-      label: isSprinting ? 'Koşma (Sprint)' : 'Yürüme',
+      label: isSprinting ? t('sys.player.sprint') : t('sys.player.walk'),
       type: 'mul',
       value: sprintMult,
       order: 1,
@@ -515,7 +516,7 @@ export class PlayerCharacter {
     this.currentSurface = surfaceKey;
     this.currentTerrainMult = terrainMult;
     this.speedSystem.setModifier('terrain', {
-      label: `Zemin (${surfaceKey})`,
+      label: t('sys.player.surface', { surface: surfaceKey }),
       type: 'mul',
       value: terrainMult,
       order: 2,
@@ -526,7 +527,7 @@ export class PlayerCharacter {
     const healthMult = THREE.MathUtils.lerp(minHpMult, 1.0, hpRatio);
     this.currentHealthMult = healthMult;
     this.speedSystem.setModifier('health', {
-      label: `Can (%${Math.round(hpRatio * 100)})`,
+      label: t('sys.player.health', { pct: Math.round(hpRatio * 100) }),
       type: 'mul',
       value: healthMult,
       order: 3,
@@ -534,7 +535,7 @@ export class PlayerCharacter {
 
     // Stamina tükenmişken (koşu kilitliyken) yorgun yürüyüş
     this.speedSystem.setModifier('exhaust', {
-      label: 'Yorgunluk',
+      label: t('sys.player.exhausted'),
       type: 'mul',
       value: this.staminaExhausted ? PLAYER.EXHAUST_SPEED_MULT : 1.0,
       order: 4,

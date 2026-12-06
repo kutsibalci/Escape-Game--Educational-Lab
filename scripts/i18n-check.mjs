@@ -37,7 +37,7 @@ for (const file of files) {
   const src = readFileSync(file, 'utf8');
   const add = (k) => used.has(k) || used.set(k, file);
   for (const m of src.matchAll(/\bt\(\s*['"]([\w.-]+)['"]/g)) add(m[1]);
-  for (const m of src.matchAll(/data-i18n="([\w.-]+)"/g)) add(m[1]);
+  for (const m of src.matchAll(/data-i18n(?:-html)?="([\w.-]+)"/g)) add(m[1]);
   for (const m of src.matchAll(/data-i18n-attr="([^"]+)"/g)) {
     for (const pair of m[1].split(';')) {
       const key = pair.split(':')[1]?.trim();

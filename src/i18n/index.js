@@ -94,6 +94,11 @@ export function applyStaticTranslations(root = document) {
   root.querySelectorAll('[data-i18n]').forEach((el) => {
     el.textContent = t(el.dataset.i18n);
   });
+  // İçinde <b>, <br> gibi biçim olan metinler (sözlükteki değer HTML olarak yazılır;
+  // yalnızca bizim yazdığımız sabit metinler için — kullanıcı girdisi asla)
+  root.querySelectorAll('[data-i18n-html]').forEach((el) => {
+    el.innerHTML = t(el.dataset.i18nHtml);
+  });
   root.querySelectorAll('[data-i18n-attr]').forEach((el) => {
     for (const pair of el.dataset.i18nAttr.split(';')) {
       const [attr, key] = pair.split(':').map((s) => s.trim());

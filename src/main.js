@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { t, setLanguage, getLanguage } from './i18n/index.js';
 import {
   WORLD,
   VEHICLE,
@@ -167,6 +168,7 @@ class VadiKacisiGame {
     this.difficultyId = this.saveManager.state.difficulty || 'normal';
     this.difficultyConfig = getDifficultyConfig(this.difficultyId);
     this.graphicsQuality = this.saveManager.state.graphicsQuality || 'medium';
+    setLanguage(this.saveManager.state.language || 'tr');
     this.selectedModelId = this.saveManager.state.selectedModelId;
     this.selectedUpgrades = { ...this.saveManager.state.selectedUpgrades };
     this.selectedPaintHex = this.saveManager.state.selectedPaintHex;
@@ -342,10 +344,7 @@ class VadiKacisiGame {
     this._applyTimeLightingState(this.timeOfDay.state, 1.0);
 
     if (this.saveManager.loadIssue) {
-      const msg =
-        this.saveManager.loadIssue === 'newer'
-          ? 'Kayıt daha yeni bir sürümden geliyor; yedeği alındı, uyumlu alanlar yüklendi.'
-          : 'Kayıt dosyası okunamadı; bozuk kaydın yedeği alındı ve yeni kayıt başlatıldı.';
+      const msg = t(this.saveManager.loadIssue === 'newer' ? 'save.newer' : 'save.corrupt');
       setTimeout(() => this.showToast(msg, 'horde'), 1500);
     }
 
@@ -1067,6 +1066,10 @@ class VadiKacisiGame {
         document.querySelectorAll('#lp-set-cam button').forEach((b) => b.classList.toggle('is-on', b.dataset.cam === mode));
       });
     });
+    document.querySelectorAll('#lp-set-lang button').forEach((btn) => {
+      btn.addEventListener('click', () => this._applyLanguage(btn.dataset.lang, true));
+    });
+    this._syncLanguageUI();
     document.querySelectorAll('#lp-set-eng button').forEach((btn) => {
       btn.addEventListener('click', () => {
         const eng = btn.dataset.eng;
@@ -1957,7 +1960,7 @@ class VadiKacisiGame {
     if (!this._hordeWarned && threat < HORDE.WARN_DIST) {
       this._hordeWarned = true;
       this.sound.playHordeWarning();
-      this.showToast('SÜRÜ YAKLAŞIYOR!', 'horde');
+      this.showToast(t('horde.approaching'), 'horde');
     } else if (this._hordeWarned && threat > HORDE.WARN_DIST + 15) {
       this._hordeWarned = false;
     }
@@ -2335,7 +2338,7 @@ class VadiKacisiGame {
     const isPaused = this.state === 'paused';
     this.ui.btnPause.classList.toggle('is-paused', isPaused);
     this.ui.icoPause.innerHTML = icon(isPaused ? 'play' : 'pause', 15);
-    this.ui.pauseBtnLabel.textContent = isPaused ? 'DEVAM' : 'DURDUR';
+    this.ui.pauseBtnLabel.textContent = t(isPaused ? 'hud.resume' : 'hud.pause');
   }
 
   _renderPauseCrew() {
@@ -3876,12 +3879,33 @@ class VadiKacisiGame {
     this.fpLook.sync();
   }
 
+  /** Dili değiştirir (ayarlardaki TÜRKÇE / ENGLISH). JS'in yazdığı etiketler de yenilenir. */
+  _applyLanguage(id, savePref = true) {
+    if (!setLanguage(id)) return;
+    if (savePref) {
+      this.saveManager.setLanguage(id);
+      this.showToast(t('lang.changed'));
+    }
+    this._syncLanguageUI();
+  }
+
+  _syncLanguageUI() {
+    const lang = getLanguage();
+    document.querySelectorAll('#lp-set-lang button').forEach((b) => b.classList.toggle('is-on', b.dataset.lang === lang));
+    this._syncMuteLabels();
+    if (this.ui.btnPause) this._syncPauseButton();
+  }
+
+  _syncMuteLabels() {
+    const muteText = t(this.sound.muted ? 'audio.off' : 'audio.on');
+    if (this.ui.muteLabel) this.ui.muteLabel.textContent = muteText;
+    if (this.ui.muteLabelO) this.ui.muteLabelO.textContent = muteText;
+  }
+
   toggleMute() {
     this.sound.setMuted(!this.sound.muted);
     this.ui.icoMute.innerHTML = icon(this.sound.muted ? 'soundOff' : 'soundOn', 16);
-    const muteText = this.sound.muted ? 'SES: KAPALI' : 'SES: AÇIK';
-    this.ui.muteLabel.textContent = muteText;
-    if (this.ui.muteLabelO) this.ui.muteLabelO.textContent = muteText;
+    this._syncMuteLabels();
     if (this.ui.icoIntroMute) {
       this.ui.icoIntroMute.innerHTML = icon(this.sound.muted ? 'soundOff' : 'soundOn', 14);
     }
@@ -6865,8 +6889,8 @@ class VadiKacisiGame {
         `;
       } else if (this.savedCheckpoint) {
         this.ui.endLootSummary.innerHTML = `
-          <div class="mini-head">GANİMET KONTROL NOKTASINDA BEKLİYOR</div>
-          <div>Kontrol noktasından devam edersen çantan ve ekibin o anki haline döner. Ayrılırsan bu seferdeki malzemeler kaybedilir.</div>
+          <div class="mini-head">${t('checkpoint.lootHead')}</div>
+          <div>${t('checkpoint.lootBody')}</div>
         `;
       } else {
         this.ui.endLootSummary.innerHTML = `
@@ -7920,13 +7944,13 @@ class VadiKacisiGame {
           this._hordeHoldOriginZ = focusPos.z;
           this._hordeHoldAnnounced = !acted;
           if (!acted) {
-            this.showToast(`Sürü ${Math.ceil(this._hordeHold)} sn içinde peşine düşecek — yola çık!`, 'horde');
+            this.showToast(t('horde.graceStart', { sec: Math.ceil(this._hordeHold) }), 'horde');
           }
         }
         this._hordeHold -= dt;
         if (acted || Math.abs(this._hordeHoldOriginZ - focusPos.z) > HORDE.GRACE_MOVE_DIST) this._hordeHold = 0;
         hordeHeld = this._hordeHold > 0;
-        if (!hordeHeld && this._hordeHoldAnnounced) this.showToast('Sürü harekete geçti!', 'horde');
+        if (!hordeHeld && this._hordeHoldAnnounced) this.showToast(t('horde.released'), 'horde');
       }
       if (!hordeHeld) {
         this.hordeZ -= hordeSpeed * dt;

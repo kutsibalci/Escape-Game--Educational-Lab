@@ -370,7 +370,7 @@
     <div id="pause-overlay" class="overlay lp-pause-screen hidden">
       <div class="lp-card lp-pause" role="dialog" aria-modal="true" aria-labelledby="lp-pause-title">
         <div class="lp-pause__head">
-          <h1 class="lp-title" id="lp-pause-title">DURAKLATILDI</h1>
+          <h1 class="lp-title" id="lp-pause-title" data-i18n="pause.title">DURAKLATILDI</h1>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <span class="lp-chip lp-chip--dark" id="pause-zone">Bölge: Çamlı Vadi</span>
             <span class="lp-chip lp-chip--normal" id="pause-diff-badge">NORMAL</span>
@@ -380,46 +380,46 @@
         <div class="lp-pause__grid">
           <div class="lp-pause__left">
             <div class="lp-well">
-              <h2 class="lp-card__head" style="margin-bottom:8px;color:#434d44">SES &amp; OYUN AYARLARI</h2>
+              <h2 class="lp-card__head" style="margin-bottom:8px;color:#434d44" data-i18n="pause.audioHead">SES &amp; OYUN AYARLARI</h2>
               <div style="display:flex;flex-direction:column;gap:10px">
                 <label class="lp-row">
-                  <span>Genel Ses</span>
+                  <span data-i18n="settings.master">Genel Ses</span>
                   <span style="display:flex;align-items:center;gap:8px">
                     <input id="pause-vol-master" class="field-range" type="range" min="0" max="1.2" step="0.05" value="1" />
                     <output id="pause-vol-master-val">100%</output>
                   </span>
                 </label>
                 <label class="lp-row">
-                  <span>Müzik (BGM)</span>
+                  <span data-i18n="settings.music">Müzik (BGM)</span>
                   <span style="display:flex;align-items:center;gap:8px">
                     <input id="pause-vol-bgm" class="field-range" type="range" min="0" max="0.8" step="0.02" value="0.22" />
                     <output id="pause-vol-bgm-val">22%</output>
                   </span>
                 </label>
                 <div class="lp-row">
-                  <span>Motor Sesi</span>
+                  <span data-i18n="settings.engine">Motor Sesi</span>
                   <div class="lp-seg">
-                    <button id="btn-eng-sample" class="active" type="button">GERÇEK MP3</button>
-                    <button id="btn-eng-synth" type="button">EV SYNTH</button>
+                    <button id="btn-eng-sample" class="active" type="button" data-i18n="eng.sample">GERÇEK MP3</button>
+                    <button id="btn-eng-synth" type="button" data-i18n="eng.synth">EV SYNTH</button>
                   </div>
                 </div>
                 <div class="lp-row">
-                  <span>Zorluk</span>
+                  <span data-i18n="settings.difficulty">Zorluk</span>
                   <div class="lp-seg lp-seg--diff" id="pause-diff-group">
-                    <button type="button" data-diff="easy">KOLAY</button>
-                    <button type="button" data-diff="normal" class="is-on">NORMAL</button>
-                    <button type="button" data-diff="hard">ZOR</button>
+                    <button type="button" data-diff="easy" data-i18n="diff.easy">KOLAY</button>
+                    <button type="button" data-diff="normal" class="is-on" data-i18n="diff.normal">NORMAL</button>
+                    <button type="button" data-diff="hard" data-i18n="diff.hard">ZOR</button>
                   </div>
                 </div>
                 <div class="lp-pause-run-only">
-                  <div style="font-size:12px;font-weight:900;margin-bottom:5px;color:#434d44">Günün Zamanı</div>
+                  <div style="font-size:12px;font-weight:900;margin-bottom:5px;color:#434d44" data-i18n="pause.timeOfDay">Günün Zamanı</div>
                   <div id="pause-time-group" class="lp-time-grid">
-                    <button class="time-btn" data-tod="dawn" type="button">ŞAFAK</button>
-                    <button class="time-btn" data-tod="morning" type="button">SABAH</button>
-                    <button class="time-btn" data-tod="noon" type="button">ÖĞLE</button>
-                    <button class="time-btn" data-tod="sunset" type="button">BATIM</button>
-                    <button class="time-btn" data-tod="night" type="button">GECE</button>
-                    <button class="time-btn" data-tod="midnight" type="button">YARISI</button>
+                    <button class="time-btn" data-tod="dawn" type="button" data-i18n="time.dawn">ŞAFAK</button>
+                    <button class="time-btn" data-tod="morning" type="button" data-i18n="time.morning">SABAH</button>
+                    <button class="time-btn" data-tod="noon" type="button" data-i18n="time.noon">ÖĞLE</button>
+                    <button class="time-btn" data-tod="sunset" type="button" data-i18n="time.sunset">BATIM</button>
+                    <button class="time-btn" data-tod="night" type="button" data-i18n="time.night">GECE</button>
+                    <button class="time-btn" data-tod="midnight" type="button" data-i18n="time.midnight">YARISI</button>
                   </div>
                 </div>
               </div>
@@ -437,7 +437,7 @@
               <svg class="lp-btn__rock lp-rock-orange" viewBox="0 0 380 68" preserveAspectRatio="none" aria-hidden="true"><use href="#lp-rock"/></svg>
               <svg class="lp-btn__hands" viewBox="0 0 62 16" aria-hidden="true"><use href="#lp-hands"/></svg>
               <span class="lp-btn__icon"><span id="ico-resume" class="ico-slot"></span></span>
-              <span class="lp-btn__label"><span class="o">DEVAM ET</span><span class="f">DEVAM ET</span></span>
+              <span class="lp-btn__label"><span class="o" data-i18n="pause.resume">DEVAM ET</span><span class="f" data-i18n="pause.resume">DEVAM ET</span></span>
               <span class="lp-key">ESC</span>
             </button>
 
@@ -446,7 +446,7 @@
               <svg class="lp-btn__rock lp-rock-gray" viewBox="0 0 380 68" preserveAspectRatio="none" aria-hidden="true"><use href="#lp-rock"/></svg>
               <svg class="lp-btn__hands" viewBox="0 0 62 16" aria-hidden="true"><use href="#lp-hands"/></svg>
               <span class="lp-btn__icon"><span id="ico-pause-skills" class="ico-slot"></span></span>
-              <span class="lp-btn__label"><span class="o">YETENEK &amp; TUŞLAR</span><span class="f">YETENEK &amp; TUŞLAR</span></span>
+              <span class="lp-btn__label"><span class="o" data-i18n="pause.skills">YETENEK &amp; TUŞLAR</span><span class="f" data-i18n="pause.skills">YETENEK &amp; TUŞLAR</span></span>
             </button>
 
             <button id="btn-mute" class="lp-btn lp-btn--fluid lp-btn--sm" type="button">
@@ -462,22 +462,22 @@
               <svg class="lp-btn__rock lp-rock-red" viewBox="0 0 380 68" preserveAspectRatio="none" aria-hidden="true"><use href="#lp-rock"/></svg>
               <svg class="lp-btn__hands" viewBox="0 0 62 16" aria-hidden="true"><use href="#lp-hands"/></svg>
               <span class="lp-btn__icon"><span id="ico-pause-restart" class="ico-slot"></span></span>
-              <span class="lp-btn__label"><span class="o">BÖLÜMÜ YENİDEN BAŞLAT</span><span class="f">BÖLÜMÜ YENİDEN BAŞLAT</span></span>
+              <span class="lp-btn__label"><span class="o" data-i18n="pause.restart">BÖLÜMÜ YENİDEN BAŞLAT</span><span class="f" data-i18n="pause.restart">BÖLÜMÜ YENİDEN BAŞLAT</span></span>
             </button>
             <div class="lp-confirm" id="lp-restart-confirm" hidden>
-              <p>Emin misin? Bu koşudaki ilerleme kaybolur.</p>
+              <p data-i18n="pause.restartAsk">Emin misin? Bu koşudaki ilerleme kaybolur.</p>
               <div class="lp-confirm__row">
-                <button class="lp-flat-btn lp-flat-btn--danger" id="lp-restart-yes" type="button">EVET, BAŞLAT</button>
-                <button class="lp-flat-btn" id="lp-restart-no" type="button">VAZGEÇ</button>
+                <button class="lp-flat-btn lp-flat-btn--danger" id="lp-restart-yes" type="button" data-i18n="pause.restartYes">EVET, BAŞLAT</button>
+                <button class="lp-flat-btn" id="lp-restart-no" type="button" data-i18n="pause.restartNo">VAZGEÇ</button>
               </div>
             </div>
 
-            <button id="btn-pause-abort" class="lp-btn lp-btn--fluid lp-btn--sm" type="button" title="Tahliye olmadan ayrılırsan bu seferde topladığın malzemeler kaybedilir!">
+            <button id="btn-pause-abort" class="lp-btn lp-btn--fluid lp-btn--sm" type="button" data-i18n-attr="title:pause.abortHint" title="Tahliye olmadan ayrılırsan bu seferde topladığın malzemeler kaybedilir!">
               <svg class="lp-btn__head" viewBox="0 0 60 60" aria-hidden="true"><use href="#lp-zh"/></svg>
               <svg class="lp-btn__rock lp-rock-gray" viewBox="0 0 380 68" preserveAspectRatio="none" aria-hidden="true"><use href="#lp-rock"/></svg>
               <svg class="lp-btn__hands" viewBox="0 0 62 16" aria-hidden="true"><use href="#lp-hands"/></svg>
               <span class="lp-btn__icon"><span id="ico-pause-abort" class="ico-slot"></span></span>
-              <span class="lp-btn__label"><span class="o">ÜSSE DÖN (İPTAL)</span><span class="f">ÜSSE DÖN (İPTAL)</span></span>
+              <span class="lp-btn__label"><span class="o" data-i18n="pause.abort">ÜSSE DÖN (İPTAL)</span><span class="f" data-i18n="pause.abort">ÜSSE DÖN (İPTAL)</span></span>
             </button>
 
             <button id="btn-pause-replay-intro" class="lp-btn lp-btn--fluid lp-btn--sm" type="button">
@@ -485,7 +485,7 @@
               <svg class="lp-btn__rock lp-rock-gray" viewBox="0 0 380 68" preserveAspectRatio="none" aria-hidden="true"><use href="#lp-rock"/></svg>
               <svg class="lp-btn__hands" viewBox="0 0 62 16" aria-hidden="true"><use href="#lp-hands"/></svg>
               <span class="lp-btn__icon"><span id="ico-pause-intro" class="ico-slot"></span></span>
-              <span class="lp-btn__label"><span class="o">GİRİŞ SİNEMATİĞİ</span><span class="f">GİRİŞ SİNEMATİĞİ</span></span>
+              <span class="lp-btn__label"><span class="o" data-i18n="pause.intro">GİRİŞ SİNEMATİĞİ</span><span class="f" data-i18n="pause.intro">GİRİŞ SİNEMATİĞİ</span></span>
             </button>
 
             <button id="btn-pause-main-menu" class="lp-btn lp-btn--fluid lp-btn--sm" type="button">
@@ -493,7 +493,7 @@
               <svg class="lp-btn__rock lp-rock-gray" viewBox="0 0 380 68" preserveAspectRatio="none" aria-hidden="true"><use href="#lp-rock"/></svg>
               <svg class="lp-btn__hands" viewBox="0 0 62 16" aria-hidden="true"><use href="#lp-hands"/></svg>
               <span class="lp-btn__icon"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><use href="#lp-ico-home"/></svg></span>
-              <span class="lp-btn__label"><span class="o">ANA MENÜ</span><span class="f">ANA MENÜ</span></span>
+              <span class="lp-btn__label"><span class="o" data-i18n="pause.mainMenu">ANA MENÜ</span><span class="f" data-i18n="pause.mainMenu">ANA MENÜ</span></span>
             </button>
           </div>
         </div>
@@ -922,7 +922,7 @@
             <svg class="lp-btn__rock lp-rock-orange" viewBox="0 0 380 68" preserveAspectRatio="none" aria-hidden="true"><use href="#lp-rock"/></svg>
             <svg class="lp-btn__hands" viewBox="0 0 62 16" aria-hidden="true"><use href="#lp-hands"/></svg>
             <span class="lp-btn__icon"><span id="ico-start" class="ico-slot"></span></span>
-            <span class="lp-btn__label"><span class="o">OYNA</span><span class="f">OYNA</span></span>
+            <span class="lp-btn__label"><span class="o" data-i18n="menu.play">OYNA</span><span class="f" data-i18n="menu.play">OYNA</span></span>
           </button>
 
           <button class="lp-btn" id="lp-btn-howto" data-lp-panel="how" type="button">
@@ -930,7 +930,7 @@
             <svg class="lp-btn__rock lp-rock-gray" viewBox="0 0 380 68" preserveAspectRatio="none" aria-hidden="true"><use href="#lp-rock"/></svg>
             <svg class="lp-btn__hands" viewBox="0 0 62 16" aria-hidden="true"><use href="#lp-hands"/></svg>
             <span class="lp-btn__icon"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><use href="#lp-ico-book"/></svg></span>
-            <span class="lp-btn__label"><span class="o">OYNANIŞ</span><span class="f">OYNANIŞ</span></span>
+            <span class="lp-btn__label"><span class="o" data-i18n="menu.howto">OYNANIŞ</span><span class="f" data-i18n="menu.howto">OYNANIŞ</span></span>
           </button>
 
           <button class="lp-btn" id="lp-btn-controls" data-lp-panel="ctrl" type="button">
@@ -938,7 +938,7 @@
             <svg class="lp-btn__rock lp-rock-gray" viewBox="0 0 380 68" preserveAspectRatio="none" aria-hidden="true"><use href="#lp-rock"/></svg>
             <svg class="lp-btn__hands" viewBox="0 0 62 16" aria-hidden="true"><use href="#lp-hands"/></svg>
             <span class="lp-btn__icon"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><use href="#lp-ico-pad"/></svg></span>
-            <span class="lp-btn__label"><span class="o">KONTROLLER</span><span class="f">KONTROLLER</span></span>
+            <span class="lp-btn__label"><span class="o" data-i18n="menu.controls">KONTROLLER</span><span class="f" data-i18n="menu.controls">KONTROLLER</span></span>
           </button>
 
           <button class="lp-btn" id="lp-btn-settings" data-lp-panel="set" type="button">
@@ -946,7 +946,7 @@
             <svg class="lp-btn__rock lp-rock-gray" viewBox="0 0 380 68" preserveAspectRatio="none" aria-hidden="true"><use href="#lp-rock"/></svg>
             <svg class="lp-btn__hands" viewBox="0 0 62 16" aria-hidden="true"><use href="#lp-hands"/></svg>
             <span class="lp-btn__icon"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><use href="#lp-ico-sliders"/></svg></span>
-            <span class="lp-btn__label"><span class="o">AYARLAR</span><span class="f">AYARLAR</span></span>
+            <span class="lp-btn__label"><span class="o" data-i18n="menu.settings">AYARLAR</span><span class="f" data-i18n="menu.settings">AYARLAR</span></span>
           </button>
 
           <button class="lp-btn" id="btn-start-garage" data-lp-panel="cin" type="button">
@@ -954,7 +954,7 @@
             <svg class="lp-btn__rock lp-rock-gray" viewBox="0 0 380 68" preserveAspectRatio="none" aria-hidden="true"><use href="#lp-rock"/></svg>
             <svg class="lp-btn__hands" viewBox="0 0 62 16" aria-hidden="true"><use href="#lp-hands"/></svg>
             <span class="lp-btn__icon"><span id="ico-start-garage" class="ico-slot"></span></span>
-            <span class="lp-btn__label"><span class="o">SİNEMATİK</span><span class="f">SİNEMATİK</span></span>
+            <span class="lp-btn__label"><span class="o" data-i18n="menu.cinematic">SİNEMATİK</span><span class="f" data-i18n="menu.cinematic">SİNEMATİK</span></span>
           </button>
 
           <a class="lp-btn" id="lp-btn-lab" href="./lab.html" data-lp-panel="lab">
@@ -962,7 +962,7 @@
             <svg class="lp-btn__rock lp-rock-gray" viewBox="0 0 380 68" preserveAspectRatio="none" aria-hidden="true"><use href="#lp-rock"/></svg>
             <svg class="lp-btn__hands" viewBox="0 0 62 16" aria-hidden="true"><use href="#lp-hands"/></svg>
             <span class="lp-btn__icon"><span id="ico-lab-entry" class="ico-slot"></span></span>
-            <span class="lp-btn__label"><span class="o">ATÖLYE / LAB</span><span class="f">ATÖLYE / LAB</span></span>
+            <span class="lp-btn__label"><span class="o" data-i18n="menu.lab">ATÖLYE / LAB</span><span class="f" data-i18n="menu.lab">ATÖLYE / LAB</span></span>
           </a>
         </nav>
 
@@ -1038,50 +1038,57 @@
 
           <!-- AYARLAR Paneli -->
           <div class="lp-panel" data-panel="set">
-            <h2 class="lp-card__head">OYUN AYARLARI</h2>
+            <h2 class="lp-card__head" data-i18n="settings.title">OYUN AYARLARI</h2>
             <div style="display:flex;flex-direction:column;gap:12px">
               <label class="lp-row">
-                <span>Genel Ses</span>
+                <span data-i18n="settings.master">Genel Ses</span>
                 <span style="display:flex;align-items:center;gap:8px">
                   <input type="range" min="0" max="120" step="5" value="100" id="lp-set-master">
                   <output id="lp-set-master-val">100%</output>
                 </span>
               </label>
               <label class="lp-row">
-                <span>Müzik (BGM)</span>
+                <span data-i18n="settings.music">Müzik (BGM)</span>
                 <span style="display:flex;align-items:center;gap:8px">
                   <input type="range" min="0" max="80" step="2" value="22" id="lp-set-bgm">
                   <output id="lp-set-bgm-val">22%</output>
                 </span>
               </label>
               <div class="lp-row">
-                <span>Zorluk</span>
+                <span data-i18n="settings.difficulty">Zorluk</span>
                 <div class="lp-seg lp-seg--diff" id="lp-set-diff">
-                  <button type="button" data-diff="easy">KOLAY</button>
-                  <button type="button" data-diff="normal" class="is-on">NORMAL</button>
-                  <button type="button" data-diff="hard">ZOR</button>
+                  <button type="button" data-diff="easy" data-i18n="diff.easy">KOLAY</button>
+                  <button type="button" data-diff="normal" class="is-on" data-i18n="diff.normal">NORMAL</button>
+                  <button type="button" data-diff="hard" data-i18n="diff.hard">ZOR</button>
                 </div>
               </div>
               <div class="lp-row">
-                <span>Grafik</span>
+                <span data-i18n="settings.graphics">Grafik</span>
                 <div class="lp-seg" id="lp-set-gfx">
-                  <button type="button" data-gfx="low">DÜŞÜK</button>
-                  <button type="button" data-gfx="medium" class="is-on">ORTA</button>
-                  <button type="button" data-gfx="high">YÜKSEK</button>
+                  <button type="button" data-gfx="low" data-i18n="gfx.low">DÜŞÜK</button>
+                  <button type="button" data-gfx="medium" class="is-on" data-i18n="gfx.medium">ORTA</button>
+                  <button type="button" data-gfx="high" data-i18n="gfx.high">YÜKSEK</button>
                 </div>
               </div>
               <div class="lp-row">
-                <span>Kamera</span>
+                <span data-i18n="settings.camera">Kamera</span>
                 <div class="lp-seg" id="lp-set-cam">
-                  <button type="button" data-cam="fp">1. KİŞİ</button>
-                  <button type="button" data-cam="top3p" class="is-on">3. KİŞİ</button>
+                  <button type="button" data-cam="fp" data-i18n="cam.fp">1. KİŞİ</button>
+                  <button type="button" data-cam="top3p" class="is-on" data-i18n="cam.tp">3. KİŞİ</button>
                 </div>
               </div>
               <div class="lp-row">
-                <span>Motor Sesi</span>
+                <span data-i18n="settings.engine">Motor Sesi</span>
                 <div class="lp-seg" id="lp-set-eng">
-                  <button type="button" data-eng="sample" class="is-on">GERÇEK MP3</button>
-                  <button type="button" data-eng="synth">EV SYNTH</button>
+                  <button type="button" data-eng="sample" class="is-on" data-i18n="eng.sample">GERÇEK MP3</button>
+                  <button type="button" data-eng="synth" data-i18n="eng.synth">EV SYNTH</button>
+                </div>
+              </div>
+              <div class="lp-row">
+                <span data-i18n="settings.language">Dil</span>
+                <div class="lp-seg" id="lp-set-lang">
+                  <button type="button" data-lang="tr" class="is-on">TÜRKÇE</button>
+                  <button type="button" data-lang="en">ENGLISH</button>
                 </div>
               </div>
             </div>

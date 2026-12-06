@@ -16,6 +16,7 @@ const STORAGE_KEY = 'vadi_kacisi_save_v1';
 // Okunamayan ya da daha yeni sürümden gelen kayıt silinmeden önce buraya kopyalanır
 const BACKUP_KEY = 'vadi_kacisi_save_v1_yedek';
 export const SAVE_VERSION = 1;
+const SUPPORTED_LANGUAGES = ['tr', 'en'];
 
 /**
  * Eski sürüm kayıtları güncel biçime taşır. Yeni alan eklenip eskisi değiştiğinde
@@ -50,6 +51,7 @@ export function createDefaultSaveState() {
     version: 1,
     difficulty: 'normal',
     graphicsQuality: 'medium',
+    language: 'tr',
     baseUnlocked: false,
     baseLevel: 1,
     materials: createEmptyMaterials(DEFAULT_STARTER_MATERIALS),
@@ -82,6 +84,9 @@ function sanitizeSaveState(raw) {
   }
   if (['low', 'medium', 'high'].includes(raw.graphicsQuality)) {
     base.graphicsQuality = raw.graphicsQuality;
+  }
+  if (SUPPORTED_LANGUAGES.includes(raw.language)) {
+    base.language = raw.language;
   }
   base.version = SAVE_VERSION;
   base.baseLevel = Math.min(maxBaseLv, Math.max(1, Math.floor(Number(raw.baseLevel) || 1)));
@@ -301,6 +306,13 @@ export class SaveManager {
   setDifficulty(id) {
     if (!['easy', 'normal', 'hard'].includes(id)) return false;
     this.state.difficulty = id;
+    this.save();
+    return true;
+  }
+
+  setLanguage(id) {
+    if (!SUPPORTED_LANGUAGES.includes(id)) return false;
+    this.state.language = id;
     this.save();
     return true;
   }

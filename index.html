@@ -904,6 +904,15 @@
          1 · BAŞLANGIÇ MENÜSÜ (#start-overlay)
          Haritadan önce tam ekran Last Pulse başlangıç ekranı & zorluk seçimi
          ===================================================================== -->
+    <!-- Başarım açıldı bildirimi (Faz 4.4) -->
+    <div id="ach-popup" class="ach-popup hidden" role="status" aria-live="polite">
+      <span class="ach-popup__icon"></span>
+      <span class="ach-popup__text">
+        <span class="ach-popup__tag" data-i18n="ach.unlocked">BAŞARIM AÇILDI</span>
+        <b class="ach-popup__name"></b>
+      </span>
+    </div>
+
     <section id="start-overlay" class="lp-start-screen is-behind-splash" aria-label="Last Pulse Ana Menü" aria-hidden="true">
       <div class="lp-menu__bg-grid" aria-hidden="true"></div>
 
@@ -922,6 +931,9 @@
         </div>
 
         <div class="lp-menu__status-pills">
+          <button type="button" class="lp-chip lp-chip--ach" id="lp-btn-ach" data-lp-panel="ach">
+            <span data-i18n="ach.pill">BAŞARIMLAR</span> <b id="lp-ach-count">0/18</b>
+          </button>
           <span class="lp-chip lp-chip--dark">VADİ KAÇIŞI · 2035</span>
           <span class="lp-chip lp-chip--normal" id="lp-top-diff-chip">ZORLUK: NORMAL</span>
         </div>
@@ -1020,6 +1032,14 @@
                 ANA ÜSSE GİR
               </button>
             </div>
+          </div>
+
+          <!-- BAŞARIMLAR & İSTATİSTİK Paneli (Faz 4.4) -->
+          <div class="lp-panel" data-panel="ach">
+            <h2 class="lp-card__head"><span data-i18n="ach.head">BAŞARIMLAR</span> <span id="ach-head-count" class="ach-head-count"></span></h2>
+            <div id="ach-grid" class="ach-grid"></div>
+            <h2 class="lp-card__head ach-stats-head" data-i18n="stat.head">İSTATİSTİKLER</h2>
+            <div id="ach-stats" class="ach-stats"></div>
           </div>
 
           <!-- OYNANIŞ Paneli -->

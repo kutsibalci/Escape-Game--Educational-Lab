@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { t, setLanguage, getLanguage } from './i18n/index.js';
 import { Tutorial } from './systems/tutorial.js';
+import { ACHIEVEMENTS, findNewAchievements, achievementProgress } from './data/achievements.js';
 import {
   WORLD,
   VEHICLE,
@@ -1098,6 +1099,11 @@ class VadiKacisiGame {
       e.currentTarget.blur();
       this.tutorial.skip();
     });
+    // Başarımlar paneli: üst çubuktaki düğmeye gelince/tıklayınca yenilenir
+    const achBtn = document.getElementById('lp-btn-ach');
+    ['mouseenter', 'focus', 'click'].forEach((ev) => achBtn?.addEventListener(ev, () => this._renderAchievementsPanel()));
+    this._checkAchievements(null, true);
+    this._syncAchievementPill();
     document.getElementById('lp-tutorial-replay')?.addEventListener('click', () => {
       this.saveManager.setTutorialDone(false);
       this.tutorial.resumeIndex = 0;
@@ -2078,6 +2084,7 @@ class VadiKacisiGame {
   }
 
   returnToMainMenu() {
+    this._bankUnfinishedRunStats();
     this.tutorial?.hide();
     this.sound.unlock();
     this.sound.updateEngine(0, false, false);
@@ -2299,6 +2306,7 @@ class VadiKacisiGame {
 
   abortLevelToBase() {
     if (this.state !== 'paused' && this.state !== 'playing') return;
+    this._bankUnfinishedRunStats();
     this.sound.unlock();
     this.sound.updateEngine(0, false, false);
     this.sound.stopSurvivorHelp();
@@ -3641,6 +3649,10 @@ class VadiKacisiGame {
     this._tutorialPending = !this.saveManager.state.tutorialDone && this.level === 1;
     this._tutHeldHorde = false;
     this._runPickups = 0;
+    this._resetRunStats(0);
+    this._runZombiesTotal = 0;
+    this._usedCheckpoint = false;
+    this._achCheckTimer = 1;
     this._tutDriveTime = 0;
     this._tutMoved = 0;
     this._tutLastPos = null;
@@ -3732,6 +3744,7 @@ class VadiKacisiGame {
   }
 
   restartGame() {
+    this._bankUnfinishedRunStats();
     this.deployToLevel({ playIntroIfFirst: false });
   }
 
@@ -3880,6 +3893,7 @@ class VadiKacisiGame {
     this.hordeZ = spawnZ + 62;
     this._hordeHold = HORDE.RESPAWN_GRACE;
     this._hordeHoldOriginZ = null;
+    this._usedCheckpoint = true;
     // Öğretici yarıda kaldıysa kontrol noktasından dönünce kaldığı adımdan sürer
     this._tutorialPending = !this.saveManager.state.tutorialDone && this.level === 1;
     this._tutLastPos = null;
@@ -3932,6 +3946,181 @@ class VadiKacisiGame {
       this.showToast(t('lang.changed'));
     }
     this._syncLanguageUI();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Başarımlar & istatistikler (Faz 4.4)
+  // ---------------------------------------------------------------------------
+
+  /** Sefer sayaçlarını sıfırlar; timeBase = sayılmaya başlanan runTime. */
+  _resetRunStats(timeBase = 0) {
+    this._runStats = { zombies: 0, distance: 0, pickups: 0, nitroUses: 0, timeBase };
+  }
+
+  /**
+   * Sefer bitmeden bırakıldığında (iptal, yeniden başlat, ana menü) o ana kadarki
+   * zombi / yol / süre sayaçlarını yine de ömür boyu istatistiklere ekler.
+   * Sefer sayısı ve ölüm sayısı değişmez.
+   */
+  _bankUnfinishedRunStats() {
+    const rs = this._runStats;
+    if (!rs || (this.state !== 'playing' && this.state !== 'paused')) return;
+    const time = Math.max(0, this.runTime - (rs.timeBase || 0));
+    if (!rs.zombies && !rs.distance && !rs.pickups && !rs.nitroUses && time < 1) return;
+    this.saveManager.addRunStats({ ...rs, zombiesTotal: this._runZombiesTotal || 0, time, outcome: 'abandoned' });
+    this._resetRunStats(this.runTime);
+    this.saveManager.save();
+    this._checkAchievements(null);
+  }
+
+  /** Oyun karesinde: yol sayacı + saniyede bir canlı başarım kontrolü. */
+  _trackRunStats(dt, focusPos) {
+    const rs = this._runStats;
+    if (!rs) return;
+    if (this._statsLastPos) {
+      const d = Math.hypot(focusPos.x - this._statsLastPos.x, focusPos.z - this._statsLastPos.z);
+      // Kontrol noktasına ışınlanma gibi sıçramalar yol sayılmaz
+      if (d < 8) rs.distance += d;
+    }
+    this._statsLastPos = { x: focusPos.x, z: focusPos.z };
+    this._achCheckTimer -= dt;
+    if (this._achCheckTimer <= 0) {
+      this._achCheckTimer = 1;
+      this._checkAchievements(null);
+    }
+  }
+
+  /** Ömür boyu istatistikler + (sefer sürüyorsa) o anki seferin sayaçları. */
+  _liveStats() {
+    const life = { ...this.saveManager.state.stats };
+    const rs = this._runStats;
+    if (rs && this.state === 'playing') {
+      life.zombiesDowned += rs.zombies;
+      life.distanceM += rs.distance;
+      life.pickups += rs.pickups;
+      life.nitroUses += rs.nitroUses;
+      life.bestRunZombies = Math.max(life.bestRunZombies, this._runZombiesTotal || 0);
+      life.bestReputation = Math.max(life.bestReputation, this.reputation || 0);
+    }
+    return life;
+  }
+
+  /**
+   * Yeni açılan başarımları kaydeder ve bildirir. run: sefer bittiğinde özet, yoksa null.
+   * silent: açılışta eski ilerlemeyi sessizce işlemek için.
+   */
+  _checkAchievements(run, silent = false) {
+    const save = this.saveManager.state;
+    const ctx = { life: this._liveStats(), save, run };
+    const found = findNewAchievements(ctx, save.achievements);
+    if (!found.length) return;
+    const fresh = this.saveManager.unlockAchievements(found.map((a) => a.id));
+    if (silent) return;
+    for (const id of fresh) this._queueAchievementPopup(id);
+    this._syncAchievementPill();
+  }
+
+  _queueAchievementPopup(id) {
+    this._achQueue = this._achQueue || [];
+    this._achQueue.push(id);
+    if (!this._achShowing) this._showNextAchievement();
+  }
+
+  _showNextAchievement() {
+    const box = document.getElementById('ach-popup');
+    const id = this._achQueue?.shift();
+    if (!box || !id) {
+      this._achShowing = false;
+      return;
+    }
+    const def = ACHIEVEMENTS.find((a) => a.id === id);
+    this._achShowing = true;
+    box.querySelector('.ach-popup__icon').innerHTML = icon(def?.icon || 'check', 22);
+    box.querySelector('.ach-popup__name').textContent = t(`ach.${id}.name`);
+    box.classList.remove('hidden', 'is-out');
+    this.sound.playCheckpointUnlock?.();
+    setTimeout(() => box.classList.add('is-out'), 3200);
+    setTimeout(() => {
+      box.classList.add('hidden');
+      this._showNextAchievement();
+    }, 3600);
+  }
+
+  _syncAchievementPill() {
+    const el = document.getElementById('lp-ach-count');
+    if (!el) return;
+    const n = Object.keys(this.saveManager.state.achievements || {}).length;
+    el.textContent = `${n}/${ACHIEVEMENTS.length}`;
+  }
+
+  /** Ana menüdeki BAŞARIMLAR & İSTATİSTİK paneli. */
+  _renderAchievementsPanel() {
+    const grid = document.getElementById('ach-grid');
+    const statsEl = document.getElementById('ach-stats');
+    if (!grid || !statsEl) return;
+    const save = this.saveManager.state;
+    const ctx = { life: this._liveStats(), save, run: null };
+    const unlocked = save.achievements || {};
+    const cards = ACHIEVEMENTS.map((a) => {
+      const done = !!unlocked[a.id];
+      const prog = achievementProgress(a, ctx);
+      const card = document.createElement('div');
+      card.className = `ach-card${done ? ' is-done' : ''}`;
+      card.innerHTML = `
+        <span class="ach-card__icon">${icon(done ? a.icon : 'lock', 18)}</span>
+        <span class="ach-card__text">
+          <b class="ach-card__name"></b>
+          <span class="ach-card__desc"></span>
+          ${done || a.target <= 1 ? '' : `<span class="ach-card__bar"><i style="width:${(prog.frac * 100).toFixed(1)}%"></i></span><span class="ach-card__prog"></span>`}
+        </span>`;
+      card.querySelector('.ach-card__name').textContent = t(`ach.${a.id}.name`);
+      card.querySelector('.ach-card__desc').textContent = t(`ach.${a.id}.desc`);
+      const progEl = card.querySelector('.ach-card__prog');
+      if (progEl) progEl.textContent = prog.label;
+      return card;
+    });
+    // Açılanlar üstte
+    cards.sort((x, y) => Number(y.classList.contains('is-done')) - Number(x.classList.contains('is-done')));
+    grid.replaceChildren(...cards);
+
+    const s = save.stats;
+    const fmtTime = (sec) => {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      return h > 0 ? `${h} ${t('stat.h')} ${m} ${t('stat.min')}` : `${m} ${t('stat.min')}`;
+    };
+    const mmss = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+    const rows = [
+      ['stat.runs', s.totalRuns],
+      ['stat.completions', s.totalCompletions],
+      ['stat.extractions', s.totalExtractions],
+      ['stat.deaths', s.totalDeaths],
+      ['stat.rescued', s.totalRescued],
+      ['stat.zombies', s.zombiesDowned],
+      ['stat.bestRunZombies', s.bestRunZombies],
+      ['stat.distance', `${(s.distanceM / 1000).toFixed(1)} km`],
+      ['stat.pickups', s.pickups],
+      ['stat.nitro', s.nitroUses],
+      ['stat.bestRep', s.bestReputation],
+      ['stat.playTime', fmtTime(s.playTimeSec)],
+    ];
+    for (const lvl of LEVELS) {
+      const best = save.bestTimes?.[lvl.id];
+      if (best) rows.push([null, mmss(best), t('stat.bestTime', { n: lvl.order })]);
+    }
+    statsEl.replaceChildren(
+      ...rows.map(([key, val, label]) => {
+        const d = document.createElement('div');
+        d.className = 'lp-stat';
+        d.innerHTML = '<div class="lp-stat__k"></div><div class="lp-stat__v"></div>';
+        d.firstChild.textContent = label || t(key);
+        d.lastChild.textContent = String(val);
+        return d;
+      }),
+    );
+    const head = document.getElementById('ach-head-count');
+    if (head) head.textContent = `${Object.keys(unlocked).length}/${ACHIEVEMENTS.length}`;
+    this._syncAchievementPill();
   }
 
   /** Öğreticiyi başlatır / ilerletir. Oyun karesinde (state === 'playing') çağrılır. */
@@ -4012,6 +4201,7 @@ class VadiKacisiGame {
     this._syncMuteLabels();
     if (this.ui.btnPause) this._syncPauseButton();
     this.tutorial?.refresh();
+    if (document.querySelector('.lp-panel[data-panel="ach"].is-active')) this._renderAchievementsPanel();
   }
 
   _syncMuteLabels() {
@@ -6913,6 +7103,19 @@ class VadiKacisiGame {
       this.sound.playNegativeChoice();
     }
 
+    const runSummary = {
+      ...this._runStats,
+      zombiesTotal: this._runZombiesTotal || 0,
+      time: Math.max(0, this.runTime - (this._runStats?.timeBase || 0)),
+      totalTime: this.runTime,
+      outcome,
+      levelId: this.activeLevelConfig.id,
+      rescued: this.passengers.length,
+      difficulty: this.difficultyId,
+      usedCheckpoint: !!this._usedCheckpoint,
+    };
+    this.saveManager.addRunStats(runSummary);
+    this._resetRunStats(this.runTime);
     const commitRes = this.saveManager.commitRunOutcome({
       levelId: this.activeLevelConfig.id,
       levelName: this.activeLevelConfig.name,
@@ -6926,6 +7129,7 @@ class VadiKacisiGame {
       countRun: !this._runCounted,
     });
     this._runCounted = true;
+    this._checkAchievements(runSummary);
 
     // At the end of Level 1 (first clear), discover the hidden Base via 3D cinematic and enter Base!
     if (outcome === 'completed' && commitRes.newlyUnlockedBase) {
@@ -7891,6 +8095,7 @@ class VadiKacisiGame {
           h.userData.armR.rotation.x = -1.35 - pump;
         });
       }
+      if (this.vehicle.nitroActive && !this.vehicle._wasNitroActive && this._runStats) this._runStats.nitroUses++;
       if (this.vehicle.nitroActive && !this.vehicle._wasNitroActive) {
         this.sound.playNitroBurst();
       }
@@ -8054,6 +8259,7 @@ class VadiKacisiGame {
         (this.activeLevelConfig?.hordeSpeedMult || levelCfg.hordeSpeedMult || 1.0) *
         (this.difficultyConfig?.hordeSpeedMult ?? 1.0);
       this._updateTutorial(dt, focusPos);
+      this._trackRunStats(dt, focusPos);
       // Başlangıçta güvenli süre: sürü birkaç saniye ya da oyuncu yola çıkana kadar bekler
       let hordeHeld = false;
       if (this.tutorial?.holdsHorde) {
@@ -8208,6 +8414,8 @@ class VadiKacisiGame {
           },
           onZombieKoPoof: (pos) => {
             this.particles.spawnKoPoof(pos);
+            if (this._runStats) this._runStats.zombies++;
+            this._runZombiesTotal = (this._runZombiesTotal || 0) + 1;
           },
           onZombieHit: (z, hitCar) => {
             if (hitCar) {
@@ -8299,6 +8507,7 @@ class VadiKacisiGame {
           p.collected = true;
           p.mesh.visible = false;
           this._runPickups = (this._runPickups || 0) + 1;
+          if (this._runStats) this._runStats.pickups++;
           if (p.type in this.inventory) {
             this.inventory[p.type]++;
           }

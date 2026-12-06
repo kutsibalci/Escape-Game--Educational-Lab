@@ -4383,6 +4383,38 @@ class VadiKacisiGame {
       this._renderCabinWorkshopUI();
     }
     if (this.state === 'garage') this._renderGarageUI();
+
+    // Bir kez çizilen ya da önbelleğe alınan diğer metinler (Faz 4.9 birleştirme)
+    this._syncTitleKeyGrid();
+    this._syncDifficultyUI();
+    this._syncMenuMetaUI();
+    this._renderSkillBarStructure(true);
+    this._lastInVehicleUI = null; // İN/BİN ve mod etiketi bir sonraki HUD güncellemesinde yeniden yazılır
+    const zone = ZONES.find((z) => z.id === this.currentZoneId);
+    if (zone) this.currentZoneName = zone.name;
+    // Günlük meydan okuma bölüm ve zorluk ayarının kopyasını tutar; görünen adları tazele
+    if (this.dailyRun && this.activeLevelConfig) {
+      const src = getLevelConfig(this.activeLevelConfig.id);
+      if (src) {
+        this.activeLevelConfig.name = src.name;
+        this.activeLevelConfig.subtitle = src.subtitle;
+        this.activeLevelConfig.description = src.description;
+      }
+      const base = getDifficultyConfig('normal');
+      if (this.difficultyConfig) {
+        this.difficultyConfig.label = base.label;
+        this.difficultyConfig.tag = base.tag;
+        this.difficultyConfig.desc = base.desc;
+      }
+    }
+    const hubFrom = this.state === 'hub_paused' ? this._hubPauseFrom : this.state;
+    if (hubFrom === 'base') this._mountBaseCallouts();
+    else if (hubFrom === 'cabin') this._mountCabinCallouts();
+    else if ((this.state === 'playing' || this.state === 'paused') && this.survivors) this._mountShoutCallouts();
+    if (this.state === 'paused') this._renderPauseCrew();
+    if (this.state === 'skills') this._renderSkillsModal();
+    if (this.state === 'trader') this._renderTraderModal();
+    if (this.state === 'crewChat') this._renderCrewChat();
   }
 
   _syncMuteLabels() {

@@ -220,4 +220,11 @@ export default {
 
   // Level 4 (Phase 4.7)
   'level4.iceToast': 'Icy road: your truck slides in corners. The Snow Plow reduces sliding.',
+  // Menü telsizi ve yükleme ipuçları (public/ui/lp-ui.js, window.__lpT ile)
+  'ui.radio': '> 05:45 AM. The horde has reached the valley. KAÇIŞ-35 is ready in the garage; pick your difficulty, gather the crew and reach Evac Hill...',
+  'ui.tip.1': 'Playing for the first time? EASY gives you a slower horde, less damage and extra supplies.',
+  'ui.tip.2': 'Stand still for a few seconds and you go quiet; zombies that can’t see you lose your trail.',
+  'ui.tip.3': 'Throw a bottle at empty ground and zombies run to the noise; a direct hit to the head stuns them.',
+  'ui.tip.4': 'Zombies can’t enter a fire ring — perfect for catching your breath and repairing the car.',
+  'ui.tip.5': 'In the Main Base cabin, upgrade your base with Dr. Selin and unlock new vehicles.',
 };

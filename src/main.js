@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { t, setLanguage, getLanguage } from './i18n/index.js';
+// public/ui/lp-ui.js (modül değil) telsiz ve yükleme ipuçlarını bu kancayla çevirir
+window.__lpT = t;
 import { Tutorial } from './systems/tutorial.js';
 import { Snowfall, whitenTerrain } from './world/snowfall.js';
 import { GamepadInput } from './systems/gamepadInput.js';

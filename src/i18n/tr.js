@@ -220,4 +220,11 @@ export default {
 
   // Bölüm 4 (Faz 4.7)
   'level4.iceToast': 'Buzlu yol: araç virajlarda kayar. Kar Bıçağı kaymayı azaltır.',
+  // Menü telsizi ve yükleme ipuçları (public/ui/lp-ui.js, window.__lpT ile)
+  'ui.radio': "> Sabah 05:45. Vadiye sürü indi. KAÇIŞ-35 garajda hazır; zorluk seviyeni seç, ekibi topla ve Tahliye Tepesi'ne ulaş...",
+  'ui.tip.1': 'İlk kez oynuyorsan KOLAY zorluk daha yavaş sürü, düşük hasar ve ekstra malzeme sunar.',
+  'ui.tip.2': 'Hareketsiz kalınca birkaç saniyede sessizleşirsin; zombiler seni görmezse izini kaybeder.',
+  'ui.tip.3': 'Şişeyi boş zemine atarsan zombiler sese koşar; doğrudan kafaya isabet sersemletir.',
+  'ui.tip.4': 'Ateş çemberinin içine zombiler giremez — nefes almak ve aracı onarmak için idealdir.',
+  'ui.tip.5': 'Ana Üs kulübesinde Dr. Selin ile üssünü güçlendirip yeni araçların kilidini açabilirsin.',
 };

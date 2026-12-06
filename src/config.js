@@ -1,4 +1,9 @@
 // Core balance & scenario configuration for "Vadi Kaçışı 2035"
+//
+// Görünen metinler (ad, açıklama, etiket, alt başlık…) burada yazılmaz: dosya sonundaki
+// localizeConfig() onları i18n sözlüğünden (src/i18n/parts/data.js, 'data.*' anahtarları)
+// tablolara yazar ve dil değişince yeniden yazar. lab.html dil seçmez, orada Türkçe kalır.
+import { t, registerDataLocalizer } from './i18n/index.js';
 
 export const WORLD = {
   LENGTH: 1220,          // Total valley length along -Z
@@ -11,18 +16,15 @@ export const WORLD = {
 
 // Side trail & main trail archetypes
 export const SIDE_TRAIL_TYPES = {
-  foothill: { label: 'Dağ Eteği Patikası', speedMult: 0.94, danger: true },
-  forest: { label: 'Orman Yan Patikası', speedMult: 0.86, danger: false },
-  service: { label: 'Bozuk Servis Yolu', speedMult: 0.90, danger: true },
+  foothill: { speedMult: 0.94, danger: true },
+  forest: { speedMult: 0.86, danger: false },
+  service: { speedMult: 0.90, danger: true },
 };
 
 // Progressive difficulty & friction scaling across procedural levels
 export const DIFFICULTY_PRESETS = {
   easy: {
     id: 'easy',
-    label: 'KOLAY',
-    tag: 'YENİ OYUNCU',
-    desc: 'İlk kez oynayanlar için ideal: daha yavaş sürü ve zombiler, %40 daha az hasar, +%25 gövde & can ve ekstra başlangıç malzemesi.',
     zombieSpeedMult: 0.72,
     hordeSpeedMult: 0.65,
     zombieDensityMult: 0.74,
@@ -38,9 +40,6 @@ export const DIFFICULTY_PRESETS = {
   },
   normal: {
     id: 'normal',
-    label: 'NORMAL',
-    tag: 'STANDART',
-    desc: 'Önerilen hayatta kalma dengesi: klasik sürü baskısı, dengeli kaynak yönetimi ve kurtarma kararları.',
     zombieSpeedMult: 1.0,
     hordeSpeedMult: 1.0,
     zombieDensityMult: 1.0,
@@ -56,9 +55,6 @@ export const DIFFICULTY_PRESETS = {
   },
   hard: {
     id: 'hard',
-    label: 'ZOR',
-    tag: 'USTA',
-    desc: 'Acımasız kaçış: daha hızlı ve kalabalık sürü, +%35 düşman hasarı, hızlı batarya tüketimi ve kısıtlı malzeme.',
     zombieSpeedMult: 1.18,
     hordeSpeedMult: 1.25,
     zombieDensityMult: 1.22,
@@ -126,9 +122,6 @@ export const VEHICLE = {
 export const VEHICLE_MODELS = [
   {
     id: 'pickup',
-    name: 'KAÇIŞ-35 Pickup',
-    kicker: 'DENGELİ ELEKTRİKLİ KAMYONET',
-    desc: 'Açık kasalı çok yönlü tahliye aracı. Dengeli hız, sağlam şasi ve kasa kapasitesi.',
     maxSeats: 4,
     maxSpeed: 25.0,
     reverseSpeed: 10.5,
@@ -151,9 +144,6 @@ export const VEHICLE_MODELS = [
   },
   {
     id: 'buggy',
-    name: 'ÇÖL BÖCEĞİ Buggy',
-    kicker: 'HAFİF SÜPER HIZLI RALLİ',
-    desc: 'Boru kafesli hafif arazi aracı. Çok yüksek hız ve dönüş çevikliği, düşük yolcu kapasitesi.',
     maxSeats: 2,
     maxSpeed: 31.5,
     reverseSpeed: 13.0,
@@ -176,9 +166,6 @@ export const VEHICLE_MODELS = [
   },
   {
     id: 'suv',
-    name: 'KANYON SUV 4x4',
-    kicker: 'DAĞ & ÇAMUR USTASI',
-    desc: 'Yüksek torklu 4x4 arazi cipi. Engebeli dağ, çamur ve kayalık geçişlerde üstün tutunma.',
     maxSeats: 5,
     maxSpeed: 23.5,
     reverseSpeed: 10.0,
@@ -201,9 +188,6 @@ export const VEHICLE_MODELS = [
   },
   {
     id: 'van',
-    name: 'TAHLİYE MİNİBÜSÜ',
-    kicker: '7 YOLCULU KURTARMA VANI',
-    desc: 'Geniş kapalı kabinli ekip minibüsü. En yüksek yolcu kapasitesiyle tüm kazazedeleri taşır.',
     maxSeats: 7,
     maxSpeed: 21.0,
     reverseSpeed: 9.0,
@@ -226,9 +210,6 @@ export const VEHICLE_MODELS = [
   },
   {
     id: 'armored_truck',
-    name: 'DEMİR KALE Zırhlı',
-    kicker: 'AĞIR ZOMBİ BİÇİCİ',
-    desc: 'Güçlendirilmiş ağır tahliye kamyonu. Devasa gövde dayanıklılığı ve ezici çarpma direnci.',
     maxSeats: 6,
     maxSpeed: 20.5,
     reverseSpeed: 8.5,
@@ -254,82 +235,55 @@ export const VEHICLE_MODELS = [
 export const VEHICLE_UPGRADES = [
   {
     id: 'snowPlow',
-    name: 'Şeritli Kar Bıçağı',
     icon: 'plow',
-    desc: 'Sarı-siyah şeritli ağır ön bıçak. Ezme hasarını %65 azaltır, zombileri daha sert savurur.',
-    badge: 'EZME +',
     tier: 3,
     cost: { parts: 5, scrap: 2 },
   },
   {
     id: 'monsterWheels',
-    name: 'Dev Arazi Tekerlekleri',
     icon: 'wheel',
-    desc: 'Yükseltilmiş süspansiyon ve dev lastikler. Çamurda +32% çekiş & engellerin üzerinden geçer.',
-    badge: 'PROP GEÇİŞ',
     tier: 3,
     cost: { parts: 5, scrap: 2 },
   },
   {
     id: 'armoredDoors',
-    name: 'Zırhlı Kapı & Vizör',
     icon: 'armor',
-    desc: 'Cıvatalı yan zırh plakaları ve mazgallı ön cam vizörü. +40 Max Gövde & %35 darbe direnci.',
-    badge: 'ZIRH +',
     tier: 3,
     cost: { parts: 6, scrap: 2, medkit: 1 },
   },
   {
     id: 'roofFuelRack',
-    name: 'Tavan Yakıt Rafı',
     icon: 'fuelRack',
-    desc: 'Yedek yakıt bidonları, tavan sepeti ve LED bar. +35% Enerji kapasitesi & düşük tüketim.',
-    badge: 'MENZİL +',
     tier: 2,
     cost: { parts: 3, battery: 2 },
   },
   {
     id: 'dualExhaust',
-    name: 'Nitro İçin Çift Egzoz',
     icon: 'exhaust',
-    desc: 'Çift nitro egzoz çıkışı. +30% Nitro hız/ivme patlaması ve +35% Combo nitro kazancı.',
-    badge: 'NİTRO +',
     tier: 2,
     cost: { parts: 4, scrap: 1, battery: 1 },
   },
   {
     id: 'roofLightBar',
-    name: 'Tepe Projektör Barı',
     icon: 'lightbar',
-    desc: '4\'lü LED tavan projektörü ve güçlü ön ışık huzmesi.',
-    badge: 'IŞIK +',
     tier: 1,
     cost: { parts: 2, battery: 1 },
   },
   {
     id: 'policeBeacon',
-    name: 'Çakar Tepe Lambası',
     icon: 'beacon',
-    desc: 'Kırmızı-mavi acil çakar lambası; siren kornası ve +20 ek gövde zırhı sağlar.',
-    badge: 'ÇAKAR +',
     tier: 2,
     cost: { parts: 4, battery: 1 },
   },
   {
     id: 'rearRollCage',
-    name: 'Arka Kafes & Stepne',
     icon: 'cage',
-    desc: 'Tüp koruma kafesi ve yedek arazi lastiği. +25 Max Gövde ve arka darbe koruması.',
-    badge: 'KAFES +',
     tier: 1,
     cost: { parts: 3, scrap: 1 },
   },
   {
     id: 'frontWinch',
-    name: 'Ön Vinç & Koruma Demiri',
     icon: 'winch',
-    desc: 'Ağır ön koruma demiri ve vinç. +15% kalkış ivmesi ve önden darbe koruması.',
-    badge: 'VİNÇ +',
     tier: 1,
     cost: { parts: 3, scrap: 1 },
   },
@@ -354,8 +308,6 @@ export const ECONOMY = {
 
 export const TRADER_NPC = {
   id: 'trader-kaya',
-  name: 'Hurdacı Kaya',
-  role: 'Gezgin Parça Tüccarı',
   roleIcon: 'trader',
   coatColor: 0x9a3412,
   hatColor: 0xca8a04,
@@ -367,50 +319,44 @@ export const TRADER_OUTPOSTS = [
     id: 'outpost-pine',
     z: -298,
     sideOffset: -11.8,
-    label: 'Çamlı Kavşak Tezgâhı',
-    zoneHint: 'Çamlı Vadi çıkışı',
-    defaultShout: 'HURDA GETİR, PARÇA TAKAYIM EVLAT!',
   },
   {
     id: 'outpost-rocky',
     z: -682,
     sideOffset: -12.2,
-    label: 'Kayalık Geçit Atölyesi',
-    zoneHint: 'Kayalık Yamaçlar ortası',
-    defaultShout: 'KESTİRMEDEN GELDİM! ZIRH & TEKER BURADA!',
   },
   {
     id: 'outpost-pass',
     z: -962,
     sideOffset: -11.8,
-    label: 'Sürü Geçidi Son Tezgâhı',
-    zoneHint: 'Tahliye Tepesi öncesi son durak',
-    defaultShout: 'SON DURAK! TAHLİYE ÖNCESİ SON MODİFİYE!',
   },
 ];
 
-export const VEHICLE_PART_META = {
-  hood: 'Kaput',
-  engine: 'Motor',
-  bumper: 'Ön Tampon',
-  tailgate: 'Arka Kaporta',
-  rearBumper: 'Arka Tampon',
-  doorL: 'Sol Kapı',
-  doorR: 'Sağ Kapı',
-  wheelFL: 'Ön Sol Teker',
-  wheelFR: 'Ön Sağ Teker',
-  wheelRL: 'Arka Sol Teker',
-  wheelRR: 'Arka Sağ Teker',
-  snowPlow: 'Kar Bıçağı',
-  monsterWheels: 'Dev Teker Kit',
-  armoredDoors: 'Zırhlı Kapı & Vizor',
-  roofFuelRack: 'Yakıt Varilleri',
-  dualExhaust: 'Çift Nitro Egzoz',
-  roofLightBar: 'Tepe Projektör',
-  policeBeacon: 'Çakar Lamba',
-  rearRollCage: 'Arka Kafes',
-  frontWinch: 'Ön Vinç',
-};
+// Parça anahtarı → görünen ad. Adlar dosya sonundaki localizeConfig ile i18n'den (data.part.*) yazılır.
+export const VEHICLE_PART_META = Object.fromEntries(
+  [
+    'hood',
+    'engine',
+    'bumper',
+    'tailgate',
+    'rearBumper',
+    'doorL',
+    'doorR',
+    'wheelFL',
+    'wheelFR',
+    'wheelRL',
+    'wheelRR',
+    'snowPlow',
+    'monsterWheels',
+    'armoredDoors',
+    'roofFuelRack',
+    'dualExhaust',
+    'roofLightBar',
+    'policeBeacon',
+    'rearRollCage',
+    'frontWinch',
+  ].map((key) => [key, key])
+);
 
 export const PLAYER = {
   WALK_SPEED: 6.0,                    // Baz yürüme hızı (m/s) — runner'dan (6.4) yürüyerek kaçılamaz, koşu bir karar olur
@@ -500,7 +446,6 @@ export const ZOMBIE_AI = {
 export const ENEMY_CLASSES = {
   crawler: {
     id: 'crawler',
-    label: 'Crawler',
     speed: 3.2,             // Yavaş kambur yürüyüş hızı (m/s)
     turnRate: 9.0,          // Dönüş hızı (rad/sn)
     visionRange: 14.0,      // Algılama / görüş menzili (m)
@@ -512,7 +457,6 @@ export const ENEMY_CLASSES = {
   },
   howler: {
     id: 'howler',
-    label: 'Howler',
     speed: 4.1,             // Hareket hızı (m/s)
     turnRate: 10.0,         // Dönüş hızı (rad/sn)
     visionRange: 19.0,      // Geniş algılama menzili (m)
@@ -528,7 +472,6 @@ export const ENEMY_CLASSES = {
   },
   behemoth: {
     id: 'behemoth',
-    label: 'Behemoth',
     speed: 2.15,            // Çok ağır ve yavaş hareket hızı (m/s)
     turnRate: 1.85,         // Yavaş dönüş hızı (rad/sn) — arkasına kaçınma taktiği!
     visionRange: 15.0,      // Algılama / görüş menzili (m)
@@ -540,7 +483,6 @@ export const ENEMY_CLASSES = {
   },
   zombie_dog: {
     id: 'zombie_dog',
-    label: 'Enfekte Köpek',
     speed: 7.1,             // Çok hızlı saldırgan zombi köpek (Seviye 2+)
     turnRate: 11.5,
     visionRange: 20.0,
@@ -552,7 +494,6 @@ export const ENEMY_CLASSES = {
   },
   pyro: {
     id: 'pyro',
-    label: 'Alev Püskürten',
     speed: 3.4,             // Seviye 3 özel zombi: araca/oyuncuya alev püskürtür
     turnRate: 6.5,
     visionRange: 18.0,
@@ -580,16 +521,12 @@ export const CHECKPOINT_GATES = [
     level: 1,
     z: -410,
     requiredCleanNpcs: 1,
-    nextLevelName: 'Seviye 2: Kayalık Yamaçlar',
-    unlockNote: 'Yeni Tehdit: Enfekte Köpekler!',
   },
   {
     id: 'cp-level-2',
     level: 2,
     z: -810,
     requiredCleanNpcs: 2,
-    nextLevelName: 'Seviye 3: Sürü Geçidi',
-    unlockNote: 'Yeni Tehdit: Alev Püskürten Zombiler!',
   },
 ];
 
@@ -610,8 +547,6 @@ export const HORDE = {
 export const ZONES = [
   {
     id: 'pine-valley',
-    name: 'Çamlı Vadi',
-    subtitle: '2035 Kırsal Çıkış Yolu',
     fromZ: 20,
     toZ: -410,
     zombieSpeedMult: 0.92,
@@ -620,8 +555,6 @@ export const ZONES = [
   },
   {
     id: 'rocky-slopes',
-    name: 'Kayalık Yamaçlar',
-    subtitle: 'Kamp Alanları & Sarp Geçit',
     fromZ: -410,
     toZ: -810,
     zombieSpeedMult: 1.05,
@@ -630,8 +563,6 @@ export const ZONES = [
   },
   {
     id: 'horde-pass',
-    name: 'Sürü Geçidi',
-    subtitle: 'Tahliye Tepesine Son Tırmanış',
     fromZ: -810,
     toZ: -1250,
     zombieSpeedMult: 1.18,
@@ -650,16 +581,11 @@ export const ENCOUNTERS = [
     z: -148,
     sideOffset: 11.6,
     shelterType: 'tree',
-    name: 'Kurtulan',
-    role: 'Tamirci',
     roleIcon: 'mechanic',
     coatColor: 0xe67e22,
     hatColor: 0x3b82f6,
     seatsNeeded: 1,
     perk: 'mechanic',
-    perkLabel: 'Tamir hızın %65 artar & gövde yavaşça toparlar',
-    shoutText: 'HEY! AĞAÇTAYIM, DUR VE BENİ DİNLE!',
-    story: 'Enfekteler peşime takılınca bu ağaca tırmandım!',
     choices: [],
   },
   {
@@ -668,16 +594,11 @@ export const ENCOUNTERS = [
     z: -258,
     sideOffset: 12.2,
     shelterType: 'cabin',
-    name: 'Kurtulan',
-    role: 'Doktor',
     roleIcon: 'medic',
     coatColor: 0xf1f5f9,
     hatColor: 0x10b981,
     seatsNeeded: 1,
     perk: 'doctor',
-    perkLabel: 'Can barın yavaş yavaş dolmaya başlar',
-    shoutText: 'BURADAYIM! KULÜBEDEYİM, YARDIM ET!',
-    story: 'Bu orman kulübesine sığındım, kapı daha fazla dayanmaz.',
     choices: [],
   },
   {
@@ -686,16 +607,11 @@ export const ENCOUNTERS = [
     z: -365,
     sideOffset: -12.6,
     shelterType: 'shed',
-    name: 'Kurtulan',
-    role: 'Aşçı',
     roleIcon: 'chef',
     coatColor: 0xfef3c7,
     hatColor: 0xd97706,
     seatsNeeded: 1,
     perk: 'chef',
-    perkLabel: 'Yemek takviyesiyle staminan çok daha hızlı dolar',
-    shoutText: 'TRAFO KULÜBESİNDEYİM! SESİMİ DUYUYOR MUSUN?!',
-    story: 'Erzak çantamla bu kulübeye kapandım, yolun başındayız beni de al!',
     choices: [],
   },
   // --- LEVEL 2: Kayalık Yamaçlar (z: -410 .. -810) ---
@@ -705,16 +621,11 @@ export const ENCOUNTERS = [
     z: -548,
     sideOffset: 13.0,
     shelterType: 'cave',
-    name: 'Kurtulan',
-    role: 'İtfaiyeci',
     roleIcon: 'firefighter',
     coatColor: 0xb91c1c,
     hatColor: 0xfacc15,
     seatsNeeded: 1,
     perk: 'firefighter',
-    perkLabel: 'Araç yandığında söndürme hızın %75 artar',
-    shoutText: 'MAĞARA AĞZINDAYIM! YAKLAŞ!',
-    story: 'Kaya kovuğuna saklandım, köpek zombiler etrafı sardı!',
     choices: [],
   },
   {
@@ -723,16 +634,11 @@ export const ENCOUNTERS = [
     z: -640,
     sideOffset: -12.4,
     shelterType: 'watchtower',
-    name: 'Kurtulan',
-    role: 'Doktor',
     roleIcon: 'medic',
     coatColor: 0xf1f5f9,
     hatColor: 0x10b981,
     seatsNeeded: 1,
     perk: 'doctor',
-    perkLabel: 'Can barın yavaş yavaş dolmaya başlar',
-    shoutText: 'YUKARI BAK! GÖZETLEME KULESİNDEYİM!',
-    story: 'Kırmızı bezi görüp durduğuna sevindim, aşağısı kaynıyor!',
     choices: [],
   },
   {
@@ -741,16 +647,11 @@ export const ENCOUNTERS = [
     z: -742,
     sideOffset: -12.6,
     shelterType: 'cabin',
-    name: 'Kurtulan',
-    role: 'Tamirci',
     roleIcon: 'mechanic',
     coatColor: 0xe67e22,
     hatColor: 0x3b82f6,
     seatsNeeded: 1,
     perk: 'mechanic',
-    perkLabel: 'Tamir hızın %65 artar & gövde yavaşça toparlar',
-    shoutText: 'KULÜBENİN ÖNÜNDEYİM! DUR KAPTAN!',
-    story: 'Yedek aletlerimle burada mahsur kaldım, ekibine katılabilirim.',
     choices: [],
   },
   // --- LEVEL 3: Sürü Geçidi (z: -810 .. -1160) ---
@@ -760,16 +661,11 @@ export const ENCOUNTERS = [
     z: -885,
     sideOffset: -12.2,
     shelterType: 'shed',
-    name: 'Kurtulan',
-    role: 'İtfaiyeci',
     roleIcon: 'firefighter',
     coatColor: 0xb91c1c,
     hatColor: 0xfacc15,
     seatsNeeded: 1,
     perk: 'firefighter',
-    perkLabel: 'Araç yandığında söndürme hızın %75 artar',
-    shoutText: 'BURADAYIM! ALEV ZOMBİLERİ ÇOK YAKIN!',
-    story: 'Sürü Geçidi\'nde alev püskürtenler yüzünden buraya sığındım!',
     choices: [],
   },
   {
@@ -778,16 +674,11 @@ export const ENCOUNTERS = [
     z: -998,
     sideOffset: -12.4,
     shelterType: 'tree',
-    name: 'Kurtulan',
-    role: 'Aşçı',
     roleIcon: 'chef',
     coatColor: 0xfef3c7,
     hatColor: 0xd97706,
     seatsNeeded: 1,
     perk: 'chef',
-    perkLabel: 'Yemek takviyesiyle staminan çok daha hızlı dolar',
-    shoutText: 'AĞAÇ DALINDAYIM! YANIMDA SICAK ERZAK VAR!',
-    story: 'Tahliye Tepesi\'ne az kaldı, beni de arabaya al!',
     choices: [],
   },
   {
@@ -796,16 +687,75 @@ export const ENCOUNTERS = [
     z: -1085,
     sideOffset: 12.2,
     shelterType: 'barricade_cabin',
-    name: 'Kurtulan',
-    role: 'Doktor',
     roleIcon: 'medic',
     coatColor: 0xf1f5f9,
     hatColor: 0x10b981,
     seatsNeeded: 1,
     perk: 'doctor',
-    perkLabel: 'Can barın yavaş yavaş dolmaya başlar',
-    shoutText: 'BARİKATIN ARKASINDAYIM! SON ŞANSIMIZ!',
-    story: 'Tahliye kapısı hemen ileride, kütüklerin arkasında sıkıştım!',
     choices: [],
   },
 ];
+
+// --- Dil (Faz 4.9) ---------------------------------------------------------------
+// Tabloların görünen alanlarını geçerli dile göre yazar. registerDataLocalizer bunu modül
+// yüklenirken hemen bir kez çağırır (tablolar hiçbir okuyucu görmeden dolar) ve her dil
+// değişiminde arayüz dinleyicilerinden önce yeniden çağırır. Nesneler yerinde güncellenir,
+// böylece referans tutan her yer (araç spec'i, tüccar cfg'si…) yeni dili görür.
+const camelId = (id) => id.replace(/-(\w)/g, (_, c) => c.toUpperCase());
+
+function localizeConfig() {
+  for (const [id, trail] of Object.entries(SIDE_TRAIL_TYPES)) trail.label = t(`data.trail.${id}`);
+
+  for (const [id, d] of Object.entries(DIFFICULTY_PRESETS)) {
+    d.label = t(`diff.${id}`);
+    d.tag = t(`data.diff.${id}.tag`);
+    d.desc = t(`data.diff.${id}.desc`);
+  }
+
+  for (const v of VEHICLE_MODELS) {
+    v.name = t(`data.vehicle.${v.id}.name`);
+    v.kicker = t(`data.vehicle.${v.id}.kicker`);
+    v.desc = t(`data.vehicle.${v.id}.desc`);
+  }
+
+  for (const u of VEHICLE_UPGRADES) {
+    u.name = t(`data.upgrade.${u.id}.name`);
+    u.desc = t(`data.upgrade.${u.id}.desc`);
+    u.badge = t(`data.upgrade.${u.id}.badge`);
+  }
+
+  TRADER_NPC.name = t('data.trader.name');
+  TRADER_NPC.role = t('data.trader.role');
+  for (const op of TRADER_OUTPOSTS) {
+    const key = op.id.replace('outpost-', '');
+    op.label = t(`data.outpost.${key}.label`);
+    op.zoneHint = t(`data.outpost.${key}.zoneHint`);
+    op.defaultShout = t(`data.outpost.${key}.shout`);
+  }
+
+  for (const key of Object.keys(VEHICLE_PART_META)) VEHICLE_PART_META[key] = t(`data.part.${key}`);
+
+  for (const [id, cls] of Object.entries(ENEMY_CLASSES)) cls.label = t(`data.enemy.${id}`);
+
+  for (const gate of CHECKPOINT_GATES) {
+    gate.nextLevelName = t(`data.checkpoint.l${gate.level}.nextLevel`);
+    gate.unlockNote = t(`data.checkpoint.l${gate.level}.unlockNote`);
+  }
+
+  for (const zone of ZONES) {
+    zone.name = t(`data.zone.${camelId(zone.id)}.name`);
+    zone.subtitle = t(`data.zone.${camelId(zone.id)}.subtitle`);
+  }
+
+  // Yuva şablonları; oyunda npcGenerator ad/meslek/replikleri her seferde yeniden üretir.
+  for (const enc of ENCOUNTERS) {
+    const key = camelId(enc.id.replace('slot-', ''));
+    enc.name = t('data.encounter.name');
+    enc.role = t(`data.role.${enc.perk}.name`);
+    enc.perkLabel = t(`data.role.${enc.perk}.perk`);
+    enc.shoutText = t(`data.encounter.${key}.shout`);
+    enc.story = t(`data.encounter.${key}.story`);
+  }
+}
+
+registerDataLocalizer(localizeConfig);

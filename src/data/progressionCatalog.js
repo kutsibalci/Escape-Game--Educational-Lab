@@ -2,6 +2,7 @@ import MATERIALS_DATA from './materials.json' with { type: 'json' };
 import BASE_STAGES_DATA from './baseStages.json' with { type: 'json' };
 import VEHICLES_PROGRESSION_DATA from './vehiclesProgression.json' with { type: 'json' };
 import LEVELS_DATA from './levels.json' with { type: 'json' };
+import { t, registerDataLocalizer } from '../i18n/index.js';
 
 export const MATERIAL_DEFS = MATERIALS_DATA;
 export const MATERIAL_IDS = MATERIAL_DEFS.map((m) => m.id);
@@ -9,6 +10,36 @@ export const BASE_STAGES = BASE_STAGES_DATA;
 export const VEHICLE_PROGRESSION = VEHICLES_PROGRESSION_DATA.vehicles;
 export const UPGRADE_PROGRESSION = VEHICLES_PROGRESSION_DATA.upgrades;
 export const LEVELS = LEVELS_DATA;
+
+// Dil (Faz 4.9): JSON'daki Türkçe metinler kaynak olarak kalır; görünen alanlar geçerli
+// dile göre i18n'den ('data.*', src/i18n/parts/data.js) yerinde yeniden yazılır. Hemen bir kez
+// ve her dil değişiminde çalışır. İngilizce bölüm adları da "Level N: …" biçimindedir
+// (main.js "Bölüm N" kısmını name.split(':')[0] ile alır).
+function localizeCatalog() {
+  for (const lvl of LEVELS) {
+    lvl.name = t(`data.level.${lvl.id}.name`);
+    lvl.subtitle = t(`data.level.${lvl.id}.subtitle`);
+    lvl.description = t(`data.level.${lvl.id}.description`);
+    for (const ep of lvl.extractionPoints || []) ep.name = t(`data.extract.${ep.id}.name`);
+  }
+  for (const m of MATERIAL_DEFS) {
+    m.name = t(`data.material.${m.id}.name`);
+    m.short = t(`data.material.${m.id}.short`);
+    m.desc = t(`data.material.${m.id}.desc`);
+  }
+  for (const st of BASE_STAGES) {
+    st.name = t(`data.base.${st.id}.name`);
+    st.kicker = t(`data.base.${st.id}.kicker`);
+    st.description = t(`data.base.${st.id}.description`);
+    const features = st.unlockedFeaturesText || [];
+    for (let i = 0; i < features.length; i++) features[i] = t(`data.base.${st.id}.feature.${i}`);
+  }
+  for (const [id, rule] of Object.entries(VEHICLE_PROGRESSION)) {
+    rule.unlockHint = t(`data.vehicle.${id}.unlockHint`);
+  }
+}
+
+registerDataLocalizer(localizeCatalog);
 
 export function createEmptyMaterials(initial = {}) {
   const out = {};

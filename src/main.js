@@ -8372,4 +8372,9 @@ class VadiKacisiGame {
 const game = new VadiKacisiGame();
 if (import.meta.env.DEV) {
   window.__vadiGame = game;
+  // Performans ölçümü (konsolda: await __lpBench())
+  window.__lpBench = async (opts) => {
+    const { runPerfBench } = await import('./dev/perfBench.js');
+    return runPerfBench(game, opts);
+  };
 }

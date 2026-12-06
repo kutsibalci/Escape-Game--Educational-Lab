@@ -1,6 +1,6 @@
 {
   "name": "vadi-kacisi-2035",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Last Pulse — Vadi Kaçışı 2035 (Three.js + Electron)",
   "author": "Vadi Kaçışı 2035",
@@ -11,7 +11,7 @@
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "electron": "vite build && electron .",
-    "electron:dev": "ELECTRON_DEV_URL=http://127.0.0.1:5173 electron .",
+    "electron:dev": "electron . --dev-url=http://127.0.0.1:5173",
     "build:mac": "vite build && electron-builder --mac",
     "build:win": "vite build && electron-builder --win",
     "build:all": "vite build && electron-builder --mac --win"

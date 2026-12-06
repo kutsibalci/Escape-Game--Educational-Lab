@@ -28,6 +28,14 @@ protocol.registerSchemesAsPrivileged([
 
 let mainWindow = null;
 
+// Geliştirme adresi: ELECTRON_DEV_URL ortam değişkeni ya da --dev-url=... argümanı (Windows'ta da çalışır)
+const DEV_URL =
+  process.env.ELECTRON_DEV_URL ||
+  (process.argv.find((a) => a.startsWith('--dev-url=')) || '').slice('--dev-url='.length) ||
+  '';
+// Paketli sürümde geliştirici araçları kapalı (Faz 5)
+const ALLOW_DEVTOOLS = !app.isPackaged || !!DEV_URL;
+
 function resolveDistFile(requestUrl) {
   const parsed = new URL(requestUrl);
   let pathname = decodeURIComponent(parsed.pathname || '/');
@@ -94,7 +102,7 @@ function setupMenu() {
           { role: 'forceReload' },
           { type: 'separator' },
           { role: 'togglefullscreen' },
-          { role: 'toggleDevTools' },
+          ...(ALLOW_DEVTOOLS ? [{ role: 'toggleDevTools' }] : []),
         ],
       },
       {
@@ -134,6 +142,7 @@ function createMainWindow() {
       nodeIntegration: false,
       sandbox: true,
       backgroundThrottling: false,
+      devTools: ALLOW_DEVTOOLS,
     },
   });
 
@@ -149,6 +158,25 @@ function createMainWindow() {
     return { action: 'deny' };
   });
 
+  // Uygulama yalnızca kendi kökeninde gezinir; dış bağlantılar sistem tarayıcısında açılır,
+  // paketli sürümde test laboratuvarına (lab.html) geçilmez (Faz 5)
+  win.webContents.on('will-navigate', (event, url) => {
+    const allowedOrigin = DEV_URL ? new URL(DEV_URL).origin : APP_ORIGIN;
+    let target;
+    try {
+      target = new URL(url);
+    } catch {
+      event.preventDefault();
+      return;
+    }
+    const sameOrigin = target.origin === allowedOrigin || url.startsWith(`${APP_ORIGIN}/`);
+    const isLab = /\/lab\.html$/i.test(target.pathname);
+    if (!sameOrigin || (isLab && !ALLOW_DEVTOOLS)) {
+      event.preventDefault();
+      if (!sameOrigin && (url.startsWith('http://') || url.startsWith('https://'))) shell.openExternal(url);
+    }
+  });
+
   // Fullscreen (F11) & DevTools (F12 / Ctrl+Shift+I) shortcuts on Windows/Linux
   win.webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown') return;
@@ -156,8 +184,9 @@ function createMainWindow() {
       event.preventDefault();
       win.setFullScreen(!win.isFullScreen());
     } else if (
-      input.key === 'F12' ||
-      ((input.control || input.meta) && input.shift && input.key.toLowerCase() === 'i')
+      ALLOW_DEVTOOLS &&
+      (input.key === 'F12' ||
+        ((input.control || input.meta) && input.shift && input.key.toLowerCase() === 'i'))
     ) {
       event.preventDefault();
       win.webContents.toggleDevTools();
@@ -170,9 +199,8 @@ function createMainWindow() {
     }
   });
 
-  const devUrl = process.env.ELECTRON_DEV_URL;
-  if (devUrl) {
-    win.loadURL(devUrl);
+  if (DEV_URL) {
+    win.loadURL(DEV_URL);
   } else {
     win.loadURL(`${APP_ORIGIN}/index.html`);
   }

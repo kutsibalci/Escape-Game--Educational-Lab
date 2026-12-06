@@ -159,4 +159,18 @@ export default {
   'stat.bestTime': 'Level {n} Best Time',
   'stat.h': 'h',
   'stat.min': 'min',
+
+  // Gamepad (Phase 4.5)
+  'pad.connected': 'Gamepad connected',
+  'pad.disconnected': 'Gamepad disconnected',
+  'pad.head': 'GAMEPAD',
+  'pad.gas': 'Gas / Brake-Reverse',
+  'pad.stick': 'Steer / Walk',
+  'pad.slots': 'Skills 1–4 (Nitro, Drift…)',
+  'pad.interact': 'Enter-Exit / Interact',
+  'pad.dpad': 'Repair · Radio · Fire Ring · Camera',
+  'pad.start': 'Pause',
+  'pad.look': 'Look around in cockpit view',
+  'pad.menuKey': 'MENUS',
+  'pad.menu': 'D-pad: select · A: confirm · B: back',
 };

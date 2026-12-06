@@ -59,6 +59,7 @@ export class CameraRig {
     const scale = this.shakeScale ?? 1;
     if (scale <= 0) return;
     intensity *= scale;
+    this.onShake?.(intensity, duration); // gamepad titreşimi
     this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
     this.shakeTime = Math.max(this.shakeTime, duration);
   }

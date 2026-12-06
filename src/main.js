@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { t, setLanguage, getLanguage } from './i18n/index.js';
 import { Tutorial } from './systems/tutorial.js';
+import { GamepadInput } from './systems/gamepadInput.js';
 import { ACHIEVEMENTS, findNewAchievements, achievementProgress } from './data/achievements.js';
 import {
   WORLD,
@@ -237,6 +238,9 @@ class VadiKacisiGame {
     this.skillsActiveTab = 'vehicle';
     this.skillsListeningSlot = null;
     this.skills = new SkillLoadoutManager();
+    // Gamepad (Faz 4.5): düğmeler sanal tuşlara çevrilir, menülerde odakla gezinilir
+    this.gamepad = new GamepadInput(this, t);
+    this.cameraRig.onShake = (intensity, duration) => this.gamepad.rumble(intensity, duration);
     this._hudSkillCards = [];
     this._renderedSkillMode = null;
     this.cabinTab = 'base';
@@ -8857,6 +8861,7 @@ class VadiKacisiGame {
   _loop() {
     requestAnimationFrame(this._boundLoop);
     const dt = Math.min(0.05, this.clock.getDelta());
+    this.gamepad?.poll(dt);
     if (this.state === 'intro' && this.introCinematic) {
       this._pauseRendered = false;
       this.introCinematic.update(dt);

@@ -5667,3 +5667,10 @@ body.lp-cb .horde-vignette {
 .ach-popup__name {
   font-size: 15px;
 }
+
+/* ---------- Gamepad (Faz 4.5) ---------- */
+.gp-focus {
+  outline: 3px solid #f2d23a !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px rgba(242, 210, 58, 0.35) !important;
+}

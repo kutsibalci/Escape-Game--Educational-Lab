@@ -3,21 +3,19 @@ import { getRoadCenterX, getTerrainHeight, isInWaterFeature } from '../world/ter
 import { createSpikedBatMesh, createSurvivorMeshParts } from './characterMeshes.js';
 import { generateNpcPhenotype } from '../systems/npcGenerator.js';
 import { disposeObject3D } from '../utils/dispose.js';
+import { t } from '../i18n/index.js';
 
+// Ad + unvan sözlükte (sys.helper.name.*): unvan çevrilir, kişi adı aynı kalır
 const HELPER_NAMES = [
-  'Gezgin Barış',
-  'Eski İzci Turan',
-  'Avcı Zehra',
-  'Korucu Mert',
-  'Dağcı İpek',
-  'Bekçi Halil',
+  { key: 'sys.helper.name.baris', gender: 'male' },
+  { key: 'sys.helper.name.turan', gender: 'male' },
+  { key: 'sys.helper.name.zehra', gender: 'female' },
+  { key: 'sys.helper.name.mert', gender: 'male' },
+  { key: 'sys.helper.name.ipek', gender: 'female' },
+  { key: 'sys.helper.name.halil', gender: 'male' },
 ];
 
-const HELPER_QUOTES = [
-  'Şansın yaver gitti dostum! Bu çivili sopayı 10 saniyeliğine al, sürüyü dağıt!',
-  'Tam zamanında denk geldik! Şu çivili sopayı kap, önündekileri savurup geç!',
-  'Buralar kaynıyor! Al bu çivili sopayı, 10 saniye boyunca zombileri yaklaştırmazsın!',
-];
+const HELPER_QUOTES = ['sys.helper.quote1', 'sys.helper.quote2', 'sys.helper.quote3'];
 
 const POOL_EARLY = [
   { z: -182, sideOffset: 9.8 },
@@ -59,7 +57,7 @@ export class LuckyHelperManager {
       group.position.set(x, y, spot.z);
 
       const hName = names[idx % names.length];
-      const hGender = hName.includes('Zehra') || hName.includes('İpek') ? 'female' : 'male';
+      const hGender = hName.gender;
       const phenotype = generateNpcPhenotype(hGender, 'helper', idx + 3);
       const fig = createSurvivorMeshParts(phenotype.coatHex || 0x15803d, 0xfacc15, 1.02, 'stand', 'helper', false, phenotype);
       const dirToRoad = sideOff > 0 ? -1 : 1;
@@ -99,8 +97,15 @@ export class LuckyHelperManager {
 
       this.helpers.push({
         id: `lucky-helper-${idx}`,
-        name: names[idx % names.length],
-        quote: HELPER_QUOTES[(idx + Math.floor(Math.random() * HELPER_QUOTES.length)) % HELPER_QUOTES.length],
+        nameKey: hName.key,
+        quoteKey: HELPER_QUOTES[(idx + Math.floor(Math.random() * HELPER_QUOTES.length)) % HELPER_QUOTES.length],
+        // Görünen ad ve söz dile göre (getter)
+        get name() {
+          return t(this.nameKey);
+        },
+        get quote() {
+          return t(this.quoteKey);
+        },
         pos: new THREE.Vector3(x, y, spot.z),
         sideOffset: spot.sideOffset,
         facingYaw,

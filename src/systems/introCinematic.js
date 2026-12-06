@@ -14,6 +14,8 @@ import {
   createSolarBollard,
 } from '../world/props.js';
 import { disposeObject3D } from '../utils/dispose.js';
+// 't' bu dosyada zaman değişkeni olarak kullanıldığı için çeviri fonksiyonu 'tr' adıyla alınır
+import { t as tr } from '../i18n/index.js';
 
 // ============================================================================
 // Last Pulse — Vadi Kaçışı 2035 — Low-Poly Stylized Opening Cinematic
@@ -883,20 +885,20 @@ export class IntroCinematic {
       ctx.strokeRect(4, 4, 248, 120);
       ctx.fillStyle = '#5c2626';
       ctx.font = 'bold 16px system-ui, sans-serif';
-      ctx.fillText('KAÇIŞ-35 · BEKLEME', 34, 56);
+      ctx.fillText(tr('sys.intro.dash.standby'), 34, 56);
       ctx.fillStyle = '#475569';
       ctx.font = 'bold 12px system-ui, sans-serif';
-      ctx.fillText('SOĞUK BAŞLATMA', 62, 82);
+      ctx.fillText(tr('sys.intro.dash.coldStart'), 62, 82);
     } else if (mode === 'crank') {
       ctx.strokeStyle = flick ? '#ef4444' : '#582020';
       ctx.lineWidth = 4;
       ctx.strokeRect(4, 4, 248, 120);
       ctx.fillStyle = flick ? '#f87171' : '#7f1d1d';
       ctx.font = 'bold 26px system-ui, sans-serif';
-      ctx.fillText('MARŞ HATASI', 36, 54);
+      ctx.fillText(tr('sys.intro.dash.startFail'), 36, 54);
       ctx.fillStyle = flick ? '#fbbf24' : '#451a03';
       ctx.font = 'bold 13px system-ui, sans-serif';
-      ctx.fillText('AKÜ SOĞUK · TEKRAR DENE', 38, 86);
+      ctx.fillText(tr('sys.intro.dash.batteryCold'), 38, 86);
       ctx.fillStyle = '#1e293b';
       ctx.fillRect(24, 100, 208, 12);
       ctx.fillStyle = flick ? '#ef4444' : '#7f1d1d';
@@ -1359,7 +1361,7 @@ export class IntroCinematic {
       if (z.parts.mouth) z.parts.mouth.scale.set(1, 1, 1);
     });
 
-    if (this.badgeTextEl) this.badgeTextEl.textContent = 'LAST PULSE — SABAH 05:45';
+    if (this.badgeTextEl) this.badgeTextEl.textContent = tr('sys.intro.badge');
     if (this.overlayEl) this.overlayEl.classList.remove('hidden');
     if (this.fadeEl) {
       this.fadeEl.style.background = '#141c26';
@@ -1669,7 +1671,7 @@ export class IntroCinematic {
     // -----------------------------------------------------------------------
     if (t < 4.2) {
       this.isFirstPersonCockpit = false;
-      this._setCaption('Çamlı Vadi · 05:45 — Soğuk ve sisli bir şafak sabahı...');
+      this._setCaption(tr('sys.intro.cap.dawn'));
       this.camera.fov = 45;
       this.camera.updateProjectionMatrix();
 
@@ -1711,7 +1713,7 @@ export class IntroCinematic {
     // BEAT 2 (4.2s – 6.8s): WALK TO STUMP, GRAB AXE — REVEAL PARKED KAÇIŞ-35
     // -----------------------------------------------------------------------
     else if (t < 6.8) {
-      this._setCaption('KAÇIŞ-35 şarjda beklerken kütükten baltasını alıp ormana yöneliyor...');
+      this._setCaption(tr('sys.intro.cap.axe'));
       this.doorPivot.rotation.y = THREE.MathUtils.lerp(-1.68, -0.22, smooth01(seg(t, 4.2, 5.2)));
 
       if (t < 5.25) {
@@ -1777,7 +1779,7 @@ export class IntroCinematic {
     // BEAT 3 (6.8s – 11.4s): WHISTLING WALK INTO THE MISTY PINE FOREST
     // -----------------------------------------------------------------------
     else if (t < 11.4) {
-      this._setCaption('Ormana yürürken neşeyle ıslık çalıyor...');
+      this._setCaption(tr('sys.intro.cap.whistle'));
       this._setManMouth('whistle');
       this._setManBrows(-0.14);
 
@@ -1831,7 +1833,7 @@ export class IntroCinematic {
     // BEAT 4 (11.4s – 15.6s): CHOPPING THE PINE TREE — 3 CRISP STRIKES
     // -----------------------------------------------------------------------
     else if (t < 15.6) {
-      this._setCaption('Baltayı kavrayıp odun kesmeye başlıyor...');
+      this._setCaption(tr('sys.intro.cap.chop'));
       this._setManMouth('neutral');
       this._setManBrows(0.18);
 
@@ -1880,7 +1882,7 @@ export class IntroCinematic {
                 this.chopNotch.scale.set(0.65 + hi * 0.32, 0.7 + hi * 0.28, 1);
                 const chipPos = new THREE.Vector3(this.chopTreePos.x + 0.5, 1.15, this.chopTreePos.z);
                 this._spawnWoodChips(chipPos, 11);
-                this._spawnComicSfx(chipPos.clone().add(new THREE.Vector3(0, 0.55, 0)), 'TAK!', 'wood');
+                this._spawnComicSfx(chipPos.clone().add(new THREE.Vector3(0, 0.55, 0)), tr('sys.intro.sfx.chop'), 'wood');
               });
               const rec = smooth01((t - h.hit) / (h.end - h.hit));
               armSwingX = THREE.MathUtils.lerp(0.85, 0.55, rec);
@@ -1919,7 +1921,7 @@ export class IntroCinematic {
       });
 
       if (t < 17.45) {
-        this._setCaption('Sisin içinden yankılanan uğursuz bir hırıltı...');
+        this._setCaption(tr('sys.intro.cap.growl'));
         const headTurn = smooth01(seg(t, 15.85, 16.55));
         const browFrown = smooth01(seg(t, 16.2, 16.95));
 
@@ -1949,7 +1951,7 @@ export class IntroCinematic {
         this._camLook.set(-8.12, 1.48, -4.62);
       } else {
         // Focus directly into the eerie misty treeline where the Howler emerges!
-        this._setCaption('Sisli ağaçların arasında parlayan bir gölge: Howler sürüyü çağırıyor!');
+        this._setCaption(tr('sys.intro.cap.howlerShadow'));
         man.headPivot.rotation.y = -1.18;
         this._setManBrows(1.08);
         this._setManMouth('tense');
@@ -1980,7 +1982,7 @@ export class IntroCinematic {
     // BEAT 6 (18.4s – 20.6s): HOWLER SCREAMS -> ZOMBIES & HOUND BURST OUT!
     // -----------------------------------------------------------------------
     else if (t < 20.6) {
-      this._setCaption('Howler uluyor! Zombiler ve enfekte köpek ağaçların arasından fırlıyor!');
+      this._setCaption(tr('sys.intro.cap.howl'));
       this.camera.fov = 46;
       this.camera.updateProjectionMatrix();
 
@@ -2065,7 +2067,7 @@ export class IntroCinematic {
 
       // --- AXE THROW CHOREOGRAPHY ---
       if (t < releaseT) {
-        this._setCaption('Baltayı sürünün önüne fırlatıp dikkatlerini dağıtıyor!');
+        this._setCaption(tr('sys.intro.cap.throwAxe'));
         const wind = seg(t, throwStart, releaseT);
         man.root.position.set(-8.12, 0, -4.6);
         man.root.rotation.y = 0.25;
@@ -2195,7 +2197,7 @@ export class IntroCinematic {
 
       // --- PROTAGONIST SPRINTS TO KAÇIŞ-35 DRIVER DOOR & HOPS INSIDE ---
       if (t >= sprintStart) {
-        this._setCaption('Sürünün dikkati dağılırken hızla KAÇIŞ-35\'e koşuyor!');
+        this._setCaption(tr('sys.intro.cap.run'));
         const sp = seg(t, sprintStart, 23.85);
         const mx = THREE.MathUtils.lerp(-8.12, 3.2, sp);
         const mz = THREE.MathUtils.lerp(-4.6, 3.65, sp);
@@ -2503,7 +2505,7 @@ export class IntroCinematic {
       let headPitch = -0.06;
 
       if (t < 27.15) {
-        this._setCaption('Soğuk akü tepki vermiyor! Kontağı tekrar çeviriyor...');
+        this._setCaption(tr('sys.intro.cap.coldBattery'));
         headYaw = Math.sin(t * 2.4) * 0.05;
         headPitch = -0.15 + Math.sin(t * 3.5) * 0.03;
       } else if (t < 27.65) {
@@ -2511,7 +2513,7 @@ export class IntroCinematic {
         headYaw = turnL * 1.44;
         headPitch = THREE.MathUtils.lerp(-0.15, -0.02, turnL);
       } else if (t < 29.85) {
-        this._setCaption('Zombiler sol cama vuruyor, enfekte köpek kaputa saldırıyor!');
+        this._setCaption(tr('sys.intro.cap.attack'));
         headYaw = 1.44 + Math.sin(t * 5.2) * 0.05;
         headPitch = -0.02 + Math.cos(t * 4.1) * 0.03;
       } else if (t < 30.35) {
@@ -2519,11 +2521,11 @@ export class IntroCinematic {
         headYaw = THREE.MathUtils.lerp(1.44, 0, turnBack);
         headPitch = THREE.MathUtils.lerp(-0.02, -0.12, turnBack);
       } else if (t < engineStartT) {
-        this._setCaption('Son bir deneme...');
+        this._setCaption(tr('sys.intro.cap.lastTry'));
         headYaw = 0;
         headPitch = -0.12;
       } else {
-        this._setCaption('KAÇIŞ-35 çalıştı! Çamlı Vadi\'den Tahliye Tepesi\'ne kaçış başlıyor!');
+        this._setCaption(tr('sys.intro.cap.escape'));
         const liftEyes = smooth01(seg(t, engineStartT, engineStartT + 0.55));
         headYaw = 0;
         headPitch = THREE.MathUtils.lerp(-0.12, -0.03, liftEyes);

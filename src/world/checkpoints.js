@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CHECKPOINT_GATES, CHECKPOINT_RESTRICTIONS_ENABLED } from '../config.js';
 import { getRoadCenterX, getRoadYaw, getTerrainHeight } from './terrain.js';
 import { disposeObject3D } from '../utils/dispose.js';
+import { t, onLanguageChange } from '../i18n/index.js';
 
 function createBarrierStripeTexture() {
   const canvas = document.createElement('canvas');
@@ -26,6 +27,18 @@ function createBarrierStripeTexture() {
   tex.repeat.set(3, 1);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
+}
+
+/** Kapı tabelasının kilitli / açık dokuları (geçerli dilde). */
+function createGateSignTextures(cfg) {
+  return {
+    locked: createGateSignTexture(
+      t('sys.checkpoint.sign', { n: cfg.level }),
+      t('sys.checkpoint.signNeed', { n: cfg.requiredCleanNpcs }),
+      false
+    ),
+    open: createGateSignTexture(t('sys.checkpoint.signOpen', { n: cfg.level }), cfg.nextLevelName.toUpperCase(), true),
+  };
 }
 
 function createGateSignTexture(title, subtitle, unlocked = false) {
@@ -61,6 +74,22 @@ export class CheckpointGateManager {
     this.gates = [];
     this._stripeTex = createBarrierStripeTexture();
     this._buildGates();
+    // Tabela yazıları dokuya çizildiği için dil değişince yeniden çizilir
+    this._offLanguage = onLanguageChange(() => this._refreshSignTextures());
+  }
+
+  _refreshSignTextures() {
+    for (const g of this.gates) {
+      if (!g.signMat) continue;
+      const showingOpen = g.signMat.map === g.signTexOpen;
+      const { locked, open } = createGateSignTextures(g.cfg);
+      if (g.signTexLocked) g.signTexLocked.dispose();
+      if (g.signTexOpen) g.signTexOpen.dispose();
+      g.signTexLocked = locked;
+      g.signTexOpen = open;
+      g.signMat.map = showingOpen ? open : locked;
+      g.signMat.needsUpdate = true;
+    }
   }
 
   _buildGates() {
@@ -109,16 +138,7 @@ export class CheckpointGateManager {
       group.add(beam);
 
       // Dinamik tabela (her iki yönden okunur)
-      const signTexLocked = createGateSignTexture(
-        `KONTROL NOKTASI ${cfg.level}`,
-        `GECIS ICIN EN AZ ${cfg.requiredCleanNpcs} TEMIZ NPC GEREKLI`,
-        false
-      );
-      const signTexOpen = createGateSignTexture(
-        `KONTROL NOKTASI ${cfg.level} ACIK`,
-        cfg.nextLevelName.toUpperCase(),
-        true
-      );
+      const { locked: signTexLocked, open: signTexOpen } = createGateSignTextures(cfg);
       const restrictionsEnabled = CHECKPOINT_RESTRICTIONS_ENABLED;
       const signMat = new THREE.MeshStandardMaterial({
         map: restrictionsEnabled ? signTexLocked : signTexOpen,
@@ -278,6 +298,10 @@ export class CheckpointGateManager {
   }
 
   dispose() {
+    if (this._offLanguage) {
+      this._offLanguage();
+      this._offLanguage = null;
+    }
     for (let i = 0; i < this.gates.length; i++) {
       const g = this.gates[i];
       if (g.group && g.group.parent) {
@@ -335,7 +359,7 @@ export class CheckpointGateManager {
           z: g.z,
           requiredCleanNpcs: g.cfg.requiredCleanNpcs,
           unlocked: g.unlocked,
-          label: `Kontrol ${g.cfg.level}`,
+          label: t('sys.checkpoint.label', { n: g.cfg.level }),
         };
       }
     }

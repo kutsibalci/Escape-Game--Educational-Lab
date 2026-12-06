@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { createScientistMeshParts } from '../entities/characterMeshes.js';
 import { disposeObject3D } from '../utils/dispose.js';
 import { BASE_BAY_POS, BASE_CABIN_DOOR_POS } from '../base/garageScene.js';
+import { getBaseStage } from '../data/progressionCatalog.js';
+// 't' bu dosyada zaman değişkeni olarak kullanıldığı için çeviri fonksiyonu 'tr' adıyla alınır
+import { t as tr } from '../i18n/index.js';
 
 // ============================================================================
 // Last Pulse — Base Discovery Cinematic (End of Level 1)
@@ -91,7 +94,7 @@ export class BaseDiscoveryCinematic {
     this.floatingSfx = [];
     this.scientist = null;
     this._savedAtmosphere = null;
-    this._defaultBadgeText = this.badgeTextEl ? this.badgeTextEl.textContent : 'GİRİŞ SİNEMATİĞİ — SABAH 05:45';
+    this._defaultBadgeText = this.badgeTextEl ? this.badgeTextEl.textContent : tr('sys.baseCine.defaultBadge');
     this._lastVehPos = new THREE.Vector3();
   }
 
@@ -149,7 +152,7 @@ export class BaseDiscoveryCinematic {
 
     if (this.badgeTextEl) {
       this._defaultBadgeText = this.badgeTextEl.textContent || this._defaultBadgeText;
-      this.badgeTextEl.textContent = 'BÖLÜM 1 SONU — YENİ ANA ÜS KEŞFİ';
+      this.badgeTextEl.textContent = tr('sys.baseCine.badge');
     }
     if (this.overlayEl) this.overlayEl.classList.remove('hidden');
     if (this.notesLayer) this.notesLayer.innerHTML = '';
@@ -411,7 +414,7 @@ export class BaseDiscoveryCinematic {
       }
 
       if (t < 3.6) {
-        this._setCaption('Vadi hattını aştıktan sonra ormanın derinliklerinde gizli bir sığınak beliriyor...');
+        this._setCaption(tr('sys.baseCine.cap.shelter'));
         const p = smooth01(seg(t, 0.0, 3.6));
         this._camPos.set(
           THREE.MathUtils.lerp(-7.2, -5.8, p),
@@ -420,7 +423,7 @@ export class BaseDiscoveryCinematic {
         );
         this._camLook.set(this._v1.x, 1.35, this._v1.z);
       } else {
-        this._setCaption('Paslı bir sundurma, sıcacık bir kamp ateşi ve terk edilmemiş bir kulübe...');
+        this._setCaption(tr('sys.baseCine.cap.camp'));
         const p = easeInOutQuad(seg(t, 3.6, 7.2));
         this._camPos.set(
           THREE.MathUtils.lerp(-5.8, 9.8, p),
@@ -444,7 +447,7 @@ export class BaseDiscoveryCinematic {
           if (this.sound) this.sound.updateEngine(0, false, false);
           this._spawnComicSfx(
             new THREE.Vector3(BASE_BAY_POS.x, 2.5, BASE_BAY_POS.z),
-            'PARK EDİLDİ!',
+            tr('sys.baseCine.sfx.parked'),
             'warm'
           );
         });
@@ -507,7 +510,7 @@ export class BaseDiscoveryCinematic {
         if (t >= 8.7) {
           this._fireOnce('selinGreet', () => {
             if (this.sound) this.sound.playRescue();
-            this._spawnComicSfx(new THREE.Vector3(sx, 2.35, sz), 'HOŞ GELDİN!', 'go');
+            this._spawnComicSfx(new THREE.Vector3(sx, 2.35, sz), tr('sys.baseCine.sfx.welcome'), 'go');
           });
           // Warm right-hand wave!
           this.scientist.armR.rotation.x = -2.45;
@@ -517,9 +520,9 @@ export class BaseDiscoveryCinematic {
       }
 
       if (t < 9.4) {
-        this._setCaption("Dr. Selin: 'Başardın! Vadiyi geçip bu sığınağa ulaşabilen ilk kişisin!'");
+        this._setCaption(tr('sys.baseCine.cap.selin1'));
       } else {
-        this._setCaption("Dr. Selin: 'Burası artık Ana Üssümüz. Ganimetlerinle üssü ve aracını güçlendirelim!'");
+        this._setCaption(tr('sys.baseCine.cap.selin2'));
       }
 
       // Smooth over-the-shoulder two-shot framing player and Dr. Selin on the lit cabin porch
@@ -554,13 +557,13 @@ export class BaseDiscoveryCinematic {
       this._fireOnce('baseUnlockedBanner', () => {
         if (this.sound) this.sound.playVictory();
         gb.spawnUpgradeCelebration();
-        this._spawnComicSfx(null, 'ANA ÜS KEŞFEDİLDİ!', 'go', {
+        this._spawnComicSfx(null, tr('sys.baseCine.sfx.found'), 'go', {
           x: window.innerWidth * 0.5,
           y: window.innerHeight * 0.3,
         });
       });
 
-      this._setCaption('ANA ÜS AÇILDI: Derme Çatma Baraka — Artık seferler arasında üssünü ve garajını yönetebilirsin!');
+      this._setCaption(tr('sys.baseCine.cap.unlocked', { stage: getBaseStage(1).name }));
 
       const craneU = easeInOutQuad(seg(t, 11.4, 14.8));
       this._camPos.set(

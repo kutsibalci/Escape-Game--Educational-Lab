@@ -2,6 +2,8 @@
 // Strictly enforces MAX 4 active skill slots per mode (Vehicle vs On-Foot),
 // prevents vehicle repair inside vehicle mode, and supports customizable keys (1-5, Shift, Space, letters).
 
+import { t, registerDataLocalizer } from '../i18n/index.js';
+
 export const MAX_SKILLS_PER_MODE = 4;
 
 const STORAGE_KEY = 'vadi_kacisi_skill_loadout_v2';
@@ -11,9 +13,6 @@ export const SKILL_DEFS = {
   veh_nitro: {
     id: 'veh_nitro',
     mode: 'vehicle',
-    label: 'NİTRO',
-    fullName: 'Nitro Patlaması',
-    desc: 'Basılı tutarak yüksek hız ve ivme patlaması yapar.',
     icon: 'nitro',
     accent: 'sky',
     kind: 'hold',
@@ -21,9 +20,6 @@ export const SKILL_DEFS = {
   veh_drift: {
     id: 'veh_drift',
     mode: 'vehicle',
-    label: 'DRİFT',
-    fullName: 'El Freni Drift',
-    desc: 'Dönerken basılı tutarak keskin viraj drifti yapar.',
     icon: 'drift',
     accent: 'ochre',
     kind: 'hold',
@@ -31,9 +27,6 @@ export const SKILL_DEFS = {
   veh_horn: {
     id: 'veh_horn',
     mode: 'vehicle',
-    label: 'KORNA',
-    fullName: 'Korna / Siren',
-    desc: 'Korna çalar; çakar takılıysa acil siren verir.',
     icon: 'horn',
     accent: 'teal',
     kind: 'press',
@@ -41,9 +34,6 @@ export const SKILL_DEFS = {
   veh_battery: {
     id: 'veh_battery',
     mode: 'vehicle',
-    label: 'ENERJİ',
-    fullName: 'Enerji Hücresi',
-    desc: '1 Enerji Hücresi ile araç bataryasını +%45 şarj eder.',
     icon: 'battery',
     accent: 'teal',
     kind: 'press',
@@ -51,9 +41,6 @@ export const SKILL_DEFS = {
   veh_medkit: {
     id: 'veh_medkit',
     mode: 'vehicle',
-    label: 'MEDKİT',
-    fullName: 'İlk Yardım (Kabin)',
-    desc: '1 Medkit ile araç içinde +45 can ve stamina yeniler.',
     icon: 'medkit',
     accent: 'pine',
     kind: 'press',
@@ -61,9 +48,6 @@ export const SKILL_DEFS = {
   veh_wipers: {
     id: 'veh_wipers',
     mode: 'vehicle',
-    label: 'SİLECEK',
-    fullName: 'Ön Cam Sileceği',
-    desc: 'Ön cam sileceklerini açar veya kapatır.',
     icon: 'wiper',
     accent: 'slate',
     kind: 'press',
@@ -73,9 +57,6 @@ export const SKILL_DEFS = {
   foot_dash: {
     id: 'foot_dash',
     mode: 'foot',
-    label: 'KAÇINMA',
-    fullName: 'Hızlı Kaçınma (Dash)',
-    desc: 'Stamina harcayarak kısa süreli dokunulmaz atılma yapar.',
     icon: 'dash',
     accent: 'teal',
     kind: 'press',
@@ -83,9 +64,6 @@ export const SKILL_DEFS = {
   foot_bottle: {
     id: 'foot_bottle',
     mode: 'foot',
-    label: 'ŞİŞE',
-    fullName: 'Şişe Fırlat',
-    desc: 'Zombilerin dikkatini dağıtır; doğrudan isabette sersemletir.',
     icon: 'bottle',
     accent: 'sky',
     kind: 'press',
@@ -93,9 +71,6 @@ export const SKILL_DEFS = {
   foot_medkit: {
     id: 'foot_medkit',
     mode: 'foot',
-    label: 'MEDKİT',
-    fullName: 'İlk Yardım Kiti',
-    desc: '1 Medkit ile +45 can ve tam stamina yeniler.',
     icon: 'medkit',
     accent: 'pine',
     kind: 'press',
@@ -103,9 +78,6 @@ export const SKILL_DEFS = {
   foot_special: {
     id: 'foot_special',
     mode: 'foot',
-    label: 'ÖZEL ATIŞ',
-    fullName: 'Taktik Atış (Eski F)',
-    desc: 'Cephane harcamadan nişangâha sersemletici şişe atar (bekleme süreli).',
     icon: 'target',
     accent: 'ochre',
     kind: 'press',
@@ -113,9 +85,6 @@ export const SKILL_DEFS = {
   foot_firering: {
     id: 'foot_firering',
     mode: 'foot',
-    label: 'ATEŞ',
-    fullName: 'Ateş Çemberi',
-    desc: 'Zombilerin giremediği güvenli bir ateş çemberi kurar.',
     icon: 'fire',
     accent: 'alert',
     kind: 'press',
@@ -123,9 +92,6 @@ export const SKILL_DEFS = {
   foot_taunt: {
     id: 'foot_taunt',
     mode: 'foot',
-    label: 'TAUNT',
-    fullName: 'Dikkat Çek (Taunt)',
-    desc: 'Yakındaki zombilerin dikkatini üzerine çeker.',
     icon: 'taunt',
     accent: 'ochre',
     kind: 'press',
@@ -133,14 +99,20 @@ export const SKILL_DEFS = {
   foot_battery: {
     id: 'foot_battery',
     mode: 'foot',
-    label: 'ENERJİ',
-    fullName: 'Enerji Hücresi',
-    desc: 'Aracın yanındayken 1 Enerji Hücresi ile +%45 batarya şarj eder.',
     icon: 'battery',
     accent: 'teal',
     kind: 'press',
   },
 };
+
+// label / fullName / desc alanları dile göre yazılır (sys.skill.<id>.*); main.js aynı alanları okur
+registerDataLocalizer(() => {
+  for (const def of Object.values(SKILL_DEFS)) {
+    def.label = t(`sys.skill.${def.id}.label`);
+    def.fullName = t(`sys.skill.${def.id}.name`);
+    def.desc = t(`sys.skill.${def.id}.desc`);
+  }
+});
 
 export const VEHICLE_SKILL_POOL = [
   'veh_nitro',
@@ -177,34 +149,42 @@ export const DEFAULT_LOADOUT = {
 };
 
 // Keys strictly reserved for core movement, interaction, vehicle repair, camera, and system menus
+// Değer: sözlük anahtarının sonu (sys.skill.reserved.*); metin çağrı anında çevrilir
 const RESERVED_KEY_REASONS = {
-  KeyW: 'W hareket tuşudur, yeteneğe atanamaz.',
-  KeyA: 'A hareket tuşudur, yeteneğe atanamaz.',
-  KeyS: 'S hareket tuşudur, yeteneğe atanamaz.',
-  KeyD: 'D hareket tuşudur, yeteneğe atanamaz.',
-  ArrowUp: 'Yön tuşları yeteneğe atanamaz.',
-  ArrowDown: 'Yön tuşları yeteneğe atanamaz.',
-  ArrowLeft: 'Yön tuşları yeteneğe atanamaz.',
-  ArrowRight: 'Yön tuşları yeteneğe atanamaz.',
-  KeyE: 'E araçtan inme/binme tuşudur, atanamaz.',
-  KeyR: 'R araç yanında tamir tuşudur, yeteneğe atanamaz.',
-  KeyF: 'F çevre etkileşim tuşudur, atanamaz.',
-  KeyC: 'C kamera değiştirme tuşudur, atanamaz.',
-  KeyP: 'P oyunu duraklatma tuşudur, atanamaz.',
-  KeyM: 'M sesi açma/kapatma tuşudur, atanamaz.',
-  KeyG: 'G yayayken ateş çemberi tuşudur, yeteneğe atanamaz.',
-  KeyB: 'B ekip telsizi tuşudur, yeteneğe atanamaz.',
-  KeyV: 'V kokpit bakışını ortalama tuşudur, yeteneğe atanamaz.',
-  Escape: 'ESC menü tuşudur, atanamaz.',
-  Enter: 'Enter onay tuşudur, atanamaz.',
-  Tab: 'Tab tarayıcı odağını değiştirdiği için atanamaz.',
-  ControlLeft: 'Ctrl tarayıcı kısayolları için ayrı tutulur.',
-  ControlRight: 'Ctrl tarayıcı kısayolları için ayrı tutulur.',
-  MetaLeft: 'Sistem tuşları atanamaz.',
-  MetaRight: 'Sistem tuşları atanamaz.',
-  AltLeft: 'Alt tuşu atanamaz.',
-  AltRight: 'Alt tuşu atanamaz.',
+  KeyW: 'move',
+  KeyA: 'move',
+  KeyS: 'move',
+  KeyD: 'move',
+  ArrowUp: 'arrows',
+  ArrowDown: 'arrows',
+  ArrowLeft: 'arrows',
+  ArrowRight: 'arrows',
+  KeyE: 'e',
+  KeyR: 'r',
+  KeyF: 'f',
+  KeyC: 'c',
+  KeyP: 'p',
+  KeyM: 'm',
+  KeyG: 'g',
+  KeyB: 'b',
+  KeyV: 'v',
+  Escape: 'esc',
+  Enter: 'enter',
+  Tab: 'tab',
+  ControlLeft: 'ctrl',
+  ControlRight: 'ctrl',
+  MetaLeft: 'meta',
+  MetaRight: 'meta',
+  AltLeft: 'alt',
+  AltRight: 'alt',
 };
+
+function reservedKeyReason(rawCode) {
+  const id = RESERVED_KEY_REASONS[rawCode];
+  // W/A/S/D: tuş harfi metne parametre olarak girer
+  return t(`sys.skill.reserved.${id}`, { key: rawCode.slice(3) });
+}
+
 
 const ALLOWED_KEYS = new Set([
   'Digit1',
@@ -242,13 +222,13 @@ export function normalizeKeyCode(code) {
 
 export function validateBindableKey(rawCode) {
   if (RESERVED_KEY_REASONS[rawCode]) {
-    return { ok: false, reason: RESERVED_KEY_REASONS[rawCode] };
+    return { ok: false, reason: reservedKeyReason(rawCode) };
   }
   const norm = normalizeKeyCode(rawCode);
   if (!norm || !ALLOWED_KEYS.has(norm)) {
     return {
       ok: false,
-      reason: 'Geçersiz tuş. 1–5, Shift, Space veya Q, T, H, K, X, Z kullanabilirsin.',
+      reason: t('sys.skill.invalidKey'),
     };
   }
   return { ok: true, code: norm };
@@ -399,7 +379,7 @@ export class SkillLoadoutManager {
 
   setSlotSkill(mode, slotIndex, newSkillId) {
     const pool = getPoolForMode(mode);
-    if (!pool.includes(newSkillId)) return { ok: false, reason: 'Bu yetenek bu modda kullanılamaz.' };
+    if (!pool.includes(newSkillId)) return { ok: false, reason: t('sys.skill.wrongMode') };
     const slots = this.getSlots(mode);
     if (slotIndex < 0 || slotIndex >= MAX_SKILLS_PER_MODE) return { ok: false };
 
@@ -422,7 +402,7 @@ export class SkillLoadoutManager {
     if (!check.ok) return check;
 
     const slots = this.getSlots(mode);
-    if (slotIndex < 0 || slotIndex >= MAX_SKILLS_PER_MODE) return { ok: false, reason: 'Geçersiz slot.' };
+    if (slotIndex < 0 || slotIndex >= MAX_SKILLS_PER_MODE) return { ok: false, reason: t('sys.skill.invalidSlot') };
 
     const norm = check.code;
     const conflictIdx = slots.findIndex((s, i) => i !== slotIndex && s.key === norm);
@@ -430,7 +410,7 @@ export class SkillLoadoutManager {
     if (conflictIdx !== -1) {
       const prevKey = slots[slotIndex].key;
       slots[conflictIdx].key = prevKey;
-      swappedWith = SKILL_DEFS[slots[conflictIdx].skillId]?.label || `Slot ${conflictIdx + 1}`;
+      swappedWith = SKILL_DEFS[slots[conflictIdx].skillId]?.label || t('sys.skill.slotN', { n: conflictIdx + 1 });
     }
     slots[slotIndex].key = norm;
     this.clearHeld();

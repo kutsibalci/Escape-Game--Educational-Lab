@@ -28,7 +28,7 @@ Ayrıntılı geçmiş: [`CHANGELOG.md`](CHANGELOG.md)
 
 ## İndirme (Windows)
 
-Hazır kurulum dosyası fork'un **Releases** sayfasında: `Last Pulse Setup 1.0.0.exe` (kurulum) ya da `Last Pulse-1.0.0-win.zip` (kurulumsuz).
+Hazır kurulum dosyası fork'un **Releases** sayfasında: `Last.Pulse.Setup.1.0.0.exe` (kurulum) ya da `Last.Pulse-1.0.0-win.zip` (kurulumsuz).
 
 ## Çalıştırma
 

@@ -692,6 +692,12 @@ export function buildWorld(scene, options = {}) {
   }
 
   // 7. Forest Trees (spread organically across the widened 180m valley floor!)
+  // Performans: ağaçlar sahneye tek tek eklenmez. Her bölge (chunk) + ağaç
+  // geometrisi + gölge ayarı için bir InstancedMesh kurulur (aşağıda), böylece
+  // ~1000 ayrı çizim çağrısı bölge başına birkaç çağrıya iner. Her ağacın
+  // kaydı (treeRecord.mesh) yalnızca konum/dönüş tutan bir taşıyıcıdır;
+  // devrilme animasyonu bu taşıyıcıyı değiştirip instance matrisini yazar.
+  const treeBatches = new Map();
   for (let z = 30; z > WORLD.GOAL_Z - 60; z -= 9.5) {
     const treesInRow = 6 + Math.floor(rand() * 3);
 
@@ -741,7 +747,7 @@ export function buildWorld(scene, options = {}) {
       if (distFromEdge > 28) {
         tree.castShadow = false;
       }
-      addToChunk(tree, tz);
+      const treeChunk = getChunkForZ(tz);
 
       const treeRecord = {
         mesh: tree,
@@ -758,7 +764,38 @@ export function buildWorld(scene, options = {}) {
       if (distFromEdge < 70) {
         colliders.push({ x, z: tz, radius: colRadius, origRadius: colRadius, tree: treeRecord });
       }
+
+      const batchKey = `${treeChunk.group.id}|${tree.geometry.uuid}|${tree.castShadow ? 1 : 0}|${tree.receiveShadow ? 1 : 0}`;
+      let batch = treeBatches.get(batchKey);
+      if (!batch) {
+        batch = {
+          chunk: treeChunk,
+          geometry: tree.geometry,
+          material: tree.material,
+          castShadow: tree.castShadow,
+          receiveShadow: tree.receiveShadow,
+          records: [],
+        };
+        treeBatches.set(batchKey, batch);
+      }
+      batch.records.push(treeRecord);
     }
+  }
+
+  for (const batch of treeBatches.values()) {
+    const im = new THREE.InstancedMesh(batch.geometry, batch.material, batch.records.length);
+    im.castShadow = batch.castShadow;
+    im.receiveShadow = batch.receiveShadow;
+    batch.records.forEach((rec, index) => {
+      rec.mesh.updateMatrix();
+      im.setMatrixAt(index, rec.mesh.matrix);
+      rec.instance = { mesh: im, index };
+    });
+    im.instanceMatrix.needsUpdate = true;
+    im.computeBoundingSphere();
+    im.matrixAutoUpdate = false;
+    im.updateMatrix();
+    batch.chunk.group.add(im);
   }
 
   // 8. Meadow Boulders, Stumps, Occasional Roadside Scrap Cars & Cliff Outcrops
@@ -1270,6 +1307,9 @@ export function buildWorld(scene, options = {}) {
   };
 }
 
+// Bu mesafeden (m) uzaktaki zombilerde küçük yüz/pençe parçaları gizlenir
+const ZOMBIE_DETAIL_DIST_SQ = 26 * 26;
+
 // Strict Camera Frustum Culling: disables rendering for all terrain chunks, world objects,
 // mountains, encounters, and zombies outside the active camera frustum!
 export function cullWorldByCamera(world, camera, options = null) {
@@ -1322,6 +1362,15 @@ export function cullWorldByCamera(world, camera, options = null) {
       _tmpSphere.center.copy(z.pos);
       _tmpSphere.radius = 2.6;
       z.mesh.visible = _frustum.intersectsSphere(_tmpSphere);
+      // Mesafe LOD'u: uzaktaki zombide yüz/pençe ayrıntılarını çizme (zombi başına ~8 çizim çağrısı)
+      const detail = z.parts && z.parts.lodDetail;
+      if (detail && z.mesh.visible) {
+        const near = camera.position.distanceToSquared(z.pos) < ZOMBIE_DETAIL_DIST_SQ;
+        if (near !== z._lodNear) {
+          z._lodNear = near;
+          for (let k = 0; k < detail.length; k++) detail[k].visible = near;
+        }
+      }
     }
   }
 
@@ -1415,8 +1464,17 @@ export function updateTrees(trees, dt) {
       _tmpTreeQuat.setFromAxisAngle(t.fallAxis, angle);
       t.mesh.quaternion.multiplyQuaternions(_tmpTreeQuat, t.initialRot);
       t.mesh.position.y = t.initialY - progress * 0.32;
+      syncTreeInstance(t);
     }
   }
+}
+
+// Ağacın taşıyıcı nesnesindeki konum/dönüşü toplu çizimdeki (InstancedMesh) kopyasına yazar
+function syncTreeInstance(t) {
+  if (!t.instance) return;
+  t.mesh.updateMatrix();
+  t.instance.mesh.setMatrixAt(t.instance.index, t.mesh.matrix);
+  t.instance.mesh.instanceMatrix.needsUpdate = true;
 }
 
 export function resetTrees(trees, colliders) {
@@ -1428,6 +1486,7 @@ export function resetTrees(trees, colliders) {
       t.fallTimer = 0;
       t.mesh.quaternion.copy(t.initialRot);
       t.mesh.position.y = t.initialY;
+      syncTreeInstance(t);
     }
   }
   if (colliders) {

@@ -3540,6 +3540,43 @@ class VadiKacisiGame {
     if (this.ui.npcSubtitleBar) this.ui.npcSubtitleBar.classList.add('hidden');
     if (this.ui.btnRespawnCheckpoint) this.ui.btnRespawnCheckpoint.classList.add('hidden');
     this._applyDifficultyToRun({ freshRun: true });
+    this._prewarmGpu();
+  }
+
+  /**
+   * Bölüm kurulduktan sonra (yükleme ekranı açıkken) tüm sahneyi bir kez 1x1 hedefe çizer:
+   * shader'lar derlenir, geometriler GPU'ya yüklenir. Böylece sürüşte yeni bölgeye girerken
+   * 60–110 ms'lik takılmalar oluşmaz.
+   */
+  _prewarmGpu() {
+    if (!this.renderer || !this.scene || !this.camera) return;
+    const t0 = performance.now();
+    try {
+      this.renderer.compile(this.scene, this.camera);
+      if (!this._warmTarget) this._warmTarget = new THREE.WebGLRenderTarget(1, 1);
+      const hidden = [];
+      const noCull = [];
+      this.scene.traverse((o) => {
+        if (!o.visible) {
+          hidden.push(o);
+          o.visible = true;
+        }
+        if (o.frustumCulled) {
+          noCull.push(o);
+          o.frustumCulled = false;
+        }
+      });
+      const prevTarget = this.renderer.getRenderTarget();
+      this.renderer.setRenderTarget(this._warmTarget);
+      this.renderer.render(this.scene, this.camera);
+      this.renderer.setRenderTarget(prevTarget);
+      for (let i = 0; i < hidden.length; i++) hidden[i].visible = false;
+      for (let i = 0; i < noCull.length; i++) noCull[i].frustumCulled = true;
+      this.renderer.shadowMap.needsUpdate = true;
+    } catch (err) {
+      console.warn('GPU ısınma çizimi atlandı:', err);
+    }
+    if (import.meta.env.DEV) console.debug(`GPU ısınma: ${Math.round(performance.now() - t0)} ms`);
   }
 
   _attachVehicleCallbacks() {

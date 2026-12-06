@@ -185,12 +185,22 @@ export class PlayerCharacter {
     this.headlampLight.position.set(0, 1.65, -0.15);
     this.headlampTarget = new THREE.Object3D();
     this.headlampTarget.position.set(0, 0.3, -15);
-    this.group.add(this.headlampLight, this.headlampTarget);
     this.headlampLight.target = this.headlampTarget;
 
     this.footLanternLight = new THREE.PointLight(0xffdfb0, 0, 13, 1.5);
     this.footLanternLight.position.set(0, 1.5, 0.2);
-    this.group.add(this.footLanternLight);
+
+    // Işıklar oyuncu gövdesinden ayrı, hep görünür bir grupta durur: oyuncu araca binip
+    // gövde gizlendiğinde sahnedeki ışık sayısı değişmesin (değişirse three.js tüm
+    // malzemeleri yeniden derler → ~100 ms takılma). Kapalıyken şiddetleri 0'dır.
+    this.lightRig = new THREE.Group();
+    this.lightRig.add(this.headlampLight, this.headlampTarget, this.footLanternLight);
+    this.scene.add(this.lightRig);
+  }
+
+  _syncLightRig() {
+    this.lightRig.position.copy(this.group.position);
+    this.lightRig.quaternion.copy(this.group.quaternion);
   }
 
   setEnvironmentTime(darkness = 0) {
@@ -553,6 +563,7 @@ export class PlayerCharacter {
   }
 
   update(dt, input, cameraMode, colliders, vehicle, perks) {
+    this._syncLightRig();
     if (this.shoveTimer > 0) this.shoveTimer = Math.max(0, this.shoveTimer - dt);
     if (this.tauntCooldown > 0) this.tauntCooldown = Math.max(0, this.tauntCooldown - dt);
     if (this.tauntTimer > 0) this.tauntTimer = Math.max(0, this.tauntTimer - dt);
@@ -872,5 +883,6 @@ export class PlayerCharacter {
       if (this.scene) this.scene.remove(this.group);
       disposeObject3D(this.group);
     }
+    if (this.lightRig && this.scene) this.scene.remove(this.lightRig);
   }
 }

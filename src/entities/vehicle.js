@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { VEHICLE, VEHICLE_FIRE_ENABLED, VEHICLE_MODELS, WORLD } from '../config.js';
 import {
   getRoadCenterX,
@@ -1226,6 +1227,68 @@ export class EscapeVehicle {
     this.setHandsVisible(this._handsVisible);
     this.setDoorOpenProgress(this.doorOpenProgress);
     this._syncPartVisuals();
+
+    // Gövdedeki hareketsiz parçaları malzemeye göre tek ağa birleştir (çizim çağrısı ~45 azalır)
+    this._mergeStaticBodyMeshes();
+  }
+
+  /**
+   * bodyPivot'a doğrudan bağlı, çocuğu olmayan ve hiçbir alanda referansı tutulmayan
+   * (hasar, kapı, yolcu vb. kodun dokunmadığı) ağları aynı malzeme + gölge ayarına göre birleştirir.
+   */
+  _mergeStaticBodyMeshes() {
+    const referenced = new Set();
+    const scan = (val, depth) => {
+      if (!val || depth > 3) return;
+      if (val.isObject3D) {
+        referenced.add(val);
+        return;
+      }
+      if (Array.isArray(val)) {
+        for (let i = 0; i < val.length; i++) scan(val[i], depth + 1);
+      } else if (typeof val === 'object' && val.constructor === Object) {
+        for (const k in val) scan(val[k], depth + 1);
+      }
+    };
+    for (const k of Object.keys(this)) {
+      if (k === 'scene' || k === 'group' || k === 'bodyPivot') continue;
+      scan(this[k], 0);
+    }
+
+    const buckets = new Map();
+    const kids = this.bodyPivot.children;
+    for (let i = 0; i < kids.length; i++) {
+      const m = kids[i];
+      if (!m.isMesh || m.isInstancedMesh || m.isSkinnedMesh) continue;
+      if (m.children.length || referenced.has(m) || !m.visible) continue;
+      if (Array.isArray(m.material)) continue; // tek malzemede geometri grupları çizimde zaten yok sayılır
+      m.updateMatrix();
+      if (m.matrix.determinant() < 0) continue; // aynalanmış parça: birleşince yüz yönü ters döner
+      const attrs = Object.keys(m.geometry.attributes).sort().join(',');
+      const key = `${m.material.uuid}|${m.castShadow ? 1 : 0}${m.receiveShadow ? 1 : 0}|${m.geometry.index ? 'i' : 'n'}|${attrs}`;
+      let b = buckets.get(key);
+      if (!b) buckets.set(key, (b = []));
+      b.push(m);
+    }
+
+    for (const list of buckets.values()) {
+      if (list.length < 2) continue;
+      const geos = list.map((m) => {
+        const g = m.geometry.clone().applyMatrix4(m.matrix);
+        g.clearGroups();
+        return g;
+      });
+      const merged = mergeGeometries(geos, false);
+      for (const g of geos) g.dispose();
+      if (!merged) continue;
+      const src = list[0];
+      const mesh = new THREE.Mesh(merged, src.material);
+      mesh.castShadow = src.castShadow;
+      mesh.receiveShadow = src.receiveShadow;
+      mesh.name = 'mergedBody';
+      for (const m of list) this.bodyPivot.remove(m);
+      this.bodyPivot.add(mesh);
+    }
   }
 
   _makeSeatSlot(x, y, z, inCabin = false) {

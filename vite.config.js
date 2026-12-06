@@ -13,7 +13,16 @@ export default defineConfig({
         main: resolve(__dirname, 'index.html'),
         lab: resolve(__dirname, 'lab.html'),
       },
+      output: {
+        // three.js ayrı dosyada: oyun kodu değişince tarayıcı önbelleğindeki kütüphane yeniden inmez
+        manualChunks(id) {
+          if (id.includes('node_modules/three/')) return 'three';
+          return undefined;
+        },
+      },
     },
+    // three.js tek başına ~510 kB (gzip ~130 kB); uyarı sınırı buna göre
+    chunkSizeWarningLimit: 600,
   },
   server: {
     port: 5173,

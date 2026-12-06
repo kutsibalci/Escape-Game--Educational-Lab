@@ -18,6 +18,7 @@ function renderFrame(game, gl) {
   opts.bridge = game.bridge;
   opts.checkpoints = game.checkpoints;
   opts.mirrorRearZ = null;
+  game._applyDrawDistance?.();
   const t0 = performance.now();
   cullWorldByCamera(game.world, game.camera, opts);
   game.renderer.render(game.scene, game.camera);
@@ -27,12 +28,14 @@ function renderFrame(game, gl) {
 
 /**
  * @param {object} game VadiKacisiGame örneği
- * @param {{ seconds?: number, difficulty?: string }} opts
+ * @param {{ seconds?: number, difficulty?: string, graphics?: 'low'|'medium'|'high' }} opts
  */
-export async function runPerfBench(game, { seconds = 25, difficulty = 'normal' } = {}) {
+export async function runPerfBench(game, { seconds = 25, difficulty = 'normal', graphics = null } = {}) {
   const gl = game.renderer.getContext();
   const info = game.renderer.info;
   const prevDifficulty = game.difficultyId;
+  const prevGraphics = game.graphicsQuality;
+  if (graphics) game._applyGraphicsQuality(graphics, false);
 
   // Ölçüm sırasında yol kenarı NPC / tüccar pencereleri açılıp sürüşü kesmesin
   const patched = ['openEncounterChoice', 'openTraderModal', 'openLuckyHelperModal'].filter(
@@ -101,6 +104,7 @@ export async function runPerfBench(game, { seconds = 25, difficulty = 'normal' }
 
   for (const k of patched) game[k] = originals[k];
   game.setDifficulty(prevDifficulty);
+  if (graphics) game._applyGraphicsQuality(prevGraphics, false);
   game.returnToMainMenu();
   console.table({
     'başlangıç render ms': result.start.renderMs,

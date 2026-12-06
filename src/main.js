@@ -98,6 +98,8 @@ const GARAGE_SWATCHES = [
   { name: 'Kum Beji', hex: 0xc9a96e, css: '#c9a96e' },
 ];
 
+const CAMERA_FAR = 420;
+
 // HUD yardımcıları: DOM'a yalnızca değer değiştiyse yaz. Aynı metni yeniden yazmak bile
 // tarayıcıda stil/yerleşim hesabını tetikler; HUD her karede ~25 alan günceller.
 function setText(el, v) {
@@ -139,7 +141,7 @@ class VadiKacisiGame {
     this.scene.fog = new THREE.Fog(this.fogColor.getHex(), this.timeOfDay.state.fogNear, this.timeOfDay.state.fogFar);
 
     // Camera
-    this.camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.2, 420);
+    this.camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.2, CAMERA_FAR);
     this.cameraRig = new CameraRig(this.camera);
 
     // Warm Daylight + Cool Shadow Lighting
@@ -1922,6 +1924,16 @@ class VadiKacisiGame {
     document.querySelectorAll('#lp-set-gfx button').forEach((b) => {
       b.classList.toggle('is-on', b.dataset.gfx === valid);
     });
+  }
+
+  /** Düşük grafikte görüş mesafesi sisin bittiği yerde kesilir (ötesi zaten sis rengine gömülü). */
+  _applyDrawDistance() {
+    const farTarget =
+      this.graphicsQuality === 'low' && this.scene.fog ? Math.min(CAMERA_FAR, this.scene.fog.far + 20) : CAMERA_FAR;
+    if (this.camera.far !== farTarget) {
+      this.camera.far = farTarget;
+      this.camera.updateProjectionMatrix();
+    }
   }
 
   _ensureIntroCinematic() {
@@ -8401,6 +8413,7 @@ class VadiKacisiGame {
       this.state === 'playing' &&
       this.inVehicle &&
       this.cameraRig.mode === 'fp';
+    this._applyDrawDistance();
     const cullOpts = this._cullOpts;
     cullOpts.encounters = this.survivors.encounters;
     cullOpts.zombies = this.zombies.zombies;

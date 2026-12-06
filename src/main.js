@@ -39,6 +39,7 @@ import {
 } from './config.js';
 import { SoundFX } from './audio.js';
 import { icon } from './ui/icons.js';
+import { computeRunStars, formatMMSS } from './systems/runStars.js';
 import { buildWorld, updateWorldProps, cullWorldByCamera, disposeWorld } from './world/worldBuilder.js';
 import { disposeObject3D, markShared } from './utils/dispose.js';
 import { RiverAndBridge } from './world/bridge.js';
@@ -1086,6 +1087,22 @@ class VadiKacisiGame {
     document.querySelectorAll('#lp-set-lang button').forEach((btn) => {
       btn.addEventListener('click', () => this._applyLanguage(btn.dataset.lang, true));
     });
+    // Menü sesleri (Faz 4.11): sefer HUD'u dışındaki düğmelerde üzerine gelme ve tıklama
+    const uiSoundTarget = (el) => {
+      const btn = el?.closest?.('button, .lp-btn, [role="button"], .level-card, .lp-menu__btn');
+      if (!btn || btn.disabled) return null;
+      if (btn.closest('#hud, #touch-layer')) return null;
+      return btn;
+    };
+    document.addEventListener('pointerover', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const btn = uiSoundTarget(e.target);
+      if (!btn || btn.contains(e.relatedTarget)) return;
+      this.sound.playUiHover?.();
+    });
+    document.addEventListener('click', (e) => {
+      if (uiSoundTarget(e.target)) this.sound.playUiClick?.();
+    }, true);
     this._syncLanguageUI();
     // Erişilebilirlik (Faz 4.2)
     const a11yGroups = [
@@ -2125,6 +2142,7 @@ class VadiKacisiGame {
   }
 
   returnToMainMenu() {
+    this._fadeTransition();
     this._bankUnfinishedRunStats();
     this._exitDailyMode();
     this._restoreLevelWeather();
@@ -2383,6 +2401,97 @@ class VadiKacisiGame {
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // Oyun hissi (Faz 4.11)
+  // ---------------------------------------------------------------------------
+
+  _shakeEnabled() {
+    return (this.saveManager.state.accessibility?.shake ?? 1) > 0;
+  }
+
+  _reduceMotion() {
+    return !!this.saveManager.state.accessibility?.reduceMotion;
+  }
+
+  /**
+   * Hasar ya da sert çarpma geri bildirimi: ekran kenarında kırmızı parlama,
+   * istenirse çok kısa hitstop. Erişilebilirlikte sarsıntı kapalıysa ikisi de kapalı.
+   */
+  _impactFx(strength = 0.6, { hitstop = false } = {}) {
+    if (this.state !== 'playing' || !this._shakeEnabled()) return;
+    const el = this.ui.hitFlash || (this.ui.hitFlash = document.getElementById('lp-hit-flash'));
+    if (el) {
+      el.style.setProperty('--hit-alpha', String(Math.min(1, 0.35 + strength * 0.65)));
+      this._restartClassAnim(el, 'is-on', 360);
+    }
+    if (hitstop && !this._reduceMotion()) this._hitstopT = Math.max(this._hitstopT || 0, 0.05 + strength * 0.04);
+  }
+
+  /** Ekran geçişi: kısa bir kararmadan açılma (azaltılmış harekette kapalı). */
+  _fadeTransition() {
+    if (this._reduceMotion()) return;
+    const el = this.ui.fade || (this.ui.fade = document.getElementById('lp-fade'));
+    if (el) this._restartClassAnim(el, 'is-on', 520);
+  }
+
+  /** Sayıyı 0'dan hedefe doğru sayarak yazar. format(v) metni üretir. */
+  _countUp(el, target, { duration = 900, delay = 0, format = (v) => String(v) } = {}) {
+    if (!el) return;
+    const end = Math.max(0, Math.round(target));
+    if (this._reduceMotion() || end === 0) {
+      el.textContent = format(end);
+      return;
+    }
+    el.textContent = format(0);
+    const t0 = performance.now() + delay;
+    const step = (now) => {
+      if (this.state !== 'ended') {
+        el.textContent = format(end);
+        return;
+      }
+      const k = Math.min(1, Math.max(0, (now - t0) / duration));
+      const eased = 1 - Math.pow(1 - k, 3);
+      el.textContent = format(Math.round(end * eased));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  /** Sonuç ekranındaki yıldız bloğu */
+  _renderEndStars(result, record, levelId) {
+    const box = this.ui.endStars || (this.ui.endStars = document.getElementById('end-stars'));
+    if (!box) return;
+    if (!result || this.dailyRun) {
+      box.classList.add('hidden');
+      return;
+    }
+    box.classList.remove('hidden');
+    const stars = [...box.querySelectorAll('.end-star')];
+    stars.forEach((s) => s.classList.remove('is-on', 'is-pop'));
+    box.querySelector('.end-stars__checks').innerHTML = result.checks
+      .map((c) => `<li class="${c.ok ? 'ok' : 'miss'}">${icon(c.ok ? 'check' : 'lock', 11)}<span>${t(`stars.check.${c.id}`, c.params)}</span></li>`)
+      .join('');
+    const best = box.querySelector('.end-stars__best');
+    const bestTime = this.saveManager.state.bestTimes?.[levelId];
+    const parts = [];
+    if (record?.improved && record.prev > 0) parts.push(t('stars.newBest'));
+    parts.push(t('stars.bestLine', { n: record?.best ?? result.stars }));
+    if (bestTime) parts.push(t('stars.bestTime', { time: formatMMSS(bestTime) }));
+    best.textContent = parts.join(' · ');
+    const instant = this._reduceMotion();
+    stars.forEach((s, i) => {
+      if (i >= result.stars) return;
+      const show = () => {
+        if (this.state !== 'ended') return;
+        s.classList.add('is-on');
+        if (!instant) s.classList.add('is-pop');
+        this.sound.playStar?.(i);
+      };
+      if (instant) s.classList.add('is-on');
+      else setTimeout(show, 520 + i * 360);
+    });
+  }
+
   /** Odak kaybında yalnızca aktif seferi duraklatır (menü, üs ve sonuç ekranına dokunmaz). */
   _autoPause() {
     if (this.state !== 'playing') return;
@@ -2541,6 +2650,7 @@ class VadiKacisiGame {
   }
 
   enterBaseMap(fromState = 'title') {
+    this._fadeTransition();
     this._exitDailyMode();
     this._restoreLevelWeather();
     if (!this.isBaseUnlocked()) {
@@ -5687,6 +5797,7 @@ class VadiKacisiGame {
         this.sound.playDamage();
       }
       this.cameraRig.shake(0.62, 0.34);
+      this._impactFx(0.8);
 
       if (cleanPassengers.length > 0) {
         const victim = cleanPassengers[Math.floor(Math.random() * cleanPassengers.length)];
@@ -7330,7 +7441,7 @@ class VadiKacisiGame {
         });
       }
     } else {
-      this.sound.playNegativeChoice();
+      this.sound.playDefeat?.() ?? this.sound.playNegativeChoice();
     }
 
     const runSummary = {
@@ -7346,6 +7457,17 @@ class VadiKacisiGame {
     };
     this.saveManager.addRunStats(runSummary);
     this._resetRunStats(this.runTime);
+    // Yıldızlar (günlük meydan okumada verilmez: değiştiricili sefer)
+    const starResult = this.dailyRun
+      ? null
+      : computeRunStars({
+          outcome,
+          rescued: this.passengers.length,
+          runTimeSec: this.runTime,
+          levelOrder: this.activeLevelConfig.order,
+        });
+    const starRecord = starResult ? this.saveManager.recordStars(this.activeLevelConfig.id, starResult.stars) : null;
+    this._lastRunStars = starResult;
     const commitRes = this.saveManager.commitRunOutcome({
       levelId: this.activeLevelConfig.id,
       levelName: this.activeLevelConfig.name,
@@ -7412,13 +7534,12 @@ class VadiKacisiGame {
     }
 
     this._renderDailyEndBlock();
-    this.ui.esRescued.textContent = `${this.passengers.length}`;
-    this.ui.esRep.textContent = `${this.reputation}`;
     this.ui.esRank.textContent = rank;
-
-    const mins = Math.floor(this.runTime / 60);
-    const secs = Math.floor(this.runTime % 60);
-    this.ui.esTime.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    // İstatistikler sayarak artar (azaltılmış harekette doğrudan yazılır)
+    this._countUp(this.ui.esRescued, this.passengers.length, { duration: 500, delay: 250 });
+    this._countUp(this.ui.esRep, this.reputation, { duration: 900, delay: 250 });
+    this._countUp(this.ui.esTime, Math.floor(this.runTime), { duration: 900, delay: 250, format: formatMMSS });
+    this._renderEndStars(starResult, starRecord, this.activeLevelConfig.id);
 
     const baseUnlocked = this.isBaseUnlocked();
     const btnEndGarage = document.getElementById('btn-end-garage');
@@ -7476,6 +7597,7 @@ class VadiKacisiGame {
     this.ui.hud.classList.add('hidden');
     this.ui.pauseOverlay.classList.add('hidden');
     this.ui.endOverlay.classList.remove('hidden');
+    this._fadeTransition();
   }
 
   _applyTimeLightingState(tod, blendRate = 1.0) {
@@ -8257,6 +8379,7 @@ class VadiKacisiGame {
           onCrashImpact: (impactSpd, zone) => {
             this.sound.playCarCrash(THREE.MathUtils.clamp(impactSpd / 14, 0.55, 1.25));
             this.cameraRig.shake(0.5, 0.22);
+            this._impactFx(THREE.MathUtils.clamp(impactSpd / 18, 0.3, 1), { hitstop: impactSpd > 9 });
             this._applyImpactPartDamage(impactSpd, zone);
             this._triggerCrewEventSubtitle('crash');
           },
@@ -8305,6 +8428,7 @@ class VadiKacisiGame {
             if (impactVel > 3.5 || flipped) {
               this.sound.playCarCrash(THREE.MathUtils.clamp(impactVel / 10, 0.55, 1.25));
               this.cameraRig.shake(0.55, 0.26);
+              this._impactFx(flipped ? 1 : THREE.MathUtils.clamp(impactVel / 12, 0.3, 1), { hitstop: true });
               this._applyImpactPartDamage(impactVel + (flipped ? 10 : 3), 'rollover');
             }
             if (flipped) {
@@ -8669,6 +8793,7 @@ class VadiKacisiGame {
             const zPitch = z.classType === 'behemoth' ? 0.76 : z.classType === 'howler' ? 1.2 : z.type === 'runner' ? 1.14 : 1.0;
             this.sound.playZombieVoice({ intense: true, pitch: zPitch, volumeScale: 0.9 });
             this.cameraRig.shake(0.4, 0.2);
+            this._impactFx(hitCar ? 0.35 : 0.55);
             const dmg = z.getAttackDamage();
             if (hitCar) {
               // Strictly damages ONLY the vehicle — driver inside cab takes 0 health damage!
@@ -9099,7 +9224,12 @@ class VadiKacisiGame {
 
   _loop() {
     requestAnimationFrame(this._boundLoop);
-    const dt = Math.min(0.05, this.clock.getDelta());
+    let dt = Math.min(0.05, this.clock.getDelta());
+    // Sert çarpmada çok kısa "hitstop": dünya bir an neredeyse durur (Faz 4.11)
+    if (this._hitstopT > 0) {
+      this._hitstopT -= dt;
+      dt *= 0.08;
+    }
     this.gamepad?.poll(dt);
     this.touch?.update();
     if (this.state === 'intro' && this.introCinematic) {

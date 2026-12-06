@@ -227,4 +227,11 @@ export default {
   'ui.tip.3': 'Şişeyi boş zemine atarsan zombiler sese koşar; doğrudan kafaya isabet sersemletir.',
   'ui.tip.4': 'Ateş çemberinin içine zombiler giremez — nefes almak ve aracı onarmak için idealdir.',
   'ui.tip.5': 'Ana Üs kulübesinde Dr. Selin ile üssünü güçlendirip yeni araçların kilidini açabilirsin.',
+  // Sefer yıldızları (Faz 4.11)
+  'stars.check.finish': 'Bölümü bitir',
+  'stars.check.rescue': 'En az {n} yolcu kurtar',
+  'stars.check.time': '{time} altında bitir',
+  'stars.newBest': 'YENİ REKOR!',
+  'stars.bestLine': 'En iyi: {n}/3 yıldız',
+  'stars.bestTime': 'En hızlı: {time}',
 };

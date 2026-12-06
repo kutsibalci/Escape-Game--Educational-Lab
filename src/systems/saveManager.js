@@ -92,6 +92,8 @@ export function createDefaultSaveState() {
     achievements: {},
     // Bölüm başına en hızlı bitiriş süresi (sn)
     bestTimes: {},
+    // Bölüm başına en iyi yıldız sayısı 0–3 (Faz 4.11)
+    bestStars: {},
     // Günlük meydan okuma (Faz 4.6)
     daily: createDefaultDaily(),
   };
@@ -240,6 +242,12 @@ function sanitizeSaveState(raw) {
   if (raw.bestTimes && typeof raw.bestTimes === 'object') {
     for (const [id, sec] of Object.entries(raw.bestTimes)) {
       if (Number(sec) > 0) base.bestTimes[id] = Math.round(Number(sec));
+    }
+  }
+  if (raw.bestStars && typeof raw.bestStars === 'object') {
+    for (const [id, n] of Object.entries(raw.bestStars)) {
+      const v = Math.round(Number(n));
+      if (v > 0) base.bestStars[id] = Math.min(3, v);
     }
   }
 
@@ -406,6 +414,23 @@ export class SaveManager {
       const sec = Math.round(run.totalTime);
       if (!prev || sec < prev) this.state.bestTimes[run.levelId] = sec;
     }
+  }
+
+  /**
+   * Bölümün en iyi yıldızını günceller (kaydetmez; ardından commitRunOutcome kaydeder).
+   * @returns {{ prev: number, best: number, improved: boolean }}
+   */
+  recordStars(levelId, stars) {
+    if (!levelId) return { prev: 0, best: 0, improved: false };
+    const prev = this.state.bestStars[levelId] || 0;
+    const n = Math.max(0, Math.min(3, Math.round(Number(stars) || 0)));
+    if (n > prev) this.state.bestStars[levelId] = n;
+    return { prev, best: Math.max(prev, n), improved: n > prev };
+  }
+
+  /** Tüm bölümlerdeki toplam en iyi yıldız */
+  getTotalStars() {
+    return Object.values(this.state.bestStars || {}).reduce((a, b) => a + (Number(b) || 0), 0);
   }
 
   /** Günlük kaydı bugüne ait değilse sıfırlar (seri korunur) ve döner. */

@@ -2974,7 +2974,7 @@ class VadiKacisiGame {
     this.ui.cabinTabLevels?.classList.toggle('hidden', this.cabinTab !== 'levels');
 
     if (this.ui.cabinBaseLevelTag) {
-      this.ui.cabinBaseLevelTag.textContent = `ÜS LV.${baseStage.level}/${BASE_STAGES.length}`;
+      this.ui.cabinBaseLevelTag.textContent = t('mainB.cabin.baseLevelTag', { level: baseStage.level, max: BASE_STAGES.length });
     }
     if (this.ui.cabinBaseName) {
       this.ui.cabinBaseName.textContent = baseStage.name;
@@ -2986,27 +2986,25 @@ class VadiKacisiGame {
       ).join('');
     }
 
-    const scientistLines = {
-      1: '“Şu an derme çatma bir barakadayız. Bölümlerden hurda, metal ve parça toplarsan hem laboratuvarı hem dışarıdaki araç garajını güçlendirebilirim.”',
-      2: '“Güneş enerjisi ve yeni kaynak tezgahı devrede! Artık daha sağlam araç şasileri açabilir ve yeni vadi sektörlerini inceleyebiliriz.”',
-      3: '“Sensörler ve laboratuvar analiz raflarımız aktif. Kıyı otoyolu üzerinden daha zengin tahliye malzemeleri çekebiliriz.”',
-      4: '“Tam teşekküllü araştırma ve komuta üssüne ulaştık! Dışarıdaki garajdan istediğin zırhlı aracı seçip tahliye hattını başlat.”',
-    };
     const lr = save.lastRun;
+    // Bölüm adı katalogdan okunur ki dil değişince o da çevrilsin (kayıttaki ad yedek)
+    const lrLevelName = lr ? getLevelConfig(lr.levelId).name || lr.levelName : '';
     if (this.ui.cabinScientistQuote) {
       if (lr && (lr.outcome === 'completed' || lr.outcome === 'extracted')) {
-        const tag = lr.outcome === 'completed' ? 'tamamlandı' : 'güvenli tahliye edildi';
-        const lvlLabel = lr.levelName || getLevelConfig(lr.levelId).name;
-        const rescueTxt =
+        const rescue =
           lr.rescuedCount > 0
-            ? `${lr.rescuedCount} kişi kurtardık${lr.rescuedNames.length ? ` (${lr.rescuedNames.join(', ')})` : ''}`
-            : 'ekip kayıpsız döndü';
-        this.ui.cabinScientistQuote.textContent = `“${lvlLabel} ${tag}! ${rescueTxt} ve malzemeleri depoya aktardık. Kayıtlar masanda hazır.”`;
+            ? t('mainB.cabin.quoteRescued', {
+              n: lr.rescuedCount,
+              names: lr.rescuedNames.length ? ` (${lr.rescuedNames.join(', ')})` : '',
+            })
+            : t('mainB.cabin.quoteNoLoss');
+        const key = lr.outcome === 'completed' ? 'mainB.cabin.quoteCompleted' : 'mainB.cabin.quoteExtracted';
+        this.ui.cabinScientistQuote.textContent = `“${t(key, { level: lrLevelName, rescue })}”`;
       } else if (lr && lr.outcome === 'failed') {
-        const lvlLabel = lr.levelName || getLevelConfig(lr.levelId).name;
-        this.ui.cabinScientistQuote.textContent = `“${lvlLabel} seferinde sürü yolu kesti; çantadaki malzemeler kayboldu ama üs depomuz ve önceki kayıtlar güvende.”`;
+        this.ui.cabinScientistQuote.textContent = `“${t('mainB.cabin.quoteFailed', { level: lrLevelName })}”`;
       } else {
-        this.ui.cabinScientistQuote.textContent = scientistLines[baseStage.level] || scientistLines[1];
+        const lineLvl = baseStage.level >= 1 && baseStage.level <= 4 ? baseStage.level : 1;
+        this.ui.cabinScientistQuote.textContent = `“${t(`mainB.cabin.scientist${lineLvl}`)}”`;
       }
     }
 
@@ -3025,7 +3023,7 @@ class VadiKacisiGame {
         : '';
       const rosterHtml =
         save.rescuedRoster && save.rescuedRoster.length > 0
-          ? `<div class="crew-roster-row"><span class="crew-roster-lbl">Kurtarılanlar:</span> ${save.rescuedRoster
+          ? `<div class="crew-roster-row"><span class="crew-roster-lbl">${t('mainB.cabin.rosterLabel')}</span> ${save.rescuedRoster
             .map((n) => `<span class="crew-badge">${icon('seat', 11)}<span>${n}</span></span>`)
             .join('')}</div>`
           : '';
@@ -3033,26 +3031,26 @@ class VadiKacisiGame {
         ? `
           <div class="last-run-box ${lr.outcome === 'failed' ? 'is-fail' : 'is-win'}">
             <div class="lr-head">
-              <span>SON SEFER: ${lr.levelName || getLevelConfig(lr.levelId).name}</span>
-              <span class="lr-tag">${lr.outcome === 'completed' ? 'TAMAMLANDI' : lr.outcome === 'extracted' ? 'TAHLİYE' : 'KESİLDİ'}</span>
+              <span>${t('mainB.cabin.lastRun', { level: lrLevelName })}</span>
+              <span class="lr-tag">${lr.outcome === 'completed' ? t('mainB.cabin.lrCompleted') : lr.outcome === 'extracted' ? t('mainB.cabin.lrExtracted') : t('mainB.cabin.lrFailed')}</span>
             </div>
             <div class="lr-meta">
-              Kurtarılan: <strong>${lr.rescuedCount} Kişi</strong>${lr.rescuedNames.length ? ` (${lr.rescuedNames.join(', ')})` : ''} · İtibar: <strong>${lr.reputation}</strong>
+              ${t('mainB.cabin.lrRescued', { n: lr.rescuedCount })}${lr.rescuedNames.length ? ` (${lr.rescuedNames.join(', ')})` : ''} · ${t('mainB.cabin.lrReputation', { rep: lr.reputation })}
             </div>
-            ${lrLootChips ? `<div class="cost-row">${lrLootChips}</div>` : '<div class="lr-meta">Malzeme aktarımı yok</div>'}
+            ${lrLootChips ? `<div class="cost-row">${lrLootChips}</div>` : `<div class="lr-meta">${t('mainB.cabin.lrNoLoot')}</div>`}
           </div>`
-        : '<div class="lr-empty">Henüz tamamlanan veya tahliye edilen bir sefer yok. Aracınla Kuzey Kapısından çıkarak ilk raporu getir!</div>';
+        : `<div class="lr-empty">${t('mainB.cabin.lrEmpty')}</div>`;
 
       const reportHtml = `
         <div class="base-stage-card is-report">
           <div class="bsc-head">
-            <span class="bsc-title">SEFER &amp; KURTARMA KAYDI</span>
-            <span class="bsc-badge">${save.completedLevels.length}/${LEVELS.length} BÖLÜM</span>
+            <span class="bsc-title">${t('mainB.cabin.reportTitle')}</span>
+            <span class="bsc-badge">${t('mainB.cabin.levelsBadge', { done: save.completedLevels.length, total: LEVELS.length })}</span>
           </div>
           <div class="report-metrics-grid">
-            <div class="rm-tile"><span class="rm-val">${st.totalRescued || 0}</span><span class="rm-lbl">Kurtarılan Kişi</span></div>
-            <div class="rm-tile"><span class="rm-val">${(st.totalCompletions || 0) + (st.totalExtractions || 0)}</span><span class="rm-lbl">Başarılı Dönüş</span></div>
-            <div class="rm-tile"><span class="rm-val">${st.bestReputation || 50}</span><span class="rm-lbl">En İyi İtibar</span></div>
+            <div class="rm-tile"><span class="rm-val">${st.totalRescued || 0}</span><span class="rm-lbl">${t('mainB.cabin.statRescued')}</span></div>
+            <div class="rm-tile"><span class="rm-val">${(st.totalCompletions || 0) + (st.totalExtractions || 0)}</span><span class="rm-lbl">${t('mainB.cabin.statReturns')}</span></div>
+            <div class="rm-tile"><span class="rm-val">${st.bestReputation || 50}</span><span class="rm-lbl">${t('mainB.cabin.statBestRep')}</span></div>
           </div>
           ${lastRunHtml}
           ${rosterHtml}
@@ -3062,23 +3060,23 @@ class VadiKacisiGame {
         ? `
         <div class="base-stage-card is-next">
           <div class="bsc-head">
-            <span class="bsc-title">SONRAKİ AŞAMA: ${nextStage.name}</span>
+            <span class="bsc-title">${t('mainB.cabin.nextStage', { name: nextStage.name })}</span>
             <span class="bsc-badge">LV.${nextStage.level}</span>
           </div>
           <div class="bsc-desc">${nextStage.description}</div>
           <ul class="bsc-list">${nextStage.unlockedFeaturesText.map((t) => `<li>${t}</li>`).join('')}</ul>
           <div class="cost-row">${this._formatCostChips(nextStage.upgradeCost, save.materials)}</div>
           <button id="btn-upgrade-base" class="cta-btn cta-primary" ${nextCanAfford ? '' : 'disabled'}>
-            <span>${nextCanAfford ? `ÜSSÜ GELİŞTİR (LV.${nextStage.level})` : 'YETERSİZ MALZEME'}</span>
+            <span>${nextCanAfford ? t('mainB.cabin.upgradeBase', { level: nextStage.level }) : t('mainB.cabin.notEnough')}</span>
           </button>
         </div>`
         : `
         <div class="base-stage-card is-max">
           <div class="bsc-head">
-            <span class="bsc-title">ÜS MAKSİMUM SEVİYEDE!</span>
+            <span class="bsc-title">${t('mainB.cabin.maxTitle')}</span>
             <span class="bsc-badge">LV.${baseStage.level}</span>
           </div>
-          <div class="bsc-desc">Kulübe laboratuvarı, araç hangarı, güneş enerjisi ve tahkimatlar tamamlandı.</div>
+          <div class="bsc-desc">${t('mainB.cabin.maxDesc')}</div>
         </div>`;
 
       const roadmapHtml = BASE_STAGES.map((st) => {
@@ -3087,7 +3085,7 @@ class VadiKacisiGame {
         return `
           <div class="roadmap-row ${done ? 'done' : curr ? 'current' : ''}">
             <span>LV.${st.level} · ${st.name}</span>
-            <span>${done ? 'TAMAM ✓' : curr ? 'AKTİF' : 'KİLİTLİ'}</span>
+            <span>${done ? t('mainB.cabin.stageDone') : curr ? t('mainB.cabin.stageActive') : t('mainB.common.locked')}</span>
           </div>`;
       }).join('');
 
@@ -3096,23 +3094,23 @@ class VadiKacisiGame {
         <div class="base-stage-card">
           <div class="bsc-head">
             <span class="bsc-title">${baseStage.name}</span>
-            <span class="bsc-badge">AKTİF · LV.${baseStage.level}</span>
+            <span class="bsc-badge">${t('mainB.cabin.activeBadge', { level: baseStage.level })}</span>
           </div>
           <div class="bsc-desc">${baseStage.description}</div>
           <ul class="bsc-list">${activeFeatures}</ul>
         </div>
         ${nextHtml}
-        <div class="garage-sec-title">ÜS GELİŞİM AŞAMALARI</div>
+        <div class="garage-sec-title">${t('mainB.cabin.roadmapTitle')}</div>
         ${roadmapHtml}
         <button id="btn-reset-save" class="reset-save-btn">
-          ${this._confirmResetSave ? 'EMİN MİSİN? TÜM İLERLEMEYİ SIFIRLAMAK İÇİN TEKRAR TIKLA' : 'KAYDI SIFIRLA (YENİDEN BAŞLA)'}
+          ${this._confirmResetSave ? t('mainB.cabin.resetConfirm') : t('mainB.cabin.resetSave')}
         </button>
       `;
 
       document.getElementById('btn-upgrade-base')?.addEventListener('click', () => {
         const res = this.saveManager.upgradeBase();
         if (!res.ok) {
-          this.showToast('Üs geliştirmek için yeterli malzeme yok.', 'horde');
+          this.showToast(t('mainB.toast.baseNotEnough'), 'horde');
           return;
         }
         this.sound.unlock();
@@ -3121,7 +3119,7 @@ class VadiKacisiGame {
         this.cabinInterior.rebuildStage(res.stage.level);
         this.garageBase.rebuildBaseStage(res.stage.level);
         this.cabinInterior.spawnUpgradeCelebration();
-        this.showToast(`Üs ve Kulübe Seviye ${res.stage.level} oldu: ${res.stage.name}!`, 'lab');
+        this.showToast(t('mainB.toast.baseUpgraded', { level: res.stage.level, name: res.stage.name }), 'lab');
         this._renderCabinWorkshopUI();
       });
 
@@ -3151,7 +3149,7 @@ class VadiKacisiGame {
           locked: false,
         });
         this.returnToMainMenu();
-        this.showToast('Kayıt sıfırlandı — Bölüm 1 ile yeniden başlayabilirsin.', 'restart');
+        this.showToast(t('mainB.toast.saveReset'), 'restart');
       });
     }
 
@@ -3173,14 +3171,14 @@ class VadiKacisiGame {
         <button class="level-card ${active ? 'active' : ''} ${st.unlocked ? '' : 'locked'}" data-level="${lvl.id}" ${st.unlocked ? '' : 'disabled'}>
           <div class="g-card-row">
             <span class="g-card-name">${st.unlocked ? (st.completed ? icon('check', 13) : icon('play', 12)) : icon('lock', 12)} ${lvl.name}</span>
-            <span class="g-card-badge ${st.unlocked ? '' : 'is-locked'}">${active ? 'SEÇİLİ' : st.completed ? 'TAMAMLANDI' : st.unlocked ? 'AÇIK' : 'KİLİTLİ'}</span>
+            <span class="g-card-badge ${st.unlocked ? '' : 'is-locked'}">${active ? t('mainB.common.selected') : st.completed ? t('mainB.common.completed') : st.unlocked ? t('mainB.common.unlocked') : t('mainB.common.locked')}</span>
           </div>
           <div class="g-card-desc">${lvl.description}</div>
           <div class="req-row">
-            <span class="req-pill ok">Sürü x${lvl.hordeSpeedMult.toFixed(2)}</span>
-            <span class="req-pill ok">Ganimet x${lvl.lootRichness.toFixed(2)}</span>
-            ${!st.minBaseMet ? `<span class="req-pill missing">Üs Lv.${lvl.minBaseLevel} Gerekli</span>` : ''}
-            ${st.missingLevels.map((reqId) => `<span class="req-pill missing">${getLevelConfig(reqId).name.split(':')[0]} Tamamla</span>`).join('')}
+            <span class="req-pill ok">${t('mainB.cabin.hordeMult', { x: lvl.hordeSpeedMult.toFixed(2) })}</span>
+            <span class="req-pill ok">${t('mainB.cabin.lootMult', { x: lvl.lootRichness.toFixed(2) })}</span>
+            ${!st.minBaseMet ? `<span class="req-pill missing">${t('mainB.common.baseLvRequired', { level: lvl.minBaseLevel })}</span>` : ''}
+            ${st.missingLevels.map((reqId) => `<span class="req-pill missing">${t('mainB.cabin.completeLevel', { n: getLevelConfig(reqId).order })}</span>`).join('')}
           </div>
           <div class="cost-row">${rewardChips}</div>
         </button>`;
@@ -3201,7 +3199,7 @@ class VadiKacisiGame {
     const activeLvl = getLevelConfig(save.selectedLevelId);
     const activeVehSpec = VEHICLE_MODELS.find((m) => m.id === save.selectedModelId) || VEHICLE_MODELS[0];
     if (this.ui.cabinDeploySummary) {
-      this.ui.cabinDeploySummary.textContent = `Sefer Planı: ${activeLvl.name} · Garajdaki Araç: ${activeVehSpec.name}`;
+      this.ui.cabinDeploySummary.textContent = t('mainB.cabin.deploySummary', { level: activeLvl.name, vehicle: activeVehSpec.name });
     }
   }
 
@@ -3286,13 +3284,13 @@ class VadiKacisiGame {
     this._renderBaseSeatPips();
     this._updateBaseHUD();
     this.fpLook?.sync();
-    this.showToast('Araç garajından avluya çıktın. [E] ile aracına binip Kuzey Kapısından sefere çıkabilirsin.', 'garage');
+    this.showToast(t('mainB.toast.leftGarage'), 'garage');
   }
 
   applyAndContinueFromGarage() {
     const previewStatus = getVehicleUnlockStatus(this.garagePreviewModelId, this.saveManager.state);
     if (!previewStatus.unlocked) {
-      this.showToast('Önce kilidi açık bir araç seç veya bu aracın kilidini aç!', 'horde');
+      this.showToast(t('mainB.toast.vehicleLocked'), 'horde');
       return;
     }
     this.garageCockpitPreview = false;
@@ -3322,10 +3320,10 @@ class VadiKacisiGame {
 
     // Top-left Hangar Status & Warehouse Stash
     if (this.ui.garageBaseLevelTag) {
-      this.ui.garageBaseLevelTag.textContent = `HANGAR LV.${baseStage.level}`;
+      this.ui.garageBaseLevelTag.textContent = t('mainB.garage.levelTag', { level: baseStage.level });
     }
     if (this.ui.garageBaseName) {
-      this.ui.garageBaseName.textContent = 'Araç Garajı & Modifiye';
+      this.ui.garageBaseName.textContent = t('mainB.garage.title');
     }
     if (this.ui.garageStashBar) {
       this.ui.garageStashBar.innerHTML = MATERIAL_DEFS.map(
@@ -3345,26 +3343,26 @@ class VadiKacisiGame {
     this.ui.garageVehicleName.textContent = spec.name;
     this.ui.garageVehicleLockPill?.classList.toggle('hidden', previewStatus.unlocked);
     this.ui.garageVehicleKicker.textContent = previewStatus.unlocked
-      ? `${spec.kicker} · Sürükle: Döndür`
-      : `KİLİTLİ · ${previewStatus.rule.unlockHint}`;
+      ? `${spec.kicker} · ${t('mainB.garage.dragRotate')}`
+      : `${t('mainB.common.locked')} · ${previewStatus.rule.unlockHint}`;
 
     this.ui.garageStatsBox.classList.remove('hidden');
     const pct = (val, max) => Math.min(100, Math.round((val / max) * 100));
     this.ui.garageStatsBox.innerHTML = `
       <div class="g-stat-item">
-        <div class="g-stat-top"><span>HIZ</span><span>${Math.round(stats.maxSpeed * 3.1)} KM/S</span></div>
+        <div class="g-stat-top"><span>${t('mainB.garage.statSpeed')}</span><span>${t('mainB.garage.kmh', { n: Math.round(stats.maxSpeed * 3.1) })}</span></div>
         <div class="g-stat-track"><div class="g-stat-fill" style="width:${pct(stats.maxSpeed, 35)}%;background:var(--ochre)"></div></div>
       </div>
       <div class="g-stat-item">
-        <div class="g-stat-top"><span>DAYANIKLILIK</span><span>${effectiveHull}${bonuses.hullBonus ? ` (+${bonuses.hullBonus})` : ''}</span></div>
+        <div class="g-stat-top"><span>${t('mainB.garage.statHull')}</span><span>${effectiveHull}${bonuses.hullBonus ? ` (+${bonuses.hullBonus})` : ''}</span></div>
         <div class="g-stat-track"><div class="g-stat-fill" style="width:${pct(effectiveHull, 240)}%;background:var(--pine)"></div></div>
       </div>
       <div class="g-stat-item">
-        <div class="g-stat-top"><span>KAPASİTE</span><span>${stats.maxSeats} KİŞİ</span></div>
+        <div class="g-stat-top"><span>${t('mainB.garage.statCapacity')}</span><span>${t('mainB.garage.seats', { n: stats.maxSeats })}</span></div>
         <div class="g-stat-track"><div class="g-stat-fill" style="width:${pct(stats.maxSeats, 7)}%;background:var(--teal)"></div></div>
       </div>
       <div class="g-stat-item">
-        <div class="g-stat-top"><span>BATARYA &amp; ARAZİ</span><span>${effectiveBat} / x${stats.mudMult.toFixed(2)}</span></div>
+        <div class="g-stat-top"><span>${t('mainB.garage.statBattery')}</span><span>${effectiveBat} / x${stats.mudMult.toFixed(2)}</span></div>
         <div class="g-stat-track"><div class="g-stat-fill" style="width:${pct(stats.mudMult * 100, 175)}%;background:#0ea5e9"></div></div>
       </div>
     `;
@@ -3379,33 +3377,33 @@ class VadiKacisiGame {
         <button class="g-card-btn ${isSelected ? 'active' : ''}" data-model="${m.id}">
           <div class="g-card-row">
             <span class="g-card-name">${icon('check', 13)} ${m.name}</span>
-            <span class="g-card-badge">${isSelected ? 'SEÇİLİ' : `${m.maxSeats} KİŞİ · ${Math.round(m.maxSpeed * 3.1)} KM/S`}</span>
+            <span class="g-card-badge">${isSelected ? t('mainB.common.selected') : `${t('mainB.garage.seats', { n: m.maxSeats })} · ${t('mainB.garage.kmh', { n: Math.round(m.maxSpeed * 3.1) })}`}</span>
           </div>
-          <div class="g-card-desc">${m.desc} (Dayanıklılık: ${m.maxHull})</div>
+          <div class="g-card-desc">${m.desc} ${t('mainB.garage.hullNote', { n: m.maxHull })}</div>
         </button>`;
       }
 
       const reqPills = [];
       if (st.rule.minBaseLevel > 1) {
-        reqPills.push(`<span class="req-pill ${st.minBaseMet ? 'ok' : 'missing'}">Üs Lv.${st.rule.minBaseLevel} ${st.minBaseMet ? '✓' : '✗'}</span>`);
+        reqPills.push(`<span class="req-pill ${st.minBaseMet ? 'ok' : 'missing'}">${t('mainB.garage.baseLv', { level: st.rule.minBaseLevel })} ${st.minBaseMet ? '✓' : '✗'}</span>`);
       }
       (st.rule.requiredCompletedLevels || []).forEach((lvlId) => {
         const lvl = getLevelConfig(lvlId);
         const ok = !st.missingLevels.includes(lvlId);
-        reqPills.push(`<span class="req-pill ${ok ? 'ok' : 'missing'}">${lvl.name.split(':')[0]} ${ok ? '✓' : '✗'}</span>`);
+        reqPills.push(`<span class="req-pill ${ok ? 'ok' : 'missing'}">${t('mainB.garage.levelShort', { n: lvl.order })} ${ok ? '✓' : '✗'}</span>`);
       });
 
       return `
       <div class="g-card-btn locked ${isPreviewing ? 'previewing' : ''}" data-model="${m.id}">
         <div class="g-card-row">
           <span class="g-card-name">${icon('lock', 13)} ${m.name}</span>
-          <span class="g-card-badge is-locked">KİLİTLİ · ${m.maxSeats} KİŞİ</span>
+          <span class="g-card-badge is-locked">${t('mainB.common.locked')} · ${t('mainB.garage.seats', { n: m.maxSeats })}</span>
         </div>
         <div class="g-card-desc">${m.desc}</div>
         <div class="req-row">${reqPills.join('')}</div>
         <div class="cost-row">${this._formatCostChips(st.rule.cost, save.materials)}</div>
         <button class="g-unlock-btn" data-unlock-model="${m.id}" ${st.canUnlock ? '' : 'disabled'}>
-          ${st.canUnlock ? 'MALZEME HARCA &amp; KİLİDİ AÇ' : !st.minBaseMet ? `Üs Lv.${st.rule.minBaseLevel} Gerekli` : st.missingLevels.length > 0 ? 'Önce Gerekli Bölümü Tamamla' : 'Yetersiz Malzeme'}
+          ${st.canUnlock ? t('mainB.garage.unlockBtn') : !st.minBaseMet ? t('mainB.common.baseLvRequired', { level: st.rule.minBaseLevel }) : st.missingLevels.length > 0 ? t('mainB.garage.needLevel') : t('mainB.garage.notEnough')}
         </button>
       </div>`;
     }).join('');
@@ -3431,20 +3429,20 @@ class VadiKacisiGame {
             <div class="g-card-name">${u.name}</div>
             <div class="g-card-desc">${u.desc}</div>
           </span>
-          <span class="g-up-tag">${on ? 'TAKILI' : 'TAK'}</span>
+          <span class="g-up-tag">${on ? t('mainB.garage.upOn') : t('mainB.garage.upOff')}</span>
         </button>`;
       }
       return `
       <div class="g-up-btn locked">
         <span class="g-up-ico">${icon('lock', 15)}</span>
         <span class="g-up-body">
-          <div class="g-card-name">${u.name} <small>(Üs Lv.${st.rule.minBaseLevel})</small></div>
+          <div class="g-card-name">${u.name} <small>(${t('mainB.garage.baseLv', { level: st.rule.minBaseLevel })})</small></div>
           <div class="g-card-desc">${u.desc}</div>
           <div class="cost-row">${this._formatCostChips(st.rule.cost, save.materials)}</div>
         </span>
         <div class="g-up-right">
           <button class="g-unlock-btn" data-craft-up="${u.id}" ${st.canCraft ? '' : 'disabled'}>
-            ${st.canCraft ? 'ÜRET' : !st.minBaseMet ? `LV.${st.rule.minBaseLevel}` : 'EKSİK'}
+            ${st.canCraft ? t('mainB.garage.craft') : !st.minBaseMet ? `LV.${st.rule.minBaseLevel}` : t('mainB.garage.missing')}
           </button>
         </div>
       </div>`;
@@ -3498,7 +3496,7 @@ class VadiKacisiGame {
           locked: false,
         });
         this.garageBase.spawnUpgradeCelebration();
-        this.showToast(`${this.garageBase.vehicle.spec.name} kilidi açıldı ve seçildi!`, 'garage');
+        this.showToast(t('mainB.toast.vehicleUnlocked', { name: this.garageBase.vehicle.spec.name }), 'garage');
         this._renderGarageUI();
       });
     });
@@ -3539,7 +3537,7 @@ class VadiKacisiGame {
           locked: !getVehicleUnlockStatus(this.garagePreviewModelId, this.saveManager.state).unlocked,
         });
         this.garageBase.spawnUpgradeCelebration();
-        this.showToast(`${VEHICLE_PART_META[key] || key} üretildi ve takıldı!`, 'garage');
+        this.showToast(t('mainB.toast.upgradeCrafted', { name: VEHICLE_PART_META[key] || key }), 'garage');
         this._renderGarageUI();
       });
     });
@@ -3557,12 +3555,12 @@ class VadiKacisiGame {
     const activeLvl = getLevelConfig(save.selectedLevelId);
     const activeVehSpec = VEHICLE_MODELS.find((m) => m.id === save.selectedModelId) || VEHICLE_MODELS[0];
     if (this.ui.garageDeploySummary) {
-      this.ui.garageDeploySummary.textContent = `Sefer: ${activeLvl.name} · Araç: ${activeVehSpec.name}`;
+      this.ui.garageDeploySummary.textContent = t('mainB.garage.deploySummary', { level: activeLvl.name, vehicle: activeVehSpec.name });
     }
     this.ui.btnGarageApply.disabled = !previewStatus.unlocked;
     this.ui.btnGarageApply.textContent = previewStatus.unlocked
-      ? 'BU ARAÇLA BÖLÜME ÇIK'
-      : 'KİLİTLİ ARAÇ — ÖNCE KİLİDİ AÇ VEYA AÇIK ARAÇ SEÇ';
+      ? t('mainB.garage.deploy')
+      : t('mainB.garage.deployLocked');
   }
 
   _setContextPrompt(html) {
@@ -3819,7 +3817,7 @@ class VadiKacisiGame {
       this.sound.playCarCrash(0.82);
       this.particles.spawnWoodSplinters(new THREE.Vector3(tree.x, tree.initialY + 1.0, tree.z), 14);
       this.cameraRig.shake(0.36, 0.2);
-      this.spawnComicPopup(new THREE.Vector3(tree.x, tree.initialY + 2.0, tree.z), 'ÇATIR!', '#e8c47a');
+      this.spawnComicPopup(new THREE.Vector3(tree.x, tree.initialY + 2.0, tree.z), t('mainB.pop.treeCrash'), '#e8c47a');
       this._triggerCrewEventSubtitle('crash');
       if (broke) this._handleVehicleBreakdown();
     };
@@ -3842,7 +3840,7 @@ class VadiKacisiGame {
     const status = getLevelStatus(nextLvl.id, this.saveManager.state);
     if (!status.unlocked) {
       this.enterBaseMap('ended');
-      this.showToast(`${nextLvl.name} için Ana Üssü Seviye ${nextLvl.minBaseLevel}'e yükselt!`, 'outpost');
+      this.showToast(t('mainB.toast.nextLevelNeedsBase', { name: nextLvl.name, level: nextLvl.minBaseLevel }), 'outpost');
       return;
     }
     this.saveManager.selectLevel(nextLvl.id);
@@ -3994,7 +3992,7 @@ class VadiKacisiGame {
     this.sound.setBgmActive(true, { ducked: false });
     this._lastInVehicleUI = null;
     this._renderSeatPips();
-    this.showToast(`Kontrol Noktası ${cp.level} üzerinden devam ediliyor!`, 'checkpoint');
+    this.showToast(t('mainB.toast.checkpointResume', { n: cp.level }), 'checkpoint');
   }
   toggleCamera() {
     const mode = this.cameraRig.toggleMode();
@@ -4012,10 +4010,10 @@ class VadiKacisiGame {
       if (activePly.headGroup) activePly.headGroup.visible = mode !== 'fp';
     }
     this.ui.icoCam.innerHTML = icon(mode === 'top3p' ? 'camera3p' : 'camera1p', 17);
-    this.ui.camLabel.textContent = mode === 'top3p' ? '3. KİŞİ' : '1. KİŞİ';
-    this.showToast(mode === 'top3p' ? '3. Kişi kamera bakışı' : '1. Kişi göz hizası bakışı', mode === 'top3p' ? 'camera3p' : 'camera1p');
+    this.ui.camLabel.textContent = t(mode === 'top3p' ? 'cam.tp' : 'cam.fp');
+    this.showToast(t(mode === 'top3p' ? 'mainB.toast.cam3p' : 'mainB.toast.cam1p'), mode === 'top3p' ? 'camera3p' : 'camera1p');
     if (mode === 'fp' && !activeInVeh && this.fpLook.supported) {
-      this.showToast('Fareyle bakmak için ekrana tıkla (ESC: imleci serbest bırak).', 'camera1p');
+      this.showToast(t('mainB.toast.mouseLook'), 'camera1p');
     }
     this.fpLook.sync();
   }
@@ -4377,12 +4375,23 @@ class VadiKacisiGame {
     this.tutorial?.refresh();
     if (document.querySelector('.lp-panel[data-panel="ach"].is-active')) this._renderAchievementsPanel();
     this._renderDailyCard();
+    // JS'in yazdığı kamera etiketi ve açık atölye / garaj ekranları yeni dilde yeniden çizilir
+    if (this.ui.camLabel && this.cameraRig) {
+      this.ui.camLabel.textContent = t(this.cameraRig.mode === 'top3p' ? 'cam.tp' : 'cam.fp');
+    }
+    if (this.state === 'cabin' && this.ui.cabinOverlay && !this.ui.cabinOverlay.classList.contains('hidden')) {
+      this._renderCabinWorkshopUI();
+    }
+    if (this.state === 'garage') this._renderGarageUI();
   }
 
   _syncMuteLabels() {
     const muteText = t(this.sound.muted ? 'audio.off' : 'audio.on');
     if (this.ui.muteLabel) this.ui.muteLabel.textContent = muteText;
     if (this.ui.muteLabelO) this.ui.muteLabelO.textContent = muteText;
+    if (this.ui.introMuteLabel) {
+      this.ui.introMuteLabel.textContent = t(this.sound.muted ? 'mainB.intro.muteOff' : 'mainB.intro.muteOn');
+    }
   }
 
   toggleMute() {
@@ -4391,9 +4400,6 @@ class VadiKacisiGame {
     this._syncMuteLabels();
     if (this.ui.icoIntroMute) {
       this.ui.icoIntroMute.innerHTML = icon(this.sound.muted ? 'soundOff' : 'soundOn', 14);
-    }
-    if (this.ui.introMuteLabel) {
-      this.ui.introMuteLabel.textContent = this.sound.muted ? 'KAPALI' : 'SES';
     }
   }
 
@@ -4411,7 +4417,7 @@ class VadiKacisiGame {
         this.vehicle.setHandsVisible(false);
         this.inVehicle = false;
         this.sound.playDoorToggle(false);
-        this.showToast('Ters araçtan çıktın! Yanında [F] ile ekibinle çevir.', 'flip');
+        this.showToast(t('mainB.toast.exitFlipped'), 'flip');
         return;
       }
       const poses = this.vehicle.getDoorEntryPoses();
@@ -4435,23 +4441,23 @@ class VadiKacisiGame {
       );
       if (this.vehicle.isFlipped) {
         if (dist <= PLAYER.ENTER_EXIT_RADIUS + 1.5) {
-          this.showToast('Araç ters dönmüş! Önce [F] ile tekerleklerine çevir.', 'flip');
+          this.showToast(t('mainB.toast.flippedNear'), 'flip');
         } else {
-          this.showToast(`Ters dönen araç ${Math.round(dist)}m uzakta.`, 'flip');
+          this.showToast(t('mainB.toast.flippedFar', { m: Math.round(dist) }), 'flip');
         }
         return;
       }
       if (this.vehicle.broken) {
         if (dist <= PLAYER.ENTER_EXIT_RADIUS + 1.5) {
-          this.showToast(`Araç arızalı! [F] ile bijon tamiri yap veya ${this._getRepairHintText()} kullan.`, 'scrap');
+          this.showToast(t('mainB.toast.brokenNear', { hint: this._getRepairHintText() }), 'scrap');
         } else {
-          this.showToast(`Arızalı araç ${Math.round(dist)}m uzakta. Yaya devam edebilir veya dönüp tamir edebilirsin.`, 'horde');
+          this.showToast(t('mainB.toast.brokenFar', { m: Math.round(dist) }), 'horde');
         }
         return;
       }
       if (dist <= PLAYER.ENTER_EXIT_RADIUS) {
         if (this.carryingPart) {
-          this.showToast(`Elinde ${this.carryingPart.label} var! Önce [F] ile araca tak.`, 'wrench');
+          this.showToast(t('mainB.toast.carryingPart', { part: VEHICLE_PART_META[this.carryingPart.partKey] || this.carryingPart.label }), 'wrench');
           return;
         }
         const poses = this.vehicle.getDoorEntryPoses();
@@ -4465,7 +4471,7 @@ class VadiKacisiGame {
           poses,
         };
       } else {
-        this.showToast(`Araca binmek için biraz daha yaklaş (${Math.round(dist)}m).`, 'car');
+        this.showToast(t('mainB.toast.getCloserEnter', { m: Math.round(dist) }), 'car');
       }
     }
   }
@@ -4492,8 +4498,8 @@ class VadiKacisiGame {
       vel: new THREE.Vector3((Math.random() - 0.5) * 7.2, 4.6 + Math.random() * 2.2, (Math.random() - 0.5) * 7.2),
       rotVel: (Math.random() - 0.5) * 7,
     });
-    this.spawnComicPopup(pos, `${label.toUpperCase()} KOPTU!`, '#f28b7c');
-    this.showToast(`${label} koptu! Araçtan inip [F] ile alıp takabilirsin.`, 'horde');
+    this.spawnComicPopup(pos, t('mainB.pop.partDetached', { part: label.toUpperCase() }), '#f28b7c');
+    this.showToast(t('mainB.toast.partDetached', { part: label }), 'horde');
   }
 
   _clearDetachedParts() {
@@ -4519,7 +4525,7 @@ class VadiKacisiGame {
       if (!h.detached) {
         const st = this.vehicle.getAllPartStatus().find((s) => s.key === h.key);
         if (st && st.hp < 75) {
-          this.showToast(`${VEHICLE_PART_META[h.key] || h.key} hasar aldı (%${Math.round(st.hp)}).`, 'scrap');
+          this.showToast(t('mainB.toast.partDamaged', { part: VEHICLE_PART_META[h.key] || h.key, hp: Math.round(st.hp) }), 'scrap');
         }
       }
     });
@@ -4554,7 +4560,7 @@ class VadiKacisiGame {
 
   _startCrewFlip() {
     if (this.inVehicle) {
-      this.showToast('Aracı çevirmek için önce [E] ile araçtan in!', 'doorExit');
+      this.showToast(t('mainB.toast.flipExitFirst'), 'doorExit');
       return false;
     }
     if (!this.vehicle.isFlipped && Math.abs(this.vehicle.rollAngle) < 0.4) return false;
@@ -4563,7 +4569,7 @@ class VadiKacisiGame {
       this.player.position.z - this.vehicle.position.z
     );
     if (carDist > 5.8) {
-      this.showToast('Aracı çevirmek için yanına yaklaş.', 'flip');
+      this.showToast(t('mainB.toast.flipGetCloser'), 'flip');
       return true;
     }
     if (this.vehicle.flipAnim) return true;
@@ -4602,8 +4608,8 @@ class VadiKacisiGame {
 
     this.showToast(
       this.passengers.length > 0
-        ? `Araç çevriliyor (${crewCount} kişi birlikte itiyor)...`
-        : 'Araç tek başına çevriliyor (yolcu ekibiyle daha hızlı olur)...',
+        ? t('mainB.toast.flipWithCrew', { n: crewCount })
+        : t('mainB.toast.flipAlone'),
       'flip'
     );
     return true;
@@ -4639,8 +4645,8 @@ class VadiKacisiGame {
     this.sound.playExtinguishSpray();
     this.showToast(
       hasFirefighter
-        ? 'İtfaiyeci desteğiyle yangın hızla söndürülüyor...'
-        : 'Yangın tüpüyle araçtaki alevler söndürülüyor...',
+        ? t('mainB.toast.extinguishFirefighter')
+        : t('mainB.toast.extinguish'),
       'extinguisher'
     );
     return true;
@@ -4668,7 +4674,7 @@ class VadiKacisiGame {
       this.player.setCarriedPart(null);
       this.player.setRepairAnim(true);
       this.sound.playGarageInstall();
-      this.showToast(`${this.carryingPart.label} takılıyor ve bijon anahtarıyla sıkılıyor...`, 'wrench');
+      this.showToast(t('mainB.toast.partFitting', { part: VEHICLE_PART_META[this.carryingPart.partKey] || this.carryingPart.label }), 'wrench');
       return true;
     }
 
@@ -4693,7 +4699,7 @@ class VadiKacisiGame {
         this.player.setCarriedPart(dp.mesh);
         this.carryingPart = { partKey: dp.partKey, label: dp.label };
         this.sound.playPickup();
-        this.showToast(`${dp.label} alındı! Aracın yanına götürüp [F] ile tak.`, 'wrench');
+        this.showToast(t('mainB.toast.partPicked', { part: VEHICLE_PART_META[dp.partKey] || dp.label }), 'wrench');
         return true;
       }
     }
@@ -4719,11 +4725,11 @@ class VadiKacisiGame {
         };
         this.player.setRepairAnim(true);
         this.sound.playGarageInstall();
-        this.showToast(`${VEHICLE_PART_META[worstAttached.key] || 'Parça'} bijon anahtarıyla tamir ediliyor...`, 'wrench');
+        this.showToast(t('mainB.toast.partRepairing', { part: VEHICLE_PART_META[worstAttached.key] || t('mainB.common.part') }), 'wrench');
         return true;
       }
       if (this.detachedParts.length > 0) {
-        this.showToast(`Kopan ${this.detachedParts[0].label} yerde! Gidip [F] ile alıp getir.`, 'horde');
+        this.showToast(t('mainB.toast.partOnGround', { part: VEHICLE_PART_META[this.detachedParts[0].partKey] || this.detachedParts[0].label }), 'horde');
         return true;
       }
       const missingFallback = this.vehicle.getFirstDetachedPart();
@@ -4737,7 +4743,7 @@ class VadiKacisiGame {
         };
         this.player.setRepairAnim(true);
         this.sound.playGarageInstall();
-        this.showToast(`${VEHICLE_PART_META[missingFallback.key] || 'Parça'} yeniden takılıyor...`, 'wrench');
+        this.showToast(t('mainB.toast.partRefitting', { part: VEHICLE_PART_META[missingFallback.key] || t('mainB.common.part') }), 'wrench');
         return true;
       }
     }
@@ -4762,8 +4768,8 @@ class VadiKacisiGame {
       this._onFootAfterBreakdown = true;
     }
 
-    this.spawnComicPopup(this.vehicle.position, 'ARAÇ BOZULDU!', '#f28b7c');
-    this.showToast(`Pickup bozuldu! Yaya devam et veya aracın yanında ${this._getRepairHintText()} kullan.`, 'horde');
+    this.spawnComicPopup(this.vehicle.position, t('mainB.pop.vehicleBroken'), '#f28b7c');
+    this.showToast(t('mainB.toast.pickupBroken', { hint: this._getRepairHintText() }), 'horde');
   }
 
   triggerHorn() {
@@ -4772,7 +4778,7 @@ class VadiKacisiGame {
     this.vehicle.pulseTimer = 0.45;
     const hasBeacon = this.vehicle.isUpgradeActive('policeBeacon');
     this.sound.playCarHorn(hasBeacon);
-    this.spawnComicPopup(this.vehicle.position, hasBeacon ? 'VİU-BİİP!' : 'BİP-BİİP!', '#f5c056');
+    this.spawnComicPopup(this.vehicle.position, hasBeacon ? t('mainB.pop.hornBeacon') : t('mainB.pop.horn'), '#f5c056');
   }
 
   triggerAbility() {
@@ -4784,19 +4790,19 @@ class VadiKacisiGame {
     const res = this.player.triggerDash(this.input, this.cameraRig.mode);
     if (!res.ok) {
       if (res.reason === 'no_stamina') {
-        this.showToast(`Kaçınma için yeterli stamina yok (%${PLAYER.DASH_STAMINA_COST}).`, 'stamina');
+        this.showToast(t('mainB.toast.dashNoStamina', { n: PLAYER.DASH_STAMINA_COST }), 'stamina');
       }
       return;
     }
     this.sound.playDash();
     this.particles.spawnDust(this.player.position, 4, 0xe2e8f0);
-    this.spawnComicPopup(this.player.position, 'KAÇINMA!', '#7ae6de');
+    this.spawnComicPopup(this.player.position, t('mainB.pop.dash'), '#7ae6de');
   }
 
   triggerFAbility(targetPos = null) {
     if (this.state !== 'playing' || this.inVehicle) return;
     if (!this.player.consumeFAbilityCooldown(PLAYER.F_ABILITY_COOLDOWN)) {
-      this.showToast(`Özel atış beklemede (${this.player.fAbilityCooldown.toFixed(1)}s).`, 'target');
+      this.showToast(t('mainB.toast.fAbilityCooldown', { s: this.player.fAbilityCooldown.toFixed(1) }), 'target');
       return;
     }
     const aim =
@@ -4837,7 +4843,7 @@ class VadiKacisiGame {
     );
     this.spawnComicPopup(this.player.position, lured > 0 ? `TAUNT x${lured}!` : 'HEY!', '#f97316', lured > 0 ? 'is-combo' : '');
     if (lured > 0) {
-      this._pulseSkillTarget('foot_taunt', `x${lured} ÇEKİLDİ`, 'hull');
+      this._pulseSkillTarget('foot_taunt', t('mainB.pulse.lured', { n: lured }), 'hull');
     }
   }
 
@@ -4881,7 +4887,7 @@ class VadiKacisiGame {
     if (this.state !== 'playing' || this.inVehicle) return;
     if (this.player.bottleCooldown > 0) return;
     if (this.player.bottleAmmo <= 0) {
-      this.showToast('Şişe kalmadı.', 'bottle');
+      this.showToast(t('mainB.toast.noBottles'), 'bottle');
       return;
     }
     const aim =
@@ -4901,7 +4907,7 @@ class VadiKacisiGame {
   placeFireRing() {
     if (this.state !== 'playing' || this.inVehicle) return;
     if (!this.player.consumeFireRingCooldown()) {
-      this.showToast(`Ateş çemberi beklemede (${this.player.fireRingCooldown.toFixed(1)}s).`, 'fire');
+      this.showToast(t('mainB.toast.fireRingCooldown', { s: this.player.fireRingCooldown.toFixed(1) }), 'fire');
       return;
     }
     const ring = this.fireRings.createRing({
@@ -4915,14 +4921,14 @@ class VadiKacisiGame {
     this.zombies.repulseFromFireZone(ring);
     this.sound.playFireIgnite();
     this.particles.spawnSonicRing(this.player.position, FIRE_RING.RADIUS, 0xf97316);
-    this.spawnComicPopup(this.player.position, 'ATEŞ ÇEMBERİ!', '#fb923c', 'is-combo');
-    this._pulseSkillTarget('foot_firering', 'GÜVENLİ ALAN', 'hull');
+    this.spawnComicPopup(this.player.position, t('mainB.pop.fireRing'), '#fb923c', 'is-combo');
+    this._pulseSkillTarget('foot_firering', t('mainB.pulse.safeZone'), 'hull');
   }
 
   useItem(type) {
     if (this.state !== 'playing') return;
     if (this.inventory[type] <= 0) {
-      this.showToast('Bu malzemeden kalmadı.', 'horde');
+      this.showToast(t('mainB.toast.noneLeft'), 'horde');
       return;
     }
 
@@ -4933,23 +4939,23 @@ class VadiKacisiGame {
           this.player.position.z - this.vehicle.position.z
         );
         if (dCar > 7.2) {
-          this.showToast('Bataryayı şarj etmek için pickup\'ın yanına yaklaş.', 'battery');
+          this.showToast(t('mainB.toast.chargeGetCloser'), 'battery');
           return;
         }
       }
       if (this.vehicle.battery >= this.vehicle.maxBattery - 1) {
-        this.showToast('Batarya zaten dolu.', 'battery');
+        this.showToast(t('mainB.toast.batteryFull'), 'battery');
         return;
       }
       this.inventory.battery--;
       this.vehicle.battery = Math.min(this.vehicle.maxBattery, this.vehicle.battery + 45);
       this.sound.playUseItem();
       this.particles.spawnBurst(this.vehicle.position, 0x38f2ff, 8);
-      this.spawnComicPopup(this.vehicle.position, '+45% ŞARJ', '#7ae6de', 'is-combo');
+      this.spawnComicPopup(this.vehicle.position, t('mainB.pop.charge45'), '#7ae6de', 'is-combo');
       this._pulseMeter('battery', '+45%');
     } else if (type === 'scrap') {
       if (this.inVehicle) {
-        this.showToast('Araç içindeyken araç tamir edilemez! Önce [E] ile araçtan in.', 'doorExit');
+        this.showToast(t('mainB.toast.repairInVehicle'), 'doorExit');
         return;
       }
       const dCar = Math.hypot(
@@ -4957,12 +4963,12 @@ class VadiKacisiGame {
         this.player.position.z - this.vehicle.position.z
       );
       if (dCar > 7.2) {
-        this.showToast('Aracı tamir etmek için pickup\'ın yanına yaklaş.', 'scrap');
+        this.showToast(t('mainB.toast.repairGetCloserPickup'), 'scrap');
         return;
       }
       const hasDamagedPart = !!this.vehicle.getMostDamagedAttachedPart() || !!this.vehicle.getFirstDetachedPart();
       if (this.vehicle.hull >= this.vehicle.maxHull - 1 && !hasDamagedPart) {
-        this.showToast('Araç gövdesi ve tüm parçalar zaten sağlam.', 'hull');
+        this.showToast(t('mainB.toast.hullIntact'), 'hull');
         return;
       }
       const wasBroken = this.vehicle.broken;
@@ -4985,14 +4991,14 @@ class VadiKacisiGame {
       }
       this.sound.playUseItem();
       this.particles.spawnBurst(this.vehicle.position, 0xfbbf24, 8);
-      this.spawnComicPopup(this.vehicle.position, wasBroken ? 'ONARILDI!' : '+45% TAMİR', '#f5c056', wasBroken ? 'is-big' : 'is-combo');
-      this._pulseMeter('hull', wasBroken ? 'ONARILDI!' : '+45');
+      this.spawnComicPopup(this.vehicle.position, wasBroken ? t('mainB.pop.repaired') : t('mainB.pop.repair45'), '#f5c056', wasBroken ? 'is-big' : 'is-combo');
+      this._pulseMeter('hull', wasBroken ? t('mainB.pop.repaired') : '+45');
       if (wasBroken) {
-        this.showToast('Araç tekrar çalışır durumda! [E] ile binebilirsin.', 'car');
+        this.showToast(t('mainB.toast.vehicleWorking'), 'car');
       }
     } else if (type === 'medkit') {
       if (this.player.health >= 99) {
-        this.showToast('Canın zaten tam.', 'health');
+        this.showToast(t('mainB.toast.healthFull'), 'health');
         return;
       }
       this.inventory.medkit--;
@@ -5001,8 +5007,8 @@ class VadiKacisiGame {
       this.sound.playUseItem();
       const pos = this.inVehicle ? this.vehicle.position : this.player.position;
       this.particles.spawnBurst(pos, 0x4ade80, 8);
-      this.spawnComicPopup(pos, '+45 CAN', '#a7de63', 'is-combo');
-      this._pulseMeter('health', '+45 CAN');
+      this.spawnComicPopup(pos, t('mainB.pop.health45'), '#a7de63', 'is-combo');
+      this._pulseMeter('health', t('mainB.pop.health45'));
     }
   }
 
@@ -5066,7 +5072,7 @@ class VadiKacisiGame {
   tryVehicleRepairContext() {
     if (this.state !== 'playing') return;
     if (this.inVehicle) {
-      this.showToast('Araç içindeyken araç tamir edilemez! Önce [E] ile inip [R] ile tamir et.', 'doorExit');
+      this.showToast(t('mainB.toast.repairInVehicleR'), 'doorExit');
       return;
     }
     if (this.doorAnim || this.repairAnim || this.vehicle.flipAnim) return;
@@ -5088,7 +5094,7 @@ class VadiKacisiGame {
         !!this.vehicle.getFirstDetachedPart();
 
       if (!needsRepair) {
-        this.showToast('Araç gövdesi ve tüm parçalar zaten sağlam.', 'hull');
+        this.showToast(t('mainB.toast.hullIntact'), 'hull');
         return;
       }
 
@@ -5102,14 +5108,14 @@ class VadiKacisiGame {
       }
 
       if (carDist > 5.6) {
-        this.showToast('Bijon tamiri için araca biraz daha yaklaş.', 'wrench');
+        this.showToast(t('mainB.toast.wrenchGetCloser'), 'wrench');
       } else {
-        this.showToast('Tamir Kiti kalmadı ve tamir edilecek parça yok.', 'scrap');
+        this.showToast(t('mainB.toast.noKitNoPart'), 'scrap');
       }
       return;
     }
 
-    this.showToast('Aracı tamir etmek için aracın yanına yaklaş.', 'wrench');
+    this.showToast(t('mainB.toast.repairGetCloser'), 'wrench');
   }
 
   tryInteractContext() {
@@ -5119,15 +5125,15 @@ class VadiKacisiGame {
     // 1. River drawbridge valve interaction (on foot)
     if (!this.inVehicle && this.bridge.isPlayerNearValve(this.player.position)) {
       const started = this.bridge.startLowering(() => {
-        this.showToast('Köprü yerine oturdu! Artık karşı kıyıya geçebilirsin.', 'car');
-        this.spawnComicPopup(this.bridge.valvePos, 'KÖPRÜ AÇIK!', '#4ade80');
+        this.showToast(t('mainB.toast.bridgeDown'), 'car');
+        this.spawnComicPopup(this.bridge.valvePos, t('mainB.pop.bridgeOpen'), '#4ade80');
       });
       if (started) {
         this.sound.playValveTurn();
         this.sound.playBridgeLower();
         this.cameraRig.shake(0.28, 0.25);
-        this.spawnComicPopup(this.bridge.valvePos, 'KÖPRÜ İNİYOR!', '#38f2ff');
-        this.showToast('Vana çevrildi! Asma köprü nehir üstüne iniyor...', 'outpost');
+        this.spawnComicPopup(this.bridge.valvePos, t('mainB.pop.bridgeLowering'), '#38f2ff');
+        this.showToast(t('mainB.toast.valveTurned'), 'outpost');
       }
       return;
     }
@@ -5139,15 +5145,15 @@ class VadiKacisiGame {
     if (extZone) {
       const threats = this._countNearbyActiveThreats(focusPos, 11.5);
       if (threats > 0) {
-        this.showToast(`Tahliye için çevredeki ${threats} zombiyi temizle veya uzaklaştır!`, 'horde');
+        this.showToast(t('mainB.toast.extractThreats', { n: threats }), 'horde');
         this.sound.playAlert();
         return;
       }
       this.endGame(
         'extracted',
         this.isBaseUnlocked()
-          ? `${extZone.name} üzerinden güvenli tahliye sağlandı. Topladığın tüm malzemeler Ana Üs Garajına aktarıldı.`
-          : `${extZone.name} üzerinden güvenli tahliye sağlandı. Topladığın malzemeler saklandı; Bölüm 1'i tamamladığında keşfedeceğin Ana Üs deposuna aktarılacak.`
+          ? t('mainB.end.extractedBase', { zone: extZone.name })
+          : t('mainB.end.extractedNoBase', { zone: extZone.name })
       );
       return;
     }
@@ -5156,7 +5162,7 @@ class VadiKacisiGame {
     const evStation = this._findNearbyEVStation(focusPos);
     if (evStation) {
       if (this.vehicle.battery >= this.vehicle.maxBattery - 1) {
-        this.showToast('Araç bataryası zaten dolu.', 'battery');
+        this.showToast(t('mainB.toast.vehicleBatteryFull'), 'battery');
         return;
       }
       evStation.used = true;
@@ -5170,14 +5176,14 @@ class VadiKacisiGame {
       this.sound.playUseItem();
       const fxPos = new THREE.Vector3(evStation.x, evStation.y + 1.4, evStation.z);
       this.particles.spawnBurst(fxPos, 0x38f2ff, 12);
-      this.spawnComicPopup(fxPos, `+${evStation.chargeAmount}% ŞARJ · +${gained.fuel || 1} YAKIT`, '#38f2ff', 'is-big');
+      this.spawnComicPopup(fxPos, t('mainB.pop.evCharge', { pct: evStation.chargeAmount, fuel: gained.fuel || 1 }), '#38f2ff', 'is-big');
       this._flyWorldGainToHud(fxPos, this.ui.batteryRow, {
         color: '#38f2ff',
         glow: 'rgba(56,242,255,0.85)',
         count: 3,
         onArrive: () => this._pulseMeter('battery', `+${evStation.chargeAmount}%`),
       });
-      this.showToast(`EV İstasyonu: +%${evStation.chargeAmount} şarj & +${gained.fuel || 1} Yakıt!`, 'battery');
+      this.showToast(t('mainB.toast.evStation', { pct: evStation.chargeAmount, fuel: gained.fuel || 1 }), 'battery');
       return;
     }
 
@@ -5196,8 +5202,8 @@ class VadiKacisiGame {
       this.sound.playPickup();
       const fxPos = new THREE.Vector3(gasStation.x, gasStation.y + 1.5, gasStation.z);
       this.particles.spawnBurst(fxPos, 0xfacc15, 12);
-      this.spawnComicPopup(fxPos, '+1 TAMİR · +35 NİTRO', '#facc15');
-      this.showToast('Benzinlikten yakıt katkısı ve tamir kiti toplandı!', 'scrap');
+      this.spawnComicPopup(fxPos, t('mainB.pop.gasStation'), '#facc15');
+      this.showToast(t('mainB.toast.gasStation'), 'scrap');
       return;
     }
     if (!this.inVehicle && this._tryVehiclePartInteraction(false)) return;
@@ -5211,9 +5217,9 @@ class VadiKacisiGame {
         this.sound.playDogBark(false);
         this.sound.playRescue();
         this.particles.spawnBurst(pet.pos, 0xfbbf24, 10);
-        this.spawnComicPopup(pet.pos, `${pet.name.toUpperCase()} KATILDI! +8 İTİBAR`, '#fde047');
-        this.showToast(`${pet.name} yanına katıldı! Yakındaki zombilere saldırarak seni koruyacak.`, 'dog');
-        this.decisionLog.push(`Sadık köpek ${pet.name} sahiplenildi (+8 İtibar).`);
+        this.spawnComicPopup(pet.pos, t('mainB.pop.petJoined', { name: pet.name.toUpperCase() }), '#fde047');
+        this.showToast(t('mainB.toast.petJoined', { name: pet.name }), 'dog');
+        this.decisionLog.push(t('mainB.log.petAdopted', { name: pet.name }));
         this._triggerCrewEventSubtitle('pet_joined', { petName: pet.name });
       }
       return;
@@ -5269,21 +5275,21 @@ class VadiKacisiGame {
       return {
         usable: false,
         dist,
-        reason: 'Araç ters dönmüş! Önce aracı tekerleklerine çevirmeden kimseyi araca alamazsın.',
+        reason: t('mainB.veh.reasonFlipped'),
       };
     }
     if (this.vehicle.broken) {
       return {
         usable: false,
         dist,
-        reason: 'Araç arızalı/hareketsiz! Önce aracı tamir etmeden kurtulan kişiyi araca bindiremezsin.',
+        reason: t('mainB.veh.reasonBroken'),
       };
     }
     if (dist > 15.5) {
       return {
         usable: false,
         dist,
-        reason: `Aracın şu an yanında değil (${Math.round(dist)}m uzakta)! Aracı getirmeden kimseyi araca alamazsın.`,
+        reason: t('mainB.veh.reasonFar', { m: Math.round(dist) }),
       };
     }
     return { usable: true, dist, reason: '' };
@@ -5321,15 +5327,15 @@ class VadiKacisiGame {
     }
     // Henüz ekipte kimse yoksa kritik sistem olaylarında yine bilgilendirici altyazı göster
     const fallbackMap = {
-      vehicle_fire: ['ARAÇ SİSTEMİ', 'Motor bölümü alev aldı! [E] Araçtan inip [F] ile yangını söndür!', 'danger'],
+      vehicle_fire: [t('mainB.sub.vehicleSystem'), t('mainB.sub.vehicleFire'), 'danger'],
       checkpoint_locked: [
-        'KONTROL NOKTASI',
-        `Geçiş kilitli! Bu bariyeri açmak için araçta en az ${extra.required || 1} temiz kurtulan olmalı.`,
+        t('mainB.sub.checkpoint'),
+        t('mainB.sub.checkpointLocked', { n: extra.required || 1 }),
         'danger',
       ],
-      pet_joined: ['EKİP NOTU', `${extra.petName || 'Köpek'} peşimize takıldı! Zombilere saldırarak destek olacak.`, 'good'],
-      pet_died: ['ACİL UYARI', `${extra.petName || 'Sadık köpeğin'} öldü ve ZOMBİ KÖPEĞE DÖNÜŞTÜ! Onu durdurmak zorundasın!`, 'danger'],
-      infected_attack: ['ACİL UYARI', 'Enfekte kurtulan maskesini düşürdü ve saldırıyor!', 'danger'],
+      pet_joined: [t('mainB.sub.crewNote'), t('mainB.sub.petJoined', { name: extra.petName || t('mainB.sub.dog') }), 'good'],
+      pet_died: [t('mainB.sub.emergency'), t('mainB.sub.petDied', { name: extra.petName || t('mainB.sub.yourDog') }), 'danger'],
+      infected_attack: [t('mainB.sub.emergency'), t('mainB.sub.infectedAttack'), 'danger'],
     };
     const fb = fallbackMap[eventType];
     if (fb) {
@@ -5345,14 +5351,14 @@ class VadiKacisiGame {
       this.sound.playZombieDamage(killed);
       this.particles.spawnBurst(z.pos, 0xfacc15, 7);
       this.cameraRig.shake(0.24, 0.14);
-      this.spawnComicPopup(z.pos, killed ? 'ÇAT! SAVURDUN!' : 'GÜM!', '#fde047');
+      this.spawnComicPopup(z.pos, killed ? t('mainB.pop.batKill') : t('mainB.pop.batHit'), '#fde047');
       if (killed) {
         if (z.isTurnedPetDog) {
-          this.showToast(`Zombiye dönüşen ${z.turnedPetName} nihayet durduruldu...`, 'dog');
-          this.decisionLog.push(`Zombiye dönüşen ${z.turnedPetName} durduruldu.`);
+          this.showToast(t('mainB.toast.turnedPetStopped', { name: z.turnedPetName }), 'dog');
+          this.decisionLog.push(t('mainB.log.turnedPetStopped', { name: z.turnedPetName }));
         } else if (z.isInfectedNpc) {
           this.reputation += 8;
-          this.spawnComicPopup(z.pos.clone().add(new THREE.Vector3(0, 0.8, 0)), '+8 İTİBAR', '#4ade80');
+          this.spawnComicPopup(z.pos.clone().add(new THREE.Vector3(0, 0.8, 0)), t('mainB.pop.rep', { n: '+8' }), '#4ade80');
         } else if (z.type === 'pyro') {
           this.reputation += 3;
         } else if (z.type === 'zombie_dog') {
@@ -5361,7 +5367,7 @@ class VadiKacisiGame {
       }
     });
     if (hits === 0) {
-      this.spawnComicPopup(this.player.position, 'VUUŞ!', '#a7f3d0');
+      this.spawnComicPopup(this.player.position, t('mainB.pop.batMiss'), '#a7f3d0');
     }
   }
 
@@ -5451,7 +5457,7 @@ class VadiKacisiGame {
         el.innerHTML = `${icon(backupEnc.cfg.roleIcon, 13)}<span>${backupEnc.cfg.shoutText}</span>`;
         this.ui.calloutLayer.appendChild(el);
         this.calloutEls.push(el);
-        this.showToast(`ACİL TELSİZ: İleride ${backupEnc.cfg.name} adlı temiz bir kurtulan sinyal veriyor!`, 'chat');
+        this.showToast(t('mainB.toast.backupSurvivor', { name: backupEnc.cfg.name }), 'chat');
         this._triggerCrewEventSubtitle('backup_survivor', { name: backupEnc.cfg.name });
       }
     }
@@ -5475,8 +5481,8 @@ class VadiKacisiGame {
       const sx = basePos.x + (Math.random() < 0.5 ? -3.4 : 3.4);
       const sz = basePos.z - 2.6;
       this._spawnInfectedNpcHostile(sx, sz, target.fullName || target.name);
-      this.showToast(`HELAL OLSUN! Enfekte ${target.name} zamanında araçtan atıldı (+10 İtibar)! Ekibin güvende!`, 'check');
-      this.decisionLog.push(`Enfekte ${target.name} telsizden fark edilip araçtan atıldı (+10 İtibar).`);
+      this.showToast(t('mainB.toast.ejectInfected', { name: target.name }), 'check');
+      this.decisionLog.push(t('mainB.log.ejectInfected', { name: target.name }));
       this._triggerCrewEventSubtitle('crew_saved_eject', { killerName: target.name });
     } else {
       this.reputation = Math.max(0, this.reputation - 12);
@@ -5485,8 +5491,8 @@ class VadiKacisiGame {
         const st = this.npcAI.getState(p.npcId);
         if (st) st.trust = Math.max(15, st.trust - 10);
       });
-      this.showToast(`YANLIŞ KARAR! ${target.name} temizdi! Araçtan indi (-12 İtibar).`, 'warning');
-      this.decisionLog.push(`Temiz kurtulan ${target.name} yanlışlıkla araçtan indirildi (-12 İtibar).`);
+      this.showToast(t('mainB.toast.ejectClean', { name: target.name }), 'warning');
+      this.decisionLog.push(t('mainB.log.ejectClean', { name: target.name }));
       this._ensureCheckpointSolvableAfterLoss();
     }
   }
@@ -5575,10 +5581,10 @@ class VadiKacisiGame {
         this.inVehicle = false;
       }
 
-      this.spawnComicPopup(this.player.position, 'ÇİVİLİ SOPA (10sn)!', '#4ade80');
-      this.showToast(`${grant.helperName} sana 10 saniyeliğine Çivili Sopa verdi! Sol Tık veya [F] ile savur!`, 'bat');
-      this.decisionLog.push(`${grant.helperName} yardım etti: 10sn Çivili Sopa (+8 İtibar).`);
-      this._showNpcSubtitle(grant.helperName, '10 saniye boyunca zombileri yaklaştırma, bol şans kaptan!', 'good', 4.0, 500);
+      this.spawnComicPopup(this.player.position, t('mainB.pop.spikedBat'), '#4ade80');
+      this.showToast(t('mainB.toast.spikedBat', { name: grant.helperName }), 'bat');
+      this.decisionLog.push(t('mainB.log.spikedBat', { name: grant.helperName }));
+      this._showNpcSubtitle(grant.helperName, t('mainB.sub.spikedBat'), 'good', 4.0, 500);
     }
     this.closeLuckyHelperModal();
   }
@@ -5598,7 +5604,7 @@ class VadiKacisiGame {
     this.zombies.spawnHostileInfectedAt(x, z, this.world.colliders, focusPos, npcName);
     this.sound.playZombieVoice({ intense: true, pitch: 1.12, volumeScale: 1.0 });
     this.particles.spawnBurst(new THREE.Vector3(x, getTerrainHeight(x, z) + 1.0, z), 0xef4444, 12);
-    this.spawnComicPopup(new THREE.Vector3(x, getTerrainHeight(x, z) + 1.2, z), 'ENFEKTE SALDIRIYOR!', '#ef4444');
+    this.spawnComicPopup(new THREE.Vector3(x, getTerrainHeight(x, z) + 1.2, z), t('mainB.pop.infectedAttack'), '#ef4444');
     this._triggerCrewEventSubtitle('infected_attack', { name: npcName });
   }
 
@@ -5607,12 +5613,12 @@ class VadiKacisiGame {
     if (event.type === 'cough') {
       this._showNpcSubtitle(
         event.name,
-        '*Şiddetli boğuk öksürük* ... Gözlerim kararıyor... durdurma şu arabayı...',
+        t('mainB.sub.cough'),
         'danger',
         5.5,
         310
       );
-      this.showToast(`⚠️ ${event.name} şüpheli şekilde öksürüyor! [B] Telsiz'den araçtan atabilirsin!`, 'warning');
+      this.showToast(t('mainB.toast.cough', { name: event.name }), 'warning');
       return;
     }
 
@@ -5653,12 +5659,12 @@ class VadiKacisiGame {
         this._renderSeatPips();
 
         const basePos = this.inVehicle ? this.vehicle.position : this.player.position;
-        this.spawnComicPopup(basePos, `${victim.name.toUpperCase()} ÖLDÜ! -18 İTİBAR`, '#ef4444');
+        this.spawnComicPopup(basePos, t('mainB.pop.crewKilled', { name: victim.name.toUpperCase() }), '#ef4444');
         this.showToast(
-          `TRAJEDİ! Enfekte ${event.name}, temiz kurtulan ${victim.name}'i öldürdü (-18 İtibar) ve araçtan atlayıp saldırıyor!`,
+          t('mainB.toast.crewMurdered', { killer: event.name, victim: victim.name }),
           'warning'
         );
-        this.decisionLog.push(`Enfekte ${event.name}, ${victim.name}'i öldürdü (-18 İtibar)!`);
+        this.decisionLog.push(t('mainB.log.crewMurdered', { killer: event.name, victim: victim.name }));
         this._triggerCrewEventSubtitle('crew_murdered', { victimName: victim.name, killerName: event.name });
 
         const sx = basePos.x + (Math.random() < 0.5 ? -3.2 : 3.2);
@@ -5683,8 +5689,8 @@ class VadiKacisiGame {
         const sx = basePos.x + (Math.random() < 0.5 ? -3.2 : 3.2);
         const sz = basePos.z - 2.4;
         this._spawnInfectedNpcHostile(sx, sz, event.name);
-        this.showToast(`İHANET! ${event.name} enfekte çıktı, sana saldırıp araçtan fırladı (-15 İtibar)!`, 'warning');
-        this.decisionLog.push(`${event.name} araçta enfekte çıkıp saldırdı (-15 İtibar)!`);
+        this.showToast(t('mainB.toast.betrayal', { name: event.name }), 'warning');
+        this.decisionLog.push(t('mainB.log.betrayal', { name: event.name }));
       }
     }
   }
@@ -5718,21 +5724,21 @@ class VadiKacisiGame {
     this.ui.choiceAvatar.innerHTML = icon(cfg.roleIcon, 26);
     this.ui.choiceTitle.textContent = cfg.name;
     if (this.ui.choiceRoleTag) {
-      this.ui.choiceRoleTag.textContent = `İDDİA: ${cfg.claimedRole.toUpperCase()}`;
+      this.ui.choiceRoleTag.textContent = t('mainB.enc.roleTag', { role: cfg.claimedRole.toUpperCase() });
     }
-    this.ui.choicePerk.textContent = `Pasif Yetenek İddiası: ${cfg.claimedPerkLabel}`;
+    this.ui.choicePerk.textContent = t('mainB.enc.perkClaim', { perk: cfg.claimedPerkLabel });
     if (this.ui.choiceTemperament) {
-      this.ui.choiceTemperament.textContent = `MİZAÇ: ${cfg.temperamentLabel}`;
+      this.ui.choiceTemperament.textContent = t('mainB.enc.temperament', { t: cfg.temperamentLabel });
     }
     if (this.ui.choiceDecideTitle) {
       this.ui.choiceDecideTitle.textContent = cfg.name;
     }
     if (this.ui.choiceDecideSub) {
-      this.ui.choiceDecideSub.textContent = `İddia: ${cfg.claimedRole} · Mizaç: ${cfg.temperamentLabel}`;
+      this.ui.choiceDecideSub.textContent = t('mainB.enc.decideSub', { role: cfg.claimedRole, t: cfg.temperamentLabel });
     }
     this.ui.choiceSeatsBadge.textContent = vehStatus.usable
-      ? `Koltuk ${currentSeats}/${maxSeats}`
-      : 'ARAÇ YOK';
+      ? t('mainB.enc.seats', { n: currentSeats, max: maxSeats })
+      : t('mainB.enc.noVehicle');
 
     if (this.ui.choicePlayerPrompt) {
       this.ui.choicePlayerPrompt.textContent = '';
@@ -5746,7 +5752,7 @@ class VadiKacisiGame {
     if (this.ui.choiceNoVehicleWarn) {
       this.ui.choiceNoVehicleWarn.classList.toggle('hidden', vehStatus.usable);
       if (!vehStatus.usable) {
-        this.ui.choiceNoVehicleWarn.innerHTML = `<strong>ARACIN YANINDA DEĞİL:</strong> ${vehStatus.reason}`;
+        this.ui.choiceNoVehicleWarn.innerHTML = `<strong>${t('mainB.enc.notNearVehicle')}</strong> ${vehStatus.reason}`;
       }
     }
     this.ui.choiceOverloadWarn.classList.toggle('hidden', !vehStatus.usable || !willOverload);
@@ -5772,10 +5778,10 @@ class VadiKacisiGame {
         pill.className = `dlg-clue-pill ${stateCls}`;
         pill.innerHTML = `<span class="dlg-clue-dot">${stateIcon}</span><span>${q.badge || q.id.toUpperCase()}</span>`;
         pill.title = !isAsked
-          ? `${q.badge}: Henüz sorulmadı`
+          ? t('mainB.enc.clueNotAsked', { badge: q.badge })
           : q.suspicious
-            ? `${q.badge}: Şüpheli tepki tespit edildi!`
-            : `${q.badge}: Sorgulandı`;
+            ? t('mainB.enc.clueSuspicious', { badge: q.badge })
+            : t('mainB.enc.clueAsked', { badge: q.badge });
         this.ui.choiceClueStrip.appendChild(pill);
       });
     }
@@ -5788,7 +5794,7 @@ class VadiKacisiGame {
         .map((q) => {
           const isAsked = asked.has(q.id);
           const cls = !isAsked ? 'is-pending' : q.suspicious ? 'is-suspicious' : 'is-clear';
-          const verdict = !isAsked ? 'Sorulmadı' : q.suspicious ? 'ŞÜPHELİ!' : 'Tutarlı';
+          const verdict = !isAsked ? t('mainB.enc.verdictNotAsked') : q.suspicious ? t('mainB.enc.verdictSuspicious') : t('mainB.enc.verdictConsistent');
           return `<span class="dlg-summary-chip ${cls}"><strong>${q.badge || q.id}</strong> · ${verdict}</span>`;
         })
         .join('');
@@ -5797,15 +5803,15 @@ class VadiKacisiGame {
       if (enc._goodwillNote) {
         hintLine = `<div class="dlg-summary-note is-good">${enc._goodwillNote}</div>`;
       } else if (askedCount === 0) {
-        hintLine = `<div class="dlg-summary-note">Henüz soru sormadın — karar vermeden önce <strong>Konuşmaya Dön</strong> ile sorgulayabilirsin.</div>`;
+        hintLine = `<div class="dlg-summary-note">${t('mainB.enc.hintNoQuestions')}</div>`;
       } else if (suspiciousQs.length > 0) {
-        hintLine = `<div class="dlg-summary-note is-danger">Dikkat! ${suspiciousQs.map((q) => q.badge).join(' & ')} yanıtında şüpheli ipucu fark edildi.</div>`;
+        hintLine = `<div class="dlg-summary-note is-danger">${t('mainB.enc.hintSuspicious', { badges: suspiciousQs.map((q) => q.badge).join(' & ') })}</div>`;
       } else {
-        hintLine = `<div class="dlg-summary-note is-clear">${askedCount}/${qs.length} soru soruldu — alınan yanıtlar tutarlı görünüyor.</div>`;
+        hintLine = `<div class="dlg-summary-note is-clear">${t('mainB.enc.hintClear', { n: askedCount, total: qs.length })}</div>`;
       }
 
       this.ui.choiceClueSummary.innerHTML = `
-        <div class="dlg-summary-head">SORGULAMA ÖZETİ (${askedCount}/${qs.length})</div>
+        <div class="dlg-summary-head">${t('mainB.enc.summaryHead', { n: askedCount, total: qs.length })}</div>
         <div class="dlg-summary-chips">${chipsHtml}</div>
         ${hintLine}
       `;
@@ -5828,14 +5834,14 @@ class VadiKacisiGame {
     const willOverload = this.passengers.length + cfg.seatsNeeded > maxSeats;
 
     if (this.ui.choiceRepReq) {
-      this.ui.choiceRepReq.textContent = `İTİBAR ${cfg.minRep}+`;
+      this.ui.choiceRepReq.textContent = t('mainB.enc.repReq', { n: cfg.minRep });
       this.ui.choiceRepReq.className = `npc-mood-pill ${repOk ? 'mood-calm' : 'mood-danger'}`;
     }
 
     // 1. İtibar Reddi Uyarısı
     if (this.ui.choiceRepWarn) {
       if (!repOk) {
-        this.ui.choiceRepWarn.textContent = `${cfg.shortName} itibarını düşük buluyor (${this.reputation}/${cfg.minRep}) ve seninle gelmeyi reddediyor! İtibarını yükselt veya iyi niyet hediyesi sun.`;
+        this.ui.choiceRepWarn.textContent = t('mainB.enc.repWarn', { name: cfg.shortName, rep: this.reputation, min: cfg.minRep });
         this.ui.choiceRepWarn.classList.remove('hidden');
       } else {
         this.ui.choiceRepWarn.classList.add('hidden');
@@ -5845,7 +5851,7 @@ class VadiKacisiGame {
     // 2. Mizaç Çakışması Uyarısı
     if (this.ui.choiceConflictBox) {
       if (repOk && clashP) {
-        this.ui.choiceConflictBox.textContent = `EKİP ÇAKIŞMASI! ${cfg.shortName} (${cfg.temperamentLabel}), araçtaki ${clashP.name} (${clashP.temperamentLabel}) ile aynı araçta olmak istemiyor!`;
+        this.ui.choiceConflictBox.textContent = t('mainB.enc.conflict', { name: cfg.shortName, t: cfg.temperamentLabel, other: clashP.name, otherT: clashP.temperamentLabel });
         this.ui.choiceConflictBox.classList.remove('hidden');
       } else {
         this.ui.choiceConflictBox.classList.add('hidden');
@@ -5872,18 +5878,18 @@ class VadiKacisiGame {
     const vehStatus = this._getEncounterVehicleStatus(enc);
     if (!vehStatus.usable) {
       addBtn(
-        `Arabaya Al & Kurtar — Araç Gerekli`,
-        'Araç olmadan kurtarma yapılamaz — önce aracını getir',
-        'ARAÇ YOK',
+        t('mainB.enc.optNeedVehicle'),
+        t('mainB.enc.optNeedVehicleSub'),
+        t('mainB.enc.noVehicle'),
         'bad',
         null,
         true
       );
     } else if (!repOk) {
       addBtn(
-        `Arabaya Al — ${cfg.shortName} Reddediyor`,
-        `Gerekli İtibar: ${cfg.minRep} (Mevcut: ${this.reputation})`,
-        'KİLİTLİ',
+        t('mainB.enc.optRefuses', { name: cfg.shortName }),
+        t('mainB.enc.optRefusesSub', { min: cfg.minRep, rep: this.reputation }),
+        t('mainB.common.locked'),
         'bad',
         null,
         true
@@ -5892,20 +5898,20 @@ class VadiKacisiGame {
       const canGiftMed = this.inventory.medkit > 0;
       if (canGiftBat || canGiftMed) {
         const giftType = canGiftBat ? 'battery' : 'medkit';
-        const giftName = canGiftBat ? '1 Enerji Hücresi' : '1 Medkit';
+        const giftName = canGiftBat ? t('mainB.enc.giftBattery') : t('mainB.enc.giftMedkit');
         addBtn(
-          `İyi Niyet Hediyesi Ver (${giftName})`,
-          'Güvenini kazan (+10 İtibar) ve arabaya binmeye ikna et',
-          'İKNA ET',
+          t('mainB.enc.optGift', { gift: giftName }),
+          t('mainB.enc.optGiftSub'),
+          t('mainB.enc.badgePersuade'),
           'good',
           () => {
             this.inventory[giftType] = Math.max(0, this.inventory[giftType] - 1);
             this.reputation += 10;
             enc._goodwillGifted = true;
-            enc._goodwillNote = `“Bunu paylaşman sözüne güvenebileceğimi gösterdi kaptan. Gelmeye hazırım.” (+10 İtibar)`;
+            enc._goodwillNote = `“${t('mainB.enc.goodwillLine')}” ${t('mainB.enc.goodwillRep')}`;
             this.sound.playPickup();
             if (this.ui.choiceStory) {
-              this.ui.choiceStory.textContent = `“Bunu paylaşman sözüne güvenebileceğimi gösterdi kaptan. Gelmeye hazırım.”`;
+              this.ui.choiceStory.textContent = `“${t('mainB.enc.goodwillLine')}”`;
             }
             if (this.ui.choiceSpeechWrap) {
               this.ui.choiceSpeechWrap.classList.remove('is-suspicious');
@@ -5922,34 +5928,34 @@ class VadiKacisiGame {
       // Kullanıcı onayı (A4): 3 seçenekli mizaç çakışması çözümü
       const canPersuade = this.reputation >= 55;
       addBtn(
-        `Liderlik & İtibar ile İkna Et (-6 İtibar)`,
+        t('mainB.enc.optPersuade'),
         canPersuade
-          ? `${cfg.shortName} ve ${clashP.name} arasında barış sağla — buff cezası olmadan al`
-          : 'En az 55 İtibar gerekli (yolda zombi devirerek veya kurtararak kazan)',
-        'İKNA',
+          ? t('mainB.enc.optPersuadeSub', { name: cfg.shortName, other: clashP.name })
+          : t('mainB.enc.optPersuadeLocked'),
+        t('mainB.enc.badgePersuadeShort'),
         'good',
         () => this._completeEncounterBoard(enc, { repDelta: -6, hasConflict: false }),
         !canPersuade
       );
       addBtn(
-        `${clashP.name}'i Sığınakta Bırak & ${cfg.shortName}'i Al`,
-        `${clashP.name} güvenli sığınağa geçer, çakışma olmadan ${cfg.shortName} araca biner`,
-        'DEĞİŞTİR',
+        t('mainB.enc.optSwap', { name: cfg.shortName, other: clashP.name }),
+        t('mainB.enc.optSwapSub', { name: cfg.shortName, other: clashP.name }),
+        t('mainB.enc.badgeSwap'),
         'neutral',
         () => this._completeEncounterBoard(enc, { repDelta: -4, swapOutPassenger: clashP, hasConflict: false })
       );
       addBtn(
-        `İkisini de Zorla Al (Geçici Buff Cezası)`,
-        'Gerginlik sürdüğü sürece pasif ekip buffları yarıya düşer — [B] Telsiz ile barıştırılabilir',
-        'RİSKLİ',
+        t('mainB.enc.optForce'),
+        t('mainB.enc.optForceSub'),
+        t('mainB.enc.badgeRisky'),
         'bad',
         () => this._completeEncounterBoard(enc, { repDelta: +6, hasConflict: true })
       );
     } else {
       addBtn(
-        `Arabaya Al & Kurtar (+12 İtibar)`,
-        `${cfg.claimedRole}: ${cfg.claimedPerkLabel}${willOverload ? ' · Aşırı yük (-hız)' : ''}`,
-        'KURTAR',
+        t('mainB.enc.optRescue'),
+        `${cfg.claimedRole}: ${cfg.claimedPerkLabel}${willOverload ? ` · ${t('mainB.enc.overload')}` : ''}`,
+        t('mainB.enc.badgeRescue'),
         'good',
         () => this._completeEncounterBoard(enc, { repDelta: 12, hasConflict: false })
       );
@@ -5958,9 +5964,9 @@ class VadiKacisiGame {
     // Enfekte Deşifre / Kovma seçeneği
     const healthAsked = enc.askedHints && enc.askedHints.has('health');
     addBtn(
-      healthAsked ? 'Enfekte Şüphesi — Deşifre Et & Uzaklaştır' : 'Şüpheli Bul — Arabaya Alma & Kov',
-      'Eğer gerçekten enfekteyse hemen saldırıya geçer ama ekibini korursun (+8 İtibar)',
-      'DEŞİFRE',
+      healthAsked ? t('mainB.enc.optExposeAsked') : t('mainB.enc.optExpose'),
+      t('mainB.enc.optExposeSub'),
+      t('mainB.enc.badgeExpose'),
       'bad',
       () => this._rejectOrExposeEncounter(enc, true),
       false,
@@ -5969,23 +5975,23 @@ class VadiKacisiGame {
 
     // Geride Bırak / Yola Devam
     addBtn(
-      'Almadan Yola Devam Et (-4 İtibar)',
-      'Burada bırakıp geç — eğer enfekteyse peşinden saldırabilir!',
-      'GEÇ',
+      t('mainB.enc.optLeave'),
+      t('mainB.enc.optLeaveSub'),
+      t('mainB.enc.badgeLeave'),
       'neutral',
       () => this._rejectOrExposeEncounter(enc, false)
     );
 
     if (!vehStatus.usable) {
       addBtn(
-        'Aracı Getirmek İçin Geri Dön',
-        'Seçimi ertele — aracını yanına sürüp tekrar gel',
-        'ERTELE',
+        t('mainB.enc.optFetch'),
+        t('mainB.enc.optFetchSub'),
+        t('mainB.enc.badgeFetch'),
         'warn',
         () => {
           enc._reopenCooldownUntil = this.elapsedTime + 6.5;
           this._closeEncounterModal();
-          this.showToast('Önce aracını kurtarma noktasının yanına getir.', 'car');
+          this.showToast(t('mainB.toast.bringVehicle'), 'car');
         }
       );
     }
@@ -5994,7 +6000,7 @@ class VadiKacisiGame {
   _completeEncounterBoard(enc, { repDelta = 12, swapOutPassenger = null, hasConflict = false }) {
     const cfg = enc.cfg;
     if (!this._getEncounterVehicleStatus(enc).usable) {
-      this.showToast('Yakınında kullanılabilir aracın olmadan kimseyi kurtaramazsın!', 'horde');
+      this.showToast(t('mainB.toast.noUsableVehicle'), 'horde');
       return;
     }
 
@@ -6003,7 +6009,7 @@ class VadiKacisiGame {
       if (idx !== -1) this.passengers.splice(idx, 1);
       this.vehicle.removePassengerVisual(swapOutPassenger.npcId);
       this.npcAI.unregisterCrewNpc(swapOutPassenger.npcId);
-      this.decisionLog.push(`${swapOutPassenger.name} yerine ${cfg.name} alındı.`);
+      this.decisionLog.push(t('mainB.log.swapped', { out: swapOutPassenger.name, name: cfg.name }));
     }
 
     this.reputation = Math.max(0, this.reputation + repDelta);
@@ -6040,15 +6046,15 @@ class VadiKacisiGame {
 
     this.sound.playRescue();
     this.particles.spawnBurst(this.vehicle.position, 0x4ade80, 10);
-    this.spawnComicPopup(enc.pos, repDelta >= 0 ? `+${repDelta} İTİBAR` : `${repDelta} İTİBAR`, '#a7de63');
+    this.spawnComicPopup(enc.pos, t('mainB.pop.rep', { n: repDelta >= 0 ? `+${repDelta}` : `${repDelta}` }), '#a7de63');
     this.showToast(
       hasConflict
-        ? `${cfg.name} bindi ama ekipte gerginlik var! [B] Telsiz ile aralarını bul.`
-        : `${cfg.name} (${cfg.claimedRole}) ekibe katıldı!`,
+        ? t('mainB.toast.boardedConflict', { name: cfg.name })
+        : t('mainB.toast.joinedCrew', { name: cfg.name, role: cfg.claimedRole }),
       cfg.roleIcon
     );
     this.decisionLog.push(
-      `${cfg.name} (${cfg.claimedRole}) arabaya alındı${hasConflict ? ' (ekip çakışması)' : ''}.`
+      t(hasConflict ? 'mainB.log.boardedConflict' : 'mainB.log.boarded', { name: cfg.name, role: cfg.claimedRole })
     );
 
     this.survivors.resolveEncounter(enc, true);
@@ -6079,24 +6085,24 @@ class VadiKacisiGame {
       this.reputation += exposed ? 8 : 2;
       this.showToast(
         exposed
-          ? `Doğru tespit! ${cfg.name} enfekte çıktı ve saldırıya geçiyor! (+8 İtibar)`
-          : `${cfg.name} enfekteydi! Onu almayınca çıldırıp saldırdı!`,
+          ? t('mainB.toast.exposedInfected', { name: cfg.name })
+          : t('mainB.toast.leftInfected', { name: cfg.name }),
         'warning'
       );
-      this.decisionLog.push(`${cfg.name} enfekte olarak deşifre edildi ve saldırdı.`);
+      this.decisionLog.push(t('mainB.log.exposedInfected', { name: cfg.name }));
       this._spawnInfectedNpcHostile(enc.pos.x, enc.pos.z, cfg.name);
     } else {
       const repLoss = exposed ? -6 : -4;
       this.reputation = Math.max(0, this.reputation + repLoss);
       this.sound.playNegativeChoice();
-      this.spawnComicPopup(enc.pos, `${repLoss} İTİBAR`, '#f28b7c');
+      this.spawnComicPopup(enc.pos, t('mainB.pop.rep', { n: repLoss }), '#f28b7c');
       this.showToast(
         exposed
-          ? `${cfg.name} temizdi! Yanlış suçlama yüzünden itibar kaybettin (${repLoss}).`
-          : `${cfg.name} sığınakta bırakıldı (${repLoss} İtibar).`,
+          ? t('mainB.toast.wrongAccusation', { name: cfg.name, n: repLoss })
+          : t('mainB.toast.leftAtShelter', { name: cfg.name, n: repLoss }),
         'horde'
       );
-      this.decisionLog.push(`${cfg.name} alınmadı (${repLoss} İtibar).`);
+      this.decisionLog.push(t('mainB.log.notTaken', { name: cfg.name, n: repLoss }));
     }
   }
 

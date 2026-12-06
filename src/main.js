@@ -68,7 +68,7 @@ import { TireTrackManager } from './systems/tireTracks.js';
 import { CameraRig } from './systems/cameraRig.js';
 import { FpMouseLook } from './systems/fpMouseLook.js';
 import { MinimapRadar } from './systems/minimap.js';
-import { TimeOfDaySystem, TIME_PRESETS, pickLevelTimeOfDay } from './systems/timeOfDay.js';
+import { TimeOfDaySystem, pickLevelTimeOfDay } from './systems/timeOfDay.js';
 import { IntroCinematic } from './systems/introCinematic.js';
 import { BaseDiscoveryCinematic } from './systems/baseDiscoveryCinematic.js';
 import {
@@ -2462,10 +2462,10 @@ class VadiKacisiGame {
 
   _syncPauseTimeUI() {
     if (!this.ui.pauseTimeBtns) return;
-    const curLabel = this.timeOfDay.state.label;
+    // Dilden bağımsız: etiket yerine evre kimliği karşılaştırılır
+    const curPhase = this.timeOfDay.state.phaseId;
     this.ui.pauseTimeBtns.forEach((btn) => {
-      const p = TIME_PRESETS.find((t) => t.id === btn.dataset.tod);
-      btn.classList.toggle('active', !!p && p.label === curLabel);
+      btn.classList.toggle('active', btn.dataset.tod === curPhase);
     });
   }
 
@@ -3255,6 +3255,7 @@ class VadiKacisiGame {
   }
 
   closeGarage() {
+    if (this.state !== 'garage') return;
     this.garageCockpitPreview = false;
     this.garageWideView = false;
     this.ui.garageOverlay.classList.add('hidden');
@@ -4369,6 +4370,8 @@ class VadiKacisiGame {
 
   _syncLanguageUI() {
     const lang = getLanguage();
+    // Ana menü telsizi (lp-ui.js) yeni dilde yeniden yazılır
+    if (this.state === 'title') window.LastPulseUI?.typeRadio?.();
     document.querySelectorAll('#lp-set-lang button').forEach((b) => b.classList.toggle('is-on', b.dataset.lang === lang));
     this._syncMuteLabels();
     if (this.ui.btnPause) this._syncPauseButton();

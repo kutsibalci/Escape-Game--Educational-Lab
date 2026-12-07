@@ -243,7 +243,7 @@ export default {
   'about.subtitle': 'Vadi Kaçışı 2035',
   'about.desc': "Zombi salgınında Çamlı Vadi'den kaçış: aracını yükselt, yolcuları kurtar, kararlarının bedelini öde.",
   'about.project': 'Proje',
-  'about.projectVal': 'Escape Game — Eğitim Laboratuvarı',
+  'about.projectVal': 'Escape Game — Ders Projesi',
   'about.team': 'Katkıda bulunanlar',
   'about.tech': 'Teknoloji',
   'about.thanks': 'Oynadığın için teşekkürler. Nabzın atmaya devam etsin.',

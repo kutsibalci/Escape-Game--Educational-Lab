@@ -243,7 +243,7 @@ export default {
   'about.subtitle': 'Valley Escape 2035',
   'about.desc': 'Escape Pine Valley during a zombie outbreak: upgrade your vehicle, rescue survivors and live with your choices.',
   'about.project': 'Project',
-  'about.projectVal': 'Escape Game — Educational Lab',
+  'about.projectVal': 'Escape Game — Course Project',
   'about.team': 'Contributors',
   'about.tech': 'Technology',
   'about.thanks': 'Thanks for playing. Keep your pulse going.',

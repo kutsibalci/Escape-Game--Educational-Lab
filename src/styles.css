@@ -6379,3 +6379,28 @@ body.lp-reduce-motion .end-star.is-pop {
   background: #ffd54a;
   border-color: #ffd54a;
 }
+
+/* FPS göstergesi ve kayıt düğmeleri (Faz 6.2) */
+.lp-fps {
+  position: fixed;
+  left: 50%;
+  bottom: 6px;
+  z-index: 9000;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  font: 800 11px/1.4 ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  color: #b8f27a;
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: 6px;
+  pointer-events: none;
+}
+.lp-fps[hidden] {
+  display: none;
+}
+.lp-fps.is-low {
+  color: #ff8a6b;
+}
+#lp-set-save button.is-warn {
+  color: #1e241f;
+  background: #ffb04a;
+}

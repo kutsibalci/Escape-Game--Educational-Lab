@@ -24,8 +24,23 @@ export const UI_SCALES = [1, 1.15, 1.3];
 export const COLOR_MODES = ['standard', 'cb'];
 export const TOUCH_MODES = ['auto', 'on', 'off'];
 
+/**
+ * İlk açılışta oyun dili tarayıcının / işletim sisteminin diline göre seçilir (Faz 6.2):
+ * Türkçe sistemde Türkçe, diğerlerinde İngilizce. Sonra oyuncunun seçimi kayıtta saklanır.
+ */
+export function detectBrowserLanguage() {
+  try {
+    const nav = globalThis.navigator;
+    const list = [...(nav?.languages || []), nav?.language].filter(Boolean).map((l) => String(l).toLowerCase());
+    if (!list.length) return 'tr';
+    return list[0].startsWith('tr') ? 'tr' : 'en';
+  } catch {
+    return 'tr';
+  }
+}
+
 function createDefaultAccessibility() {
-  return { shake: 1, reduceMotion: false, uiScale: 1, colorMode: 'standard', touch: 'auto' };
+  return { shake: 1, reduceMotion: false, uiScale: 1, colorMode: 'standard', touch: 'auto', showFps: false };
 }
 
 function sanitizeAccessibility(raw) {
@@ -36,6 +51,7 @@ function sanitizeAccessibility(raw) {
   if (UI_SCALES.includes(raw.uiScale)) a.uiScale = raw.uiScale;
   if (COLOR_MODES.includes(raw.colorMode)) a.colorMode = raw.colorMode;
   if (TOUCH_MODES.includes(raw.touch)) a.touch = raw.touch;
+  a.showFps = raw.showFps === true;
   return a;
 }
 
@@ -272,6 +288,7 @@ export class SaveManager {
     }
     if (!raw) {
       const fresh = createDefaultSaveState();
+      fresh.language = detectBrowserLanguage();
       this.save(fresh);
       return fresh;
     }
@@ -314,6 +331,32 @@ export class SaveManager {
   reset() {
     const fresh = createDefaultSaveState();
     return this.save(fresh);
+  }
+
+  /** Kaydı dosyaya yazmak için JSON metni (Faz 6.2). */
+  exportJson() {
+    return JSON.stringify({ ...this.state, exportedAt: new Date().toISOString() }, null, 2);
+  }
+
+  /**
+   * Dosyadan gelen kaydı yükler. Önce mevcut kayıt yedek anahtarına alınır.
+   * @returns {{ ok: boolean, reason?: 'parse' | 'invalid' | 'newer' }}
+   */
+  importJson(text) {
+    let parsed;
+    try {
+      parsed = JSON.parse(String(text || ''));
+    } catch {
+      return { ok: false, reason: 'parse' };
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || typeof parsed.version !== 'number') {
+      return { ok: false, reason: 'invalid' };
+    }
+    if (parsed.version > SAVE_VERSION) return { ok: false, reason: 'newer' };
+    delete parsed.exportedAt;
+    this._backupRaw(JSON.stringify(this.state));
+    this.save(sanitizeSaveState(migrateSave(parsed)));
+    return { ok: true };
   }
 
   upgradeBase() {

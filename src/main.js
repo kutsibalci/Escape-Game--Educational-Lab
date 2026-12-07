@@ -1569,15 +1569,63 @@ class VadiKacisiGame {
   _getFootDeathReason(focusPos) {
     const hordeCaught = focusPos ? this.hordeZ - focusPos.z <= 2 : false;
     if (this._onFootAfterBreakdown && hordeCaught) {
+      this._deathCause = 'horde';
       return t('mainA.death.hordeWreckedCar');
     }
     if (this._onFootAfterBreakdown) {
+      this._deathCause = 'brokeDown';
       return t('mainA.death.brokeDown', { repair: this._getRepairHintText() });
     }
     if (hordeCaught) {
+      this._deathCause = 'horde';
       return t('mainA.death.hordeCaught');
     }
+    this._deathCause = 'foot';
     return t('mainA.death.onFoot');
+  }
+
+  /**
+   * Yenilgi ekranındaki ipucu (Faz 6.3): ölüm sebebine uygun yükleme ipuçlarından biri.
+   * Aynı bölümde bu oturumda 3. kez kaybeden ve KOLAY'da olmayan oyuncuya zorluk önerilir.
+   */
+  _pickDefeatTip(levelId) {
+    this._levelDeaths = this._levelDeaths || {};
+    const deaths = (this._levelDeaths[levelId] = (this._levelDeaths[levelId] || 0) + 1);
+    if (deaths >= 3 && this.difficultyId !== 'easy' && !this.dailyRun) return t('ui.tip.1');
+    const POOLS = { horde: [6, 7, 10], brokeDown: [4, 15, 5], foot: [2, 3, 4] };
+    const pool = (POOLS[this._deathCause] || POOLS.foot).filter((n) => n !== this._lastDefeatTip);
+    const n = pool[Math.floor(Math.random() * pool.length)];
+    this._lastDefeatTip = n;
+    return t(`ui.tip.${n}`);
+  }
+
+  /** Bu seferde kırılan kişisel rekorlar (Faz 6.3). `prev` endGame başında alınır. */
+  _collectRecords(prev, outcome) {
+    const out = [];
+    const time = Math.round(this.runTime);
+    if (outcome === 'completed' && prev.time > 0 && time > 0 && time < prev.time) {
+      out.push(t('rec.time', { time: formatMMSS(time), prev: formatMMSS(prev.time) }));
+    }
+    const z = this._runZombiesTotal || 0;
+    if (prev.zombies > 0 && z > prev.zombies) out.push(t('rec.zombies', { n: z, prev: prev.zombies }));
+    if (outcome !== 'failed' && prev.rep > 50 && this.reputation > prev.rep) {
+      out.push(t('rec.rep', { n: Math.round(this.reputation), prev: Math.round(prev.rep) }));
+    }
+    return out;
+  }
+
+  _renderEndExtras(records, tip) {
+    const recEl = document.getElementById('end-records');
+    if (recEl) {
+      recEl.innerHTML = records.map((r) => `<span class="end-record">${icon('reputation', 13)}<span>${r}</span></span>`).join('');
+      recEl.classList.toggle('hidden', records.length === 0);
+      if (records.length) setTimeout(() => this.sound.playStar?.(2), 1300);
+    }
+    const tipEl = document.getElementById('end-tip');
+    if (tipEl) {
+      tipEl.querySelector('.end-tip__text').textContent = tip || '';
+      tipEl.classList.toggle('hidden', !tip);
+    }
   }
 
   _getRepairHintText() {
@@ -7687,6 +7735,11 @@ class VadiKacisiGame {
       this.saveManager.state.stats.sideObjectives = (this.saveManager.state.stats.sideObjectives || 0) + sideRes.count;
     }
 
+    const prevRecords = {
+      time: this.saveManager.state.bestTimes?.[this.activeLevelConfig.id] || 0,
+      zombies: this.saveManager.state.stats?.bestRunZombies || 0,
+      rep: this.saveManager.state.stats?.bestReputation || 50,
+    };
     const runSummary = {
       ...this._runStats,
       zombiesTotal: this._runZombiesTotal || 0,
@@ -7784,6 +7837,10 @@ class VadiKacisiGame {
     this._countUp(this.ui.esTime, Math.floor(this.runTime), { duration: 900, delay: 250, format: formatMMSS });
     this._renderEndStars(starResult, starRecord, this.activeLevelConfig.id);
     this._renderEndObjectives(sideRes, isSuccess);
+    this._renderEndExtras(
+      this.dailyRun ? [] : this._collectRecords(prevRecords, outcome),
+      outcome === 'failed' ? this._pickDefeatTip(this.activeLevelConfig.id) : '',
+    );
 
     const baseUnlocked = this.isBaseUnlocked();
     const btnEndGarage = document.getElementById('btn-end-garage');

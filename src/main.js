@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { t, setLanguage, getLanguage } from './i18n/index.js';
 import { installErrorOverlay } from './ui/errorOverlay.js';
+import { showEpilogue, isEpilogueOpen } from './ui/epilogue.js';
 // public/ui/lp-ui.js (modül değil) telsiz ve yükleme ipuçlarını bu kancayla çevirir
 window.__lpT = t;
 import { Tutorial } from './systems/tutorial.js';
@@ -35,6 +36,8 @@ import {
   FIRE_RING,
   ZOMBIE_AI,
   DIFFICULTY_PRESETS,
+  isNightmareUnlocked,
+  NIGHTMARE_UNLOCK_LEVEL,
   getDifficultyConfig,
   getLevelConfig as getTerrainLevelConfig,
 } from './config.js';
@@ -1132,8 +1135,10 @@ class VadiKacisiGame {
     });
     // Hakkında paneli ve masaüstü sürümde oyundan çıkış (Faz 4.12)
     document.getElementById('lp-btn-about')?.addEventListener('click', () => {
+      document.getElementById('lp-about-epilogue')?.classList.toggle('hidden', !isNightmareUnlocked(this.saveManager.state));
       window.LastPulseUI?.setMenuPanel?.('about');
     });
+    document.getElementById('lp-about-epilogue')?.addEventListener('click', () => this._playEpilogue());
     // Masaüstü derlemesi app:// kökeninden yüklenir: test laboratuvarı orada gizlenir
     if (location.protocol === 'app:') document.getElementById('lp-btn-lab')?.classList.add('hidden');
     const btnQuit = document.getElementById('lp-btn-quit');
@@ -1981,6 +1986,10 @@ class VadiKacisiGame {
 
   setDifficulty(id) {
     if (!DIFFICULTY_PRESETS[id]) return;
+    if (id === 'nightmare' && !isNightmareUnlocked(this.saveManager.state)) {
+      this.showToast(t('diff.nightmareLocked'), 'lock');
+      return;
+    }
     this.difficultyId = id;
     this.difficultyConfig = getDifficultyConfig(id);
     this.saveManager.setDifficulty(id);
@@ -2034,10 +2043,15 @@ class VadiKacisiGame {
   _syncDifficultyUI() {
     const diff = this.difficultyConfig || getDifficultyConfig(this.difficultyId);
     const id = diff.id;
-    const chipCls = id === 'easy' ? 'lp-chip--easy' : id === 'hard' ? 'lp-chip--hard' : 'lp-chip--normal';
+    const chipCls = `lp-chip--${['easy', 'hard', 'nightmare'].includes(id) ? id : 'normal'}`;
+    const nmOpen = isNightmareUnlocked(this.saveManager.state);
 
     document.querySelectorAll('#lp-menu-diff button, #lp-set-diff button, #pause-diff-group button').forEach((b) => {
       b.classList.toggle('is-on', b.dataset.diff === id);
+      if (b.dataset.diff === 'nightmare') {
+        b.classList.toggle('is-locked', !nmOpen);
+        b.title = nmOpen ? t('data.diff.nightmare.desc') : t('diff.nightmareLocked');
+      }
     });
     if (this.ui.lpTopDiffChip) {
       this.ui.lpTopDiffChip.textContent = t('mainA.diff.chip', { label: diff.label });
@@ -7763,6 +7777,14 @@ class VadiKacisiGame {
           levelOrder: this.activeLevelConfig.order,
         });
     const starRecord = starResult ? this.saveManager.recordStars(this.activeLevelConfig.id, starResult.stars) : null;
+    // Final (Faz 6.4): son bölüm ilk kez bitiyorsa final sahnesi oynar ve KABUS açılır
+    const firstFinalClear =
+      outcome === 'completed' &&
+      this.activeLevelConfig.id === NIGHTMARE_UNLOCK_LEVEL &&
+      !this.saveManager.state.completedLevels.includes(NIGHTMARE_UNLOCK_LEVEL);
+    if (outcome === 'completed' && this.difficultyId === 'nightmare' && !this.dailyRun) {
+      this.saveManager.state.stats.nightmareClears = (this.saveManager.state.stats.nightmareClears || 0) + 1;
+    }
     this._lastRunStars = starResult;
     const commitRes = this.saveManager.commitRunOutcome({
       levelId: this.activeLevelConfig.id,
@@ -7899,6 +7921,29 @@ class VadiKacisiGame {
     this.ui.pauseOverlay.classList.add('hidden');
     this.ui.endOverlay.classList.remove('hidden');
     this._fadeTransition();
+    if (firstFinalClear) {
+      this._syncDifficultyUI();
+      setTimeout(() => {
+        if (this.state === 'ended') this._playEpilogue({ unlockNightmare: true });
+      }, 1800);
+    }
+  }
+
+  /** Final sahnesi ve jenerik (Faz 6.4). */
+  _playEpilogue({ unlockNightmare = false } = {}) {
+    if (isEpilogueOpen()) return;
+    const teamText = document.querySelector('.lp-about__credits dd:nth-of-type(2)')?.textContent || '';
+    const team = teamText.split('·').map((s) => s.trim()).filter(Boolean);
+    this.sound.setBgmActive?.(false);
+    showEpilogue({
+      team,
+      rescued: this.saveManager.state.rescuedRoster || [],
+      unlockNightmare,
+      reduceMotion: this._reduceMotion(),
+      onClose: () => {
+        if (unlockNightmare) this.showToast(t('epi.nightmareUnlocked'), 'horde');
+      },
+    });
   }
 
   _applyTimeLightingState(tod, blendRate = 1.0) {

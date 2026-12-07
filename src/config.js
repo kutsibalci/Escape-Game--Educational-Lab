@@ -68,7 +68,29 @@ export const DIFFICULTY_PRESETS = {
     bonusConsumables: { battery: 0, scrap: 0, medkit: 0 },
     bottleAmmoBonus: -1,
   },
+  // Faz 6.4: son bölüm bitirilince açılır
+  nightmare: {
+    id: 'nightmare',
+    zombieSpeedMult: 1.32,
+    hordeSpeedMult: 1.45,
+    zombieDensityMult: 1.4,
+    zombieDamageMult: 1.6,
+    vehicleDamageMult: 1.45,
+    batteryDrainMult: 1.35,
+    staminaRegenMult: 0.75,
+    maxHealthBonus: 0,
+    hullMult: 0.8,
+    batteryMult: 0.85,
+    bonusConsumables: { battery: 0, scrap: 0, medkit: 0 },
+    bottleAmmoBonus: -2,
+  },
 };
+
+/** KABUS zorluğu son bölüm (en az bir kez) bitirilince açılır. */
+export const NIGHTMARE_UNLOCK_LEVEL = 'level_4';
+export function isNightmareUnlocked(saveState) {
+  return Array.isArray(saveState?.completedLevels) && saveState.completedLevels.includes(NIGHTMARE_UNLOCK_LEVEL);
+}
 
 export function getDifficultyConfig(id = 'normal') {
   return DIFFICULTY_PRESETS[id] || DIFFICULTY_PRESETS.normal;

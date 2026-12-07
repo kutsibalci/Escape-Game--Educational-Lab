@@ -31,3 +31,15 @@ test('ilerleme etiketi hedefi aşmaz', () => {
   assert.equal(p.frac, 1);
   assert.match(p.label, /km$/);
 });
+
+test('KABUS zorluğu yalnızca Bölüm 4 bitince açılır (Faz 6.4)', async () => {
+  const { isNightmareUnlocked, getDifficultyConfig } = await import('../src/config.js');
+  assert.equal(isNightmareUnlocked({ completedLevels: ['level_1', 'level_2', 'level_3'] }), false);
+  assert.equal(isNightmareUnlocked({ completedLevels: ['level_4'] }), true);
+  assert.equal(isNightmareUnlocked(null), false);
+  const n = getDifficultyConfig('nightmare');
+  const h = getDifficultyConfig('hard');
+  for (const k of ['zombieSpeedMult', 'hordeSpeedMult', 'zombieDensityMult', 'zombieDamageMult', 'vehicleDamageMult']) {
+    assert.ok(n[k] > h[k], `${k} ZOR'dan yüksek olmalı`);
+  }
+});

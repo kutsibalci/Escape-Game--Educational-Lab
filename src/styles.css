@@ -6449,3 +6449,182 @@ body.lp-reduce-motion .end-star.is-pop {
 .end-tip .lp-chip {
   flex: none;
 }
+
+/* KABUS zorluğu (Faz 6.4) */
+.lp-chip--nightmare {
+  color: #f3e9ff;
+  background: #3b1f5c;
+}
+.lp-diff-badge.is-nightmare {
+  color: #f3e9ff;
+  background: #5a2d8a;
+}
+.lp-seg--diff button[data-diff='nightmare'].is-on {
+  color: #f3e9ff;
+  background: #5a2d8a;
+}
+.lp-seg--diff button[data-diff='nightmare'].is-locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.lp-seg--diff button[data-diff='nightmare'].is-locked::before {
+  content: '\1F512\FE0E ';
+  font-size: 0.85em;
+}
+#lp-about-epilogue {
+  margin-top: 10px;
+}
+
+/* Final sahnesi ve jenerik (Faz 6.4) */
+.lp-epi {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: #f3f0e6;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 120%, #2c3d2a 0%, #0c110d 60%, #050705 100%);
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.lp-epi.is-in,
+.lp-epi.is-static {
+  opacity: 1;
+}
+.lp-epi.is-closing {
+  opacity: 0;
+  transition-duration: 0.4s;
+}
+.lp-epi__inner {
+  position: relative;
+  width: min(760px, 92vw);
+  height: 100%;
+}
+.lp-epi__story,
+.lp-epi__credits {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  transition: opacity 1.2s ease;
+}
+.lp-epi__kicker {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.3em;
+  color: #8ee65a;
+}
+.lp-epi__title {
+  margin: 6px 0 22px;
+  font-size: clamp(32px, 6vw, 56px);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+.lp-epi__line {
+  margin: 0 0 14px;
+  font-size: clamp(15px, 2.2vw, 20px);
+  line-height: 1.5;
+  opacity: 0;
+  transform: translateY(8px);
+  animation: lp-epi-line 1s ease forwards;
+  animation-delay: calc(0.9s + var(--d) * 2.3s);
+}
+@keyframes lp-epi-line {
+  to { opacity: 1; transform: none; }
+}
+.lp-epi__credits {
+  justify-content: flex-start;
+  opacity: 0;
+  pointer-events: none;
+}
+.lp-epi.is-credits .lp-epi__story {
+  opacity: 0;
+}
+.lp-epi.is-credits .lp-epi__credits {
+  opacity: 1;
+}
+.lp-epi__roll {
+  transform: translateY(100vh);
+}
+.lp-epi.is-credits .lp-epi__roll {
+  animation: lp-epi-roll 22s linear 0.6s forwards;
+}
+/* Jenerik, son satırı ekranın alt kısmında kalacak şekilde durur */
+@keyframes lp-epi-roll {
+  to { transform: translateY(calc(76vh - 100%)); }
+}
+.lp-epi__roll h2 {
+  margin: 0;
+  font-size: 44px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: #8ee65a;
+}
+.lp-epi__roll h3 {
+  margin: 28px 0 8px;
+  font-size: 13px;
+  letter-spacing: 0.25em;
+  color: #ffd54a;
+}
+.lp-epi__roll p {
+  margin: 4px 0;
+  font-size: 18px;
+}
+.lp-epi__sub {
+  opacity: 0.75;
+}
+.lp-epi__names {
+  font-size: 15px !important;
+  line-height: 1.6;
+}
+.lp-epi__thanks {
+  margin-top: 30px !important;
+  font-style: italic;
+}
+.lp-epi__unlock {
+  display: inline-block;
+  margin-top: 26px;
+  padding: 8px 16px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  background: #5a2d8a;
+  border: 2px solid #c9a6ff;
+  border-radius: 999px;
+}
+.lp-epi__skip {
+  position: absolute;
+  right: 0;
+  bottom: 24px;
+  padding: 10px 18px;
+  font: inherit;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #1e241f;
+  background: #ffd54a;
+  border: 2px solid #1e241f;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.lp-epi.is-static .lp-epi__line {
+  opacity: 1;
+  transform: none;
+  animation: none;
+}
+.lp-epi.is-static .lp-epi__inner {
+  overflow: auto;
+}
+.lp-epi.is-static .lp-epi__story,
+.lp-epi.is-static .lp-epi__credits {
+  position: static;
+  opacity: 1;
+  padding-top: 40px;
+}
+.lp-epi.is-static .lp-epi__roll {
+  transform: none;
+  animation: none;
+  padding: 40px 0 90px;
+}

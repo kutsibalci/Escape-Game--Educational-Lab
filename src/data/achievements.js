@@ -76,6 +76,7 @@ export const ACHIEVEMENTS = [
     target: 1,
     value: (c) => (c.save.completedLevels?.includes('level_4') ? 1 : 0),
   },
+  { id: 'nightmare_clear', icon: 'horde', target: 1, value: (c) => c.life.nightmareClears || 0 },
 ];
 
 /** Bağlama göre yeni açılan başarımların listesini döner (zaten açık olanlar atlanır). */

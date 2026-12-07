@@ -136,6 +136,8 @@ function createDefaultStats() {
     playTimeSec: 0,
     // Faz 4.13: tamamlanan yan görev sayısı
     sideObjectives: 0,
+    // Faz 6.4: KABUS zorlukta bitirilen bölüm sayısı
+    nightmareClears: 0,
   };
 }
 
@@ -146,7 +148,7 @@ function sanitizeSaveState(raw) {
   if (!raw || typeof raw !== 'object') return base;
 
   const maxBaseLv = BASE_STAGES.length;
-  if (['easy', 'normal', 'hard'].includes(raw.difficulty)) {
+  if (['easy', 'normal', 'hard', 'nightmare'].includes(raw.difficulty)) {
     base.difficulty = raw.difficulty;
   }
   if (['low', 'medium', 'high'].includes(raw.graphicsQuality)) {
@@ -428,7 +430,7 @@ export class SaveManager {
   }
 
   setDifficulty(id) {
-    if (!['easy', 'normal', 'hard'].includes(id)) return false;
+    if (!['easy', 'normal', 'hard', 'nightmare'].includes(id)) return false;
     this.state.difficulty = id;
     this.save();
     return true;

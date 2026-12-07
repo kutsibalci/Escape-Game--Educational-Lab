@@ -6307,3 +6307,75 @@ body.lp-reduce-motion .end-star.is-pop {
   border-radius: 8px;
   white-space: nowrap;
 }
+
+/* Beklenmeyen hata ekranı (Faz 6.1) */
+.lp-error {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(10, 14, 12, 0.72);
+}
+.lp-error.is-open {
+  display: flex;
+}
+.lp-error__card {
+  width: min(520px, 100%);
+  padding: 22px 24px;
+  color: #f3f0e6;
+  background: #1e241f;
+  border: 3px solid #ff6b4a;
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+.lp-error__title {
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #ff8a6b;
+}
+.lp-error__body {
+  margin: 0 0 12px;
+  line-height: 1.45;
+}
+.lp-error__details summary {
+  cursor: pointer;
+  opacity: 0.75;
+  font-size: 13px;
+}
+.lp-error__details pre {
+  max-height: 160px;
+  overflow: auto;
+  margin: 8px 0 0;
+  padding: 8px;
+  font-size: 11px;
+  white-space: pre-wrap;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 6px;
+}
+.lp-error__actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+.lp-error__btn {
+  padding: 10px 16px;
+  font: inherit;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  color: #f3f0e6;
+  background: transparent;
+  border: 2px solid #f3f0e6;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.lp-error__btn--primary {
+  color: #1e241f;
+  background: #ffd54a;
+  border-color: #ffd54a;
+}

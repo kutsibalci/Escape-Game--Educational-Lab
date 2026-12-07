@@ -291,4 +291,9 @@ export default {
   'ach.side_20.desc': '20 yan görev tamamla.',
   'ach.snow_escape.name': 'Kar Kaçağı',
   'ach.snow_escape.desc': 'Karlı Bölüm 4’ü tamamla.',
+  'err.title': "Bir şeyler ters gitti",
+  'err.body': "Oyunda beklenmeyen bir hata oluştu. İlerlemen kayıtlı; devam etmeyi deneyebilir ya da oyunu yeniden yükleyebilirsin.",
+  'err.details': "Teknik ayrıntı",
+  'err.continue': "DEVAM ET",
+  'err.reload': "YENİDEN YÜKLE",
 };

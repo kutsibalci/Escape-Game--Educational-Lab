@@ -1947,6 +1947,36 @@ export class SoundFX {
     this._beep({ type: 'sine', f0: 659.25, f1: 880, duration: 0.22, gain: 0.12, delay: 0.22 });
   }
 
+  /** Menü düğmesi üzerine gelme: çok kısa, kısık bir tık (Faz 4.11) */
+  playUiHover() {
+    const now = performance.now();
+    if (now - (this._lastUiHover || 0) < 45) return;
+    this._lastUiHover = now;
+    this._beep({ type: 'sine', f0: 1320, f1: 1180, duration: 0.035, gain: 0.025 });
+  }
+
+  /** Menü düğmesine tıklama */
+  playUiClick() {
+    this._beep({ type: 'triangle', f0: 620, f1: 880, duration: 0.07, gain: 0.06 });
+    this._beep({ type: 'sine', f0: 140, f1: 90, duration: 0.06, gain: 0.07 });
+  }
+
+  /** Sonuç ekranında yıldız belirirken yükselen çan (idx: 0, 1, 2) */
+  playStar(idx = 0) {
+    const base = [659.25, 783.99, 987.77][idx] || 987.77;
+    this._beep({ type: 'triangle', f0: base, f1: base * 1.005, duration: 0.32, gain: 0.1 });
+    this._beep({ type: 'sine', f0: base * 2, f1: base * 2, duration: 0.22, gain: 0.04, delay: 0.03 });
+  }
+
+  /** Yenilgi jingle'ı: inen minör dizi ve alçak bir nabız */
+  playDefeat() {
+    const notes = [392.0, 349.23, 311.13, 233.08];
+    notes.forEach((n, i) => {
+      this._beep({ type: 'triangle', f0: n, f1: n * 0.985, duration: 0.34 + i * 0.08, gain: 0.1, delay: i * 0.2 });
+    });
+    this._beep({ type: 'sine', f0: 92, f1: 48, duration: 0.5, gain: 0.14, delay: 0.85 });
+  }
+
   playSplashEnter() {
     // Subtle "lub-dub" Last Pulse heartbeat + warm confirm chime
     this._beep({ type: 'sine', f0: 92, f1: 52, duration: 0.14, gain: 0.16, delay: 0 });

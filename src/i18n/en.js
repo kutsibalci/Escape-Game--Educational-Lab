@@ -227,4 +227,11 @@ export default {
   'ui.tip.3': 'Throw a bottle at empty ground and zombies run to the noise; a direct hit to the head stuns them.',
   'ui.tip.4': 'Zombies can’t enter a fire ring — perfect for catching your breath and repairing the car.',
   'ui.tip.5': 'In the Main Base cabin, upgrade your base with Dr. Selin and unlock new vehicles.',
+  // Sefer yıldızları (Faz 4.11)
+  'stars.check.finish': 'Finish the level',
+  'stars.check.rescue': 'Rescue at least {n} passengers',
+  'stars.check.time': 'Finish under {time}',
+  'stars.newBest': 'NEW RECORD!',
+  'stars.bestLine': 'Best: {n}/3 stars',
+  'stars.bestTime': 'Fastest: {time}',
 };

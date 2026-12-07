@@ -5952,3 +5952,103 @@ body.lp-touch .hud.is-cabin-mode #btn-pause {
     display: none;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Faz 4.11 — oyun hissi: geçiş kararması, çarpma parlaması, yıldızlar  */
+/* ------------------------------------------------------------------ */
+.lp-fade {
+  position: fixed;
+  inset: 0;
+  background: #0b0f0c;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 9000;
+}
+.lp-fade.is-on {
+  animation: lp-fade-out 520ms ease-out forwards;
+}
+@keyframes lp-fade-out {
+  0% { opacity: 0.92; }
+  100% { opacity: 0; }
+}
+
+.lp-hit-flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 40;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 52%, rgba(214, 36, 24, 0.85) 100%);
+}
+.lp-hit-flash.is-on {
+  animation: lp-hit-flash 360ms ease-out forwards;
+}
+@keyframes lp-hit-flash {
+  0% { opacity: var(--hit-alpha, 0.7); }
+  100% { opacity: 0; }
+}
+
+.end-stars {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 10px;
+}
+.end-stars__row {
+  display: flex;
+  gap: 10px;
+}
+.end-star {
+  width: 40px;
+  height: 40px;
+  background: #2b332c;
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  filter: drop-shadow(0 2px 0 #1e241f);
+  transition: background 160ms;
+}
+.end-star[data-star='1'] {
+  width: 48px;
+  height: 48px;
+  margin-top: -6px;
+}
+.end-star.is-on {
+  background: linear-gradient(180deg, #ffe36b, #f2a81d);
+}
+.end-star.is-pop {
+  animation: lp-star-pop 420ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes lp-star-pop {
+  0% { transform: scale(0.2) rotate(-25deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+.end-stars__checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 12px;
+  font-size: 12px;
+}
+.end-stars__checks li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0.55;
+}
+.end-stars__checks li.ok {
+  opacity: 1;
+  color: #2f7d1c;
+  font-weight: 700;
+}
+.end-stars__best {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  opacity: 0.75;
+}
+body.lp-reduce-motion .lp-hit-flash.is-on,
+body.lp-reduce-motion .end-star.is-pop {
+  animation: none;
+}

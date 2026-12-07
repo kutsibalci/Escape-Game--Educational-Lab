@@ -205,4 +205,7 @@ export default {
   'ach.daily_3.name': 'Her Gün Bir Kaçış',
   'ach.daily_3.desc': '3 günlük meydan okumayı başarıyla bitir.',
   'stat.daily': 'Günlük Başarı',
+
+  // Bölüm 4 (Faz 4.7)
+  'level4.iceToast': 'Buzlu yol: araç virajlarda kayar. Kar Bıçağı kaymayı azaltır.',
 };

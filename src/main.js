@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { t, setLanguage, getLanguage } from './i18n/index.js';
 import { Tutorial } from './systems/tutorial.js';
+import { Snowfall, whitenTerrain } from './world/snowfall.js';
 import { GamepadInput } from './systems/gamepadInput.js';
 import {
   getDailyChallenge,
@@ -2101,6 +2102,7 @@ class VadiKacisiGame {
   returnToMainMenu() {
     this._bankUnfinishedRunStats();
     this._exitDailyMode();
+    this._restoreLevelWeather();
     this._renderDailyCard();
     this.tutorial?.hide();
     this.sound.unlock();
@@ -2503,6 +2505,7 @@ class VadiKacisiGame {
 
   enterBaseMap(fromState = 'title') {
     this._exitDailyMode();
+    this._restoreLevelWeather();
     if (!this.isBaseUnlocked()) {
       if (fromState === 'title') {
         this.deployToLevel({ playIntroIfFirst: true });
@@ -3717,7 +3720,37 @@ class VadiKacisiGame {
     if (this.ui.npcSubtitleBar) this.ui.npcSubtitleBar.classList.add('hidden');
     if (this.ui.btnRespawnCheckpoint) this.ui.btnRespawnCheckpoint.classList.add('hidden');
     this._applyDifficultyToRun({ freshRun: true });
+    this._applyLevelWeather(levelConfig);
     this._prewarmGpu();
+  }
+
+  /** Bölüme özel hava (Bölüm 4: kar yağışı, karlı zemin, buzlu yol). */
+  /** Kar bölümünde beyazlatılan (paylaşılan) geometri renklerini geri alır. */
+  _restoreLevelWeather() {
+    this._weatherRestore?.forEach((fn) => fn());
+    this._weatherRestore = null;
+  }
+
+  _applyLevelWeather(levelConfig) {
+    this._restoreLevelWeather();
+    this.snowfall = null; // önceki bölümün kar sistemi sahneyle birlikte temizlendi
+    this._levelIce = levelConfig?.iceFactor || 0;
+    if (levelConfig?.weather !== 'snow') return;
+    const restoreGround = whitenTerrain(
+      [...(this.world.terrainChunks || []), ...(this.world.mountainMeshes || [])],
+      0.55,
+    );
+    // Ağaçlar ve diğer köşe renkli nesneler hafifçe karlı görünsün
+    const terrainSet = new Set(this.world.terrainChunks || []);
+    const others = [];
+    this.world.worldGroup?.traverse((o) => {
+      if (o.isMesh && !terrainSet.has(o)) others.push(o);
+    });
+    const restoreProps = whitenTerrain(others, 0.22);
+    this._weatherRestore = [restoreProps, restoreGround]; // ters sırayla geri al
+    const low = this.saveManager.state.graphicsQuality === 'low';
+    this.snowfall = new Snowfall(this.scene, low ? 600 : 1400);
+    this._levelWeatherToastPending = true;
   }
 
   /**
@@ -8377,6 +8410,12 @@ class VadiKacisiGame {
         (this.difficultyConfig?.hordeSpeedMult ?? 1.0);
       this._updateTutorial(dt, focusPos);
       this._trackRunStats(dt, focusPos);
+      if (this.vehicle) this.vehicle.iceFactor = this._levelIce || 0;
+      if (this.snowfall) this.snowfall.update(dt, this.camera.position);
+      if (this._levelWeatherToastPending) {
+        this._levelWeatherToastPending = false;
+        this.showToast(t('level4.iceToast'), 'warning');
+      }
       // Başlangıçta güvenli süre: sürü birkaç saniye ya da oyuncu yola çıkana kadar bekler
       let hordeHeld = false;
       if (this.tutorial?.holdsHorde) {

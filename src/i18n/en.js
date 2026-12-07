@@ -205,4 +205,7 @@ export default {
   'ach.daily_3.name': 'Escape a Day',
   'ach.daily_3.desc': 'Complete 3 daily challenges.',
   'stat.daily': 'Daily Wins',
+
+  // Level 4 (Phase 4.7)
+  'level4.iceToast': 'Icy road: your truck slides in corners. The Snow Plow reduces sliding.',
 };

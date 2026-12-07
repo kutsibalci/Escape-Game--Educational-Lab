@@ -6052,3 +6052,136 @@ body.lp-reduce-motion .lp-hit-flash.is-on,
 body.lp-reduce-motion .end-star.is-pop {
   animation: none;
 }
+
+/* ------------------------------------------------------------------ */
+/* Faz 4.12 — menü ve arayüz                                            */
+/* ------------------------------------------------------------------ */
+.mini-stars {
+  display: inline-flex;
+  gap: 2px;
+  vertical-align: middle;
+}
+.mini-star {
+  width: 14px;
+  height: 14px;
+  background: rgba(30, 36, 31, 0.25);
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+.mini-star.is-on {
+  background: linear-gradient(180deg, #ffe36b, #f2a81d);
+}
+.lp-menu-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 8px;
+  padding: 7px 10px;
+  border: 2px dashed rgba(30, 36, 31, 0.28);
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 800;
+}
+.lp-menu-progress__lvl {
+  font-weight: 900;
+}
+.lp-menu-progress__total {
+  margin-left: auto;
+  opacity: 0.75;
+}
+
+/* Bölüm kartı tema bandı (sol kenar) */
+.level-card {
+  border-left-width: 8px;
+}
+.level-card[data-theme='1'] { border-left-color: #7dc43c; }
+.level-card[data-theme='2'] { border-left-color: #e0902c; }
+.level-card[data-theme='3'] { border-left-color: #a35bd0; }
+.level-card[data-theme='4'] { border-left-color: #9fd6ff; }
+.level-card.active .mini-star:not(.is-on) {
+  background: rgba(255, 255, 255, 0.25);
+}
+.level-card__meta {
+  justify-content: flex-start !important;
+  gap: 10px;
+}
+.level-card__best {
+  font-size: 11px;
+  font-weight: 800;
+  opacity: 0.8;
+}
+
+/* Hakkında paneli */
+.lp-about {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.lp-about p {
+  margin: 0;
+}
+.lp-about__ver {
+  font-size: 11px;
+  font-weight: 900;
+  padding: 1px 6px;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+  margin-left: 6px;
+}
+.lp-about__credits {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+.lp-about__credits dt {
+  font-weight: 900;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.lp-about__credits dd {
+  margin: 0;
+  font-weight: 700;
+}
+.lp-about__thanks {
+  font-style: italic;
+  opacity: 0.8;
+}
+.lp-foot-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.lp-foot-link--quit {
+  color: #ffb3a6;
+}
+
+/* Duraklatma: sefer sayaçları */
+.pause-run-stats__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.pause-run-stats__grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #434d44;
+}
+.pause-run-stats__grid b {
+  font-size: 16px;
+  color: var(--ink, #1e241f);
+}

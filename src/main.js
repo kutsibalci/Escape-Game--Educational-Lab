@@ -1087,6 +1087,15 @@ class VadiKacisiGame {
     document.querySelectorAll('#lp-set-lang button').forEach((btn) => {
       btn.addEventListener('click', () => this._applyLanguage(btn.dataset.lang, true));
     });
+    // Hakkında paneli ve masaüstü sürümde oyundan çıkış (Faz 4.12)
+    document.getElementById('lp-btn-about')?.addEventListener('click', () => {
+      window.LastPulseUI?.setMenuPanel?.('about');
+    });
+    const btnQuit = document.getElementById('lp-btn-quit');
+    if (btnQuit && /Electron/i.test(navigator.userAgent)) {
+      btnQuit.classList.remove('hidden');
+      btnQuit.addEventListener('click', () => window.close());
+    }
     // Menü sesleri (Faz 4.11): sefer HUD'u dışındaki düğmelerde üzerine gelme ve tıklama
     const uiSoundTarget = (el) => {
       const btn = el?.closest?.('button, .lp-btn, [role="button"], .level-card, .lp-menu__btn');
@@ -1962,6 +1971,29 @@ class VadiKacisiGame {
     return Boolean(this.saveManager?.state?.baseUnlocked);
   }
 
+  /** Yıldız dizisi: dolu ve boş yıldızlar (n / 3) */
+  _starsHtml(n, size = 'sm') {
+    let html = '';
+    for (let i = 0; i < 3; i++) html += `<span class="mini-star mini-star--${size} ${i < n ? 'is-on' : ''}"></span>`;
+    return `<span class="mini-stars" aria-label="${n}/3">${html}</span>`;
+  }
+
+  /** Ana menüdeki ilerleme satırı: seçili bölüm, yıldızları, en iyi süre, toplam yıldız (Faz 4.12) */
+  _renderMenuProgress() {
+    const el = document.getElementById('lp-menu-progress');
+    if (!el) return;
+    const save = this.saveManager.state;
+    const lvl = getLevelConfig(save.selectedLevelId) || LEVELS[0];
+    const stars = save.bestStars?.[lvl.id] || 0;
+    const best = save.bestTimes?.[lvl.id];
+    const total = this.saveManager.getTotalStars();
+    el.innerHTML = `
+      <span class="lp-menu-progress__lvl">${lvl.name}</span>
+      ${this._starsHtml(stars)}
+      <span class="lp-menu-progress__best">${best ? t('stars.bestTime', { time: formatMMSS(best) }) : t('menu.noBestTime')}</span>
+      <span class="lp-menu-progress__total">${t('menu.totalStars', { n: total, max: LEVELS.length * 3 })}</span>`;
+  }
+
   _syncMenuMetaUI() {
     const save = this.saveManager.state;
     const baseUnlocked = this.isBaseUnlocked();
@@ -1976,6 +2008,7 @@ class VadiKacisiGame {
     if (this.ui.lpMenuStatBase) {
       this.ui.lpMenuStatBase.textContent = baseUnlocked ? `Lv. ${save.baseLevel || 1}` : t('mainA.menu.baseUndiscovered');
     }
+    this._renderMenuProgress();
     const btnStartBaseInfo = document.getElementById('btn-start-base-info');
     const btnStartDirect = document.getElementById('btn-start-direct');
     const quickRow = btnStartBaseInfo?.closest('.lp-menu__quick-row');
@@ -2516,6 +2549,7 @@ class VadiKacisiGame {
       const btnPauseAbort = document.getElementById('btn-pause-abort');
       if (btnPauseAbort) btnPauseAbort.classList.toggle('hidden', !this.isBaseUnlocked());
       this._renderPauseCrew();
+      this._renderPauseRunStats();
       this._syncPauseAudioUI();
       this._syncPauseTimeUI();
       this.ui.pauseOverlay.classList.remove('hidden');
@@ -2546,6 +2580,20 @@ class VadiKacisiGame {
       this.ui.pauseOverlay.classList.remove('is-hub-pause');
       this.fpLook?.sync();
     }
+  }
+
+  /** Duraklatmada o seferin anlık sayaçları (Faz 4.12) */
+  _renderPauseRunStats() {
+    const box = document.getElementById('pause-run-stats');
+    if (!box) return;
+    const set = (k, v) => {
+      const el = box.querySelector(`[data-rs="${k}"]`);
+      if (el) el.textContent = v;
+    };
+    set('time', formatMMSS(this.runTime || 0));
+    set('dist', `${Math.round(this._runStats?.distance || 0)} m`);
+    set('zombies', String(this._runZombiesTotal || 0));
+    set('rescued', String(this.passengers?.length || 0));
   }
 
   _syncPauseButton() {
@@ -3291,7 +3339,11 @@ class VadiKacisiGame {
           .filter(Boolean)
           .join('');
         return `
-        <button class="level-card ${active ? 'active' : ''} ${st.unlocked ? '' : 'locked'}" data-level="${lvl.id}" ${st.unlocked ? '' : 'disabled'}>
+        <button class="level-card ${active ? 'active' : ''} ${st.unlocked ? '' : 'locked'}" data-level="${lvl.id}" data-theme="${lvl.order}" ${st.unlocked ? '' : 'disabled'}>
+          <div class="g-card-row level-card__meta">
+            ${this._starsHtml(save.bestStars?.[lvl.id] || 0)}
+            <span class="level-card__best">${save.bestTimes?.[lvl.id] ? t('stars.bestTime', { time: formatMMSS(save.bestTimes[lvl.id]) }) : t('menu.noBestTime')}</span>
+          </div>
           <div class="g-card-row">
             <span class="g-card-name">${st.unlocked ? (st.completed ? icon('check', 13) : icon('play', 12)) : icon('lock', 12)} ${lvl.name}</span>
             <span class="g-card-badge ${st.unlocked ? '' : 'is-locked'}">${active ? t('mainB.common.selected') : st.completed ? t('mainB.common.completed') : st.unlocked ? t('mainB.common.unlocked') : t('mainB.common.locked')}</span>
@@ -4506,7 +4558,7 @@ class VadiKacisiGame {
     if (this.ui.camLabel && this.cameraRig) {
       this.ui.camLabel.textContent = t(this.cameraRig.mode === 'top3p' ? 'cam.tp' : 'cam.fp');
     }
-    if (this.state === 'cabin' && this.ui.cabinOverlay && !this.ui.cabinOverlay.classList.contains('hidden')) {
+    if ((this.state === 'cabin' || this.state === 'cabin_ui') && this.ui.cabinOverlay && !this.ui.cabinOverlay.classList.contains('hidden')) {
       this._renderCabinWorkshopUI();
     }
     if (this.state === 'garage') this._renderGarageUI();

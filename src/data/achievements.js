@@ -55,6 +55,27 @@ export const ACHIEVEMENTS = [
   },
   { id: 'veteran', icon: 'garage', target: 25, value: (c) => c.life.totalRuns },
   { id: 'daily_3', icon: 'target', target: 3, value: (c) => c.save.daily?.totalCompleted || 0 },
+  // Faz 4.13: yıldızlar, yan görevler ve karlı bölüm
+  {
+    id: 'stars_perfect',
+    icon: 'reputation',
+    target: 1,
+    value: (c) => (Object.values(c.save.bestStars || {}).some((n) => n >= 3) ? 1 : 0),
+  },
+  {
+    id: 'stars_all',
+    icon: 'combo',
+    target: LEVELS.length * 3,
+    value: (c) => Object.values(c.save.bestStars || {}).reduce((a, b) => a + (Number(b) || 0), 0),
+  },
+  { id: 'side_first', icon: 'check', target: 1, value: (c) => c.life.sideObjectives || 0 },
+  { id: 'side_20', icon: 'target', target: 20, value: (c) => c.life.sideObjectives || 0 },
+  {
+    id: 'snow_escape',
+    icon: 'wiper',
+    target: 1,
+    value: (c) => (c.save.completedLevels?.includes('level_4') ? 1 : 0),
+  },
 ];
 
 /** Bağlama göre yeni açılan başarımların listesini döner (zaten açık olanlar atlanır). */

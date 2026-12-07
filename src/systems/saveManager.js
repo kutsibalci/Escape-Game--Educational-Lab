@@ -118,6 +118,8 @@ function createDefaultStats() {
     pickups: 0,
     nitroUses: 0,
     playTimeSec: 0,
+    // Faz 4.13: tamamlanan yan görev sayısı
+    sideObjectives: 0,
   };
 }
 

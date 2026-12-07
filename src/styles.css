@@ -5396,3 +5396,121 @@ body.lp-cb .horde-vignette {
     rgba(120, 40, 160, 0.6) 100%
   );
 }
+
+/* ---------- İlk oyun öğreticisi (Faz 4.3) ---------- */
+.tutorial-box {
+  position: fixed;
+  right: 18px;
+  top: 30%;
+  width: 300px;
+  max-width: calc(100vw - 36px);
+  padding: 12px 14px 10px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 2px solid var(--slate-dark);
+  border-left: 6px solid var(--ochre);
+  border-radius: var(--radius-md);
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.25);
+  z-index: 40;
+  pointer-events: auto;
+}
+.tutorial-box.hidden {
+  display: none;
+}
+.tutorial-box.is-new {
+  animation: tutorialIn 0.35s ease-out;
+}
+@keyframes tutorialIn {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.tutorial-box__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.tutorial-box__tag {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--slate-dark);
+  color: var(--paper);
+}
+.tutorial-box__count {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.tutorial-box__skip {
+  margin-left: auto;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  padding: 3px 8px;
+  border: 1.5px solid var(--slate-dark);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.tutorial-box__skip:hover {
+  background: var(--paper-deep);
+}
+.tutorial-box__title {
+  font-size: 16px;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+.tutorial-box__body {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+.tutorial-box__keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+.tutorial-box__keys:empty {
+  display: none;
+}
+.tutorial-box__keys kbd {
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  min-width: 26px;
+  text-align: center;
+  padding: 3px 7px;
+  border: 1.5px solid var(--slate-dark);
+  border-bottom-width: 3px;
+  border-radius: var(--radius-sm);
+  background: #fff;
+}
+.tutorial-box__track {
+  height: 3px;
+  margin-top: 9px;
+  background: var(--paper-deep);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.tutorial-box__bar {
+  height: 100%;
+  background: var(--ochre);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.hud.is-base-mode .tutorial-box,
+.hud.is-cabin-mode .tutorial-box {
+  display: none;
+}

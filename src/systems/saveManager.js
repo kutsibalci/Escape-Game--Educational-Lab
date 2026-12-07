@@ -90,7 +90,13 @@ export function createDefaultSaveState() {
     achievements: {},
     // Bölüm başına en hızlı bitiriş süresi (sn)
     bestTimes: {},
+    // Günlük meydan okuma (Faz 4.6)
+    daily: createDefaultDaily(),
   };
+}
+
+function createDefaultDaily() {
+  return { date: '', bestScore: 0, attempts: 0, completed: false, streak: 0, lastCompletedDate: '', totalCompleted: 0 };
 }
 
 function createDefaultStats() {
@@ -215,6 +221,19 @@ function sanitizeSaveState(raw) {
     for (const [id, ts] of Object.entries(raw.achievements)) {
       if (typeof id === 'string' && Number(ts) > 0) base.achievements[id] = Number(ts);
     }
+  }
+  if (raw.daily && typeof raw.daily === 'object') {
+    const d = raw.daily;
+    const isDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+    base.daily = {
+      date: isDate(d.date) ? d.date : '',
+      bestScore: nonNeg(d.bestScore),
+      attempts: nonNeg(d.attempts),
+      completed: d.completed === true,
+      streak: nonNeg(d.streak),
+      lastCompletedDate: isDate(d.lastCompletedDate) ? d.lastCompletedDate : '',
+      totalCompleted: nonNeg(d.totalCompleted),
+    };
   }
   if (raw.bestTimes && typeof raw.bestTimes === 'object') {
     for (const [id, sec] of Object.entries(raw.bestTimes)) {
@@ -385,6 +404,40 @@ export class SaveManager {
       const sec = Math.round(run.totalTime);
       if (!prev || sec < prev) this.state.bestTimes[run.levelId] = sec;
     }
+  }
+
+  /** Günlük kaydı bugüne ait değilse sıfırlar (seri korunur) ve döner. */
+  getDaily(today) {
+    const d = this.state.daily;
+    if (d.date !== today) {
+      d.date = today;
+      d.bestScore = 0;
+      d.attempts = 0;
+      d.completed = false;
+    }
+    return d;
+  }
+
+  /**
+   * Günlük meydan okuma sonucunu kaydeder. Günün ilk başarılı bitirişinde ödül
+   * malzemeleri verilir ve seri (art arda gün) güncellenir.
+   */
+  recordDailyResult({ today, yesterday, score, success, reward }) {
+    const d = this.getDaily(today);
+    d.attempts += 1;
+    const isBest = score > d.bestScore;
+    if (isBest) d.bestScore = score;
+    let rewarded = null;
+    if (success && !d.completed) {
+      d.completed = true;
+      d.totalCompleted += 1;
+      d.streak = d.lastCompletedDate === yesterday ? d.streak + 1 : 1;
+      d.lastCompletedDate = today;
+      rewarded = createEmptyMaterials(reward);
+      this.state.materials = addMaterials(this.state.materials, rewarded);
+    }
+    this.save();
+    return { isBest, best: d.bestScore, streak: d.streak, rewarded };
   }
 
   /** Başarımları açık olarak işaretler; yeni açılanları döner. */

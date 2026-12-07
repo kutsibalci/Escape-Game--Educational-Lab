@@ -1024,6 +1024,22 @@
               <div class="lp-stat"><div class="lp-stat__k">ANA ÜS</div><div class="lp-stat__v" id="lp-menu-stat-base">Lv. 1</div></div>
             </div>
 
+            <!-- Günlük meydan okuma (Faz 4.6) -->
+            <div id="daily-card" class="daily-card">
+              <div class="daily-card__head">
+                <span class="lp-chip lp-chip--dark" data-i18n="daily.title">GÜNLÜK MEYDAN OKUMA</span>
+                <span class="daily-card__date" data-d="date"></span>
+              </div>
+              <div class="daily-card__level" data-d="level"></div>
+              <div class="daily-card__mods" data-d="mods"></div>
+              <div class="daily-card__stats">
+                <span><span data-i18n="daily.best">EN İYİ PUAN</span> <b data-d="best">—</b></span>
+                <span><span data-i18n="daily.streak">SERİ</span> <b data-d="streak">0</b></span>
+              </div>
+              <div class="daily-card__status" data-d="status"></div>
+              <button type="button" id="btn-daily-start" class="lp-flat-btn lp-flat-btn--ochre" data-i18n="daily.start">MEYDAN OKUMAYA BAŞLA</button>
+            </div>
+
             <div class="lp-menu__quick-row">
               <button type="button" id="btn-start-direct" class="lp-flat-btn lp-flat-btn--ochre" title="Ana Üssü atlayıp doğrudan seçili sefer haritasına çık">
                 HIZLI SEFERE ÇIK
@@ -1348,6 +1364,13 @@
               <div class="lp-cell"><div class="lp-cell__k">İTİBAR</div><div class="lp-cell__v" id="es-rep">50</div></div>
               <div class="lp-cell"><div class="lp-cell__k">UNVAN</div><div class="lp-cell__v" id="es-rank" style="font-size:18px;line-height:1.4">Lider</div></div>
               <div class="lp-cell"><div class="lp-cell__k">SÜRE</div><div class="lp-cell__v" id="es-time">00:00</div></div>
+            </div>
+
+            <div id="end-daily" class="end-daily hidden">
+              <span class="lp-chip lp-chip--dark" data-i18n="daily.title">GÜNLÜK MEYDAN OKUMA</span>
+              <span class="end-daily__score"><span data-i18n="daily.score">PUAN</span> <b data-d="score">0</b></span>
+              <span class="end-daily__best" data-d="best"></span>
+              <span class="end-daily__reward" data-d="reward"></span>
             </div>
 
             <div id="end-loot-summary" class="end-loot-summary lp-death__loot"></div>

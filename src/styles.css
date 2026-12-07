@@ -5674,3 +5674,92 @@ body.lp-cb .horde-vignette {
   outline-offset: 2px;
   box-shadow: 0 0 0 6px rgba(242, 210, 58, 0.35) !important;
 }
+
+/* ---------- Günlük meydan okuma (Faz 4.6) ---------- */
+.daily-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 2px dashed var(--ochre);
+  border-radius: var(--radius-md);
+  background: #fff8e4;
+}
+.daily-card.is-done {
+  border-style: solid;
+  border-color: var(--pine);
+}
+.daily-card__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.daily-card__date {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.daily-card__level {
+  font-weight: 800;
+  font-size: 14px;
+}
+.daily-card__mods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.daily-mod {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--slate-dark);
+  color: var(--paper);
+  font-size: 11px;
+  cursor: help;
+}
+.daily-card__stats {
+  display: flex;
+  gap: 16px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+}
+.daily-card__stats b {
+  color: var(--ink);
+  font-size: 13px;
+}
+.daily-card__status {
+  font-size: 11.5px;
+  color: var(--ink-soft);
+}
+.end-daily {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 8px 0;
+  padding: 8px 12px;
+  border: 2px solid var(--ochre);
+  border-radius: var(--radius-md);
+  background: #fff8e4;
+  color: var(--ink);
+}
+.end-daily.hidden {
+  display: none;
+}
+.end-daily__score b {
+  font-size: 20px;
+}
+.end-daily__best {
+  font-weight: 700;
+  color: var(--teal-deep);
+}
+.end-daily__reward {
+  font-size: 12px;
+  color: var(--ink-soft);
+}

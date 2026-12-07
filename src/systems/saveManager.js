@@ -110,6 +110,8 @@ export function createDefaultSaveState() {
     bestTimes: {},
     // Bölüm başına en iyi yıldız sayısı 0–3 (Faz 4.11)
     bestStars: {},
+    // Bulunan telsiz kayıtları (Faz 6.5)
+    radioLogs: [],
     // Günlük meydan okuma (Faz 4.6)
     daily: createDefaultDaily(),
   };
@@ -240,6 +242,9 @@ function sanitizeSaveState(raw) {
       if (raw.stats[key] !== undefined) base.stats[key] = nonNeg(raw.stats[key]);
     }
     if (raw.stats.bestReputation === undefined) base.stats.bestReputation = 50;
+  }
+  if (Array.isArray(raw.radioLogs)) {
+    base.radioLogs = Array.from(new Set(raw.radioLogs.filter((id) => typeof id === 'string' && /^log_\d{1,3}$/.test(id)))).slice(0, 100);
   }
   if (raw.achievements && typeof raw.achievements === 'object') {
     for (const [id, ts] of Object.entries(raw.achievements)) {
@@ -473,6 +478,15 @@ export class SaveManager {
     const n = Math.max(0, Math.min(3, Math.round(Number(stars) || 0)));
     if (n > prev) this.state.bestStars[levelId] = n;
     return { prev, best: Math.max(prev, n), improved: n > prev };
+  }
+
+  /** Telsiz kaydını arşive ekler ve hemen kaydeder. Yeni bulunduysa true döner. */
+  addRadioLog(id) {
+    if (typeof id !== 'string' || !/^log_\d{1,3}$/.test(id)) return false;
+    if (this.state.radioLogs.includes(id)) return false;
+    this.state.radioLogs.push(id);
+    this.save();
+    return true;
   }
 
   /** Tüm bölümlerdeki toplam en iyi yıldız */

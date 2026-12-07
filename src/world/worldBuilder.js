@@ -48,6 +48,7 @@ import {
   createStump,
   createSolarBollard,
   createSupplyPickup,
+  createRadioLog,
   createExtractionPad,
   createSafeOutpost,
   createMilitaryBase,
@@ -878,6 +879,23 @@ export function buildWorld(scene, options = {}) {
       collected: false,
       bonusFoot: false,
     });
+  }
+
+  // Telsiz kayıtları (Faz 6.5): yolun belli oranlarında, yol kenarından biraz içeride
+  for (const log of cfgIn.radioLogs || []) {
+    const z = WORLD.START_Z + (goalZ - WORLD.START_Z) * Math.min(0.95, Math.max(0.05, log.frac));
+    const halfW = getTrailHalfWidth(z);
+    let side = log.side || 1;
+    let px = trailOffsetToWorldX(z, side * (halfW + 3.4));
+    if (isInWaterFeature(px, z, 2.8)) {
+      side = -side;
+      px = trailOffsetToWorldX(z, side * (halfW + 3.4));
+    }
+    const py = getTerrainHeight(px, z);
+    const mesh = createRadioLog();
+    mesh.position.set(px, py, z);
+    addToChunk(mesh, z);
+    pickups.push({ id: log.id, type: 'radio', logId: log.id, x: px, z, baseY: py, mesh, collected: false, bonusFoot: false });
   }
 
   sideTrails.forEach((st, idx) => {

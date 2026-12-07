@@ -6,6 +6,7 @@
 //   ctx.save  — kayıt durumu (completedLevels, tutorialDone, …)
 //   ctx.run   — yalnızca sefer bittiğinde: { outcome, rescued, difficulty, usedCheckpoint, … }
 // Ad ve açıklamalar i18n'den gelir: ach.<id>.name / ach.<id>.desc
+import { RADIO_LOGS } from './radioLogs.js';
 import { LEVELS } from './progressionCatalog.js';
 
 const won = (run) => run && (run.outcome === 'completed' || run.outcome === 'extracted');
@@ -77,6 +78,7 @@ export const ACHIEVEMENTS = [
     value: (c) => (c.save.completedLevels?.includes('level_4') ? 1 : 0),
   },
   { id: 'nightmare_clear', icon: 'horde', target: 1, value: (c) => c.life.nightmareClears || 0 },
+  { id: 'archivist', icon: 'audio', target: RADIO_LOGS.length, value: (c) => c.save.radioLogs?.length || 0 },
 ];
 
 /** Bağlama göre yeni açılan başarımların listesini döner (zaten açık olanlar atlanır). */

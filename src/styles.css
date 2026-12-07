@@ -6628,3 +6628,56 @@ body.lp-reduce-motion .end-star.is-pop {
   animation: none;
   padding: 40px 0 90px;
 }
+
+/* Telsiz arşivi (Faz 6.5) */
+.archive-hint {
+  margin: -4px 0 8px;
+  font-size: 12px;
+  opacity: 0.75;
+}
+.archive-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.archive-item {
+  padding: 7px 10px;
+  font-size: 13px;
+  background: rgba(30, 36, 31, 0.06);
+  border: 2px dashed rgba(30, 36, 31, 0.25);
+  border-radius: 8px;
+  opacity: 0.7;
+}
+div.archive-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.archive-item.is-found {
+  background: rgba(255, 176, 74, 0.14);
+  border: 2px solid rgba(255, 154, 31, 0.6);
+  opacity: 1;
+}
+.archive-item summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  cursor: pointer;
+}
+.archive-item__no {
+  font-family: ui-monospace, Consolas, monospace;
+  font-weight: 800;
+  opacity: 0.6;
+}
+.archive-item__from {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  opacity: 0.65;
+}
+.archive-item p {
+  margin: 8px 0 2px;
+  line-height: 1.5;
+  font-style: italic;
+}

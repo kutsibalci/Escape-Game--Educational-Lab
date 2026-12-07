@@ -110,7 +110,7 @@ electron/             Masaüstü sarmalayıcı
 - Her iş kendi dalında yapılır (`faz-1-hatalar`, `faz-2-performans` …) ve **bu fork'un içinde** PR ile `main`'e alınır.
 - PR açarken hedef her zaman bu fork'tur:
   ```bash
-  gh pr create --repo kutsibalci/Escape-Game--Educational-Lab --base main
+  gh pr create --repo kutsibalci/Last-Pulse --base main
   ```
 - Ana depodaki yenilikleri almak için:
   ```bash

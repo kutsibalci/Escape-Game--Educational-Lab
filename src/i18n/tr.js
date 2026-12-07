@@ -82,6 +82,15 @@ export default {
   'a11y.colorStd': 'STANDART',
   'a11y.colorCb': 'RENK KÖRÜ',
   'a11y.colorHint': 'Kırmızı/yeşil yerine turuncu/mavi uyarı renkleri',
+  'a11y.touch': 'Dokunmatik Kontroller',
+  'a11y.touchHint': 'Ekranda sanal çubuk ve eylem düğmeleri (telefon / tablet)',
+  'a11y.touchAuto': 'OTOMATİK',
+
+  // Dokunmatik kontroller (Faz 4.8)
+  'touch.interact': 'ETKİLEŞ',
+  'touch.repair': 'TAMİR',
+  'touch.fire': 'ATEŞ',
+  'touch.rotate': 'Daha rahat oynamak için cihazı yatay çevir',
 
   // İlk oyun öğreticisi (Faz 4.3)
   'tut.tag': 'ÖĞRETİCİ',
@@ -102,6 +111,9 @@ export default {
   'tut.goal.body': 'Amacın tahliye noktasına varmak. Üstteki hedef şeridi ve sağ alttaki bayrak kalan mesafeyi gösterir.',
   'tut.pause.title': 'Duraklat',
   'tut.pause.body': 'ESC ya da P ile oyunu durdur; yetenekler, tuş atamaları ve ayarlar oradadır.',
+  'tut.drive.bodyTouch': 'Ekranın sol yarısına dokunup sürükle: yukarı gaz, aşağı fren ya da geri, sağa-sola direksiyon. Sürü sen yola çıkana kadar bekliyor.',
+  'tut.nitro.bodyTouch': 'Sol alttaki NİTRO kartını basılı tutarak kısa süreli hız patlaması yap. Nitro sol paneldeki mavi çubuktan harcanır ve zamanla dolar.',
+  'tut.pause.bodyTouch': 'Sol üstteki DURDUR düğmesiyle oyunu durdur; yetenekler ve ayarlar oradadır.',
 
   // Başarımlar & istatistikler (Faz 4.4)
   'ach.pill': 'BAŞARIMLAR',

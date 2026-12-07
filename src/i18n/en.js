@@ -82,6 +82,15 @@ export default {
   'a11y.colorStd': 'STANDARD',
   'a11y.colorCb': 'COLORBLIND',
   'a11y.colorHint': 'Orange/blue warning colors instead of red/green',
+  'a11y.touch': 'Touch Controls',
+  'a11y.touchHint': 'On-screen stick and action buttons (phone / tablet)',
+  'a11y.touchAuto': 'AUTO',
+
+  // Touch controls (Phase 4.8)
+  'touch.interact': 'USE',
+  'touch.repair': 'REPAIR',
+  'touch.fire': 'FIRE',
+  'touch.rotate': 'Turn your device sideways for a better experience',
 
   // First-game tutorial (Phase 4.3)
   'tut.tag': 'TUTORIAL',
@@ -102,6 +111,9 @@ export default {
   'tut.goal.body': 'Your goal is the extraction point. The goal strip at the top and the flag at the bottom right show the distance left.',
   'tut.pause.title': 'Pause',
   'tut.pause.body': 'Press ESC or P to pause; skills, key bindings and settings are all there.',
+  'tut.drive.bodyTouch': 'Touch and drag on the left half of the screen: up to accelerate, down to brake or reverse, left/right to steer. The horde waits until you hit the road.',
+  'tut.nitro.bodyTouch': 'Hold the NITRO card at the bottom left for a short burst of speed. It drains the blue bar on the left panel and refills over time.',
+  'tut.pause.bodyTouch': 'Tap PAUSE at the top left to pause; skills and settings are all there.',
 
   // Achievements & stats (Phase 4.4)
   'ach.pill': 'ACHIEVEMENTS',

@@ -5763,3 +5763,192 @@ body.lp-cb .horde-vignette {
   font-size: 12px;
   color: var(--ink-soft);
 }
+
+/* ---------- Dokunmatik kontroller (Faz 4.8) ---------- */
+.touch-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9; /* HUD'un (10) altında: HUD düğmeleri kendi dokunuşlarını alır */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.touch-layer.hidden,
+.touch-stick.hidden,
+.touch-btn.hidden,
+.touch-rotate.hidden {
+  display: none;
+}
+.touch-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.touch-zone--move {
+  left: 0;
+  width: 45%;
+}
+.touch-zone--look {
+  right: 0;
+  width: 55%;
+}
+.touch-stick {
+  position: fixed;
+  width: 120px;
+  height: 120px;
+  margin: -60px 0 0 -60px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  background: rgba(20, 28, 34, 0.28);
+  pointer-events: none;
+}
+.touch-stick__knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  border: 2px solid var(--ink);
+  transform: translate(-50%, -50%);
+}
+.touch-actions {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  top: 46%; /* üst şerit ile sağ alttaki radar arasında */
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.touch-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: rgba(244, 236, 216, 0.9);
+  color: var(--ink);
+  font: inherit;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  box-shadow: 0 3px 0 var(--ink);
+  touch-action: none;
+}
+.touch-btn--main {
+  width: 70px;
+  height: 70px;
+  font-size: 10px;
+}
+.touch-btn.is-ready {
+  background: var(--ochre);
+  color: #fff;
+  animation: touchPulse 1.1s ease-in-out infinite;
+}
+.touch-btn.is-down {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+@keyframes touchPulse {
+  50% {
+    box-shadow: 0 3px 0 var(--ink), 0 0 0 7px rgba(230, 170, 40, 0.35);
+  }
+}
+body.lp-reduce-motion .touch-btn.is-ready {
+  animation: none;
+}
+/* Yatay telefon gibi kısa ekranlar */
+@media (max-height: 480px) {
+  .touch-actions {
+    gap: 7px;
+  }
+  .touch-btn {
+    width: 48px;
+    height: 48px;
+    font-size: 8px;
+  }
+  .touch-btn--main {
+    width: 60px;
+    height: 60px;
+    font-size: 9px;
+  }
+}
+.touch-rotate {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 80vw;
+  padding: 10px 16px;
+  background: var(--slate-dark);
+  color: var(--paper);
+  border: 2px solid var(--ochre);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 800;
+  pointer-events: none;
+}
+/* Dokunmatikte klavye harfleri anlamsız */
+body.lp-touch .hud .key-tag,
+body.lp-touch .hud .skill-keycap,
+body.lp-touch .hud .dock-sub {
+  display: none;
+}
+/* Üs ve kulübede duraklatma ESC/P ile açılıyor; dokunmatikte tuş olmadığı için
+   DURDUR düğmesi orada da görünür */
+body.lp-touch .hud.is-base-mode #btn-pause,
+body.lp-touch .hud.is-cabin-mode #btn-pause {
+  display: inline-flex !important;
+}
+
+/* Yatay telefonda ana menü: dar ekran düzeni (menü üstte, kart altta) kartı ~36 px'e
+   sıkıştırıyordu; kısa yatay ekranda menü solda, kaydırılabilir kart sağda durur. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .lp-start-screen > .lp-menu__body {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 14px;
+    padding: 4px 0;
+  }
+  .lp-start-screen .lp-menu__nav {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 7px;
+    padding-top: 0;
+    width: 40%;
+    flex: none;
+  }
+  .lp-start-screen .lp-menu__nav .lp-btn {
+    height: 36px;
+    width: 100%;
+  }
+  .lp-start-screen .lp-menu__card {
+    width: auto;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    align-self: stretch;
+  }
+  .lp-start-screen .lp-logo-img {
+    width: 130px;
+  }
+  .lp-start-screen .lp-menu__ecg {
+    display: none;
+  }
+}

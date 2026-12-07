@@ -55,6 +55,10 @@ export class CameraRig {
   }
 
   shake(intensity = 0.45, duration = 0.25) {
+    // Erişilebilirlik: 1 = tam, 0.4 = az, 0 = kapalı
+    const scale = this.shakeScale ?? 1;
+    if (scale <= 0) return;
+    intensity *= scale;
     this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
     this.shakeTime = Math.max(this.shakeTime, duration);
   }

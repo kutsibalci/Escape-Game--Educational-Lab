@@ -5334,3 +5334,65 @@ kbd {
 .lp-pause-screen.is-hub-pause #btn-pause-replay-intro {
   display: none !important;
 }
+
+/* ---------- Erişilebilirlik (Faz 4.2) ---------- */
+:root {
+  --lp-ui-zoom: 1;
+  --lp-hud-zoom: 1;
+}
+#hud {
+  zoom: var(--lp-hud-zoom);
+}
+.overlay,
+.garage-overlay,
+.lp-start-screen > .lp-menu__top,
+.lp-start-screen > .lp-menu__body,
+.lp-start-screen > .lp-menu__foot {
+  zoom: var(--lp-ui-zoom);
+}
+
+.lp-set-subhead {
+  margin: 6px 0 0;
+  font-size: 11px;
+  letter-spacing: 1.4px;
+  color: #6b7563;
+}
+
+/* Hareketi azalt: titreşen / yanıp sönen efektler durur (işletim sistemi tercihi de uyulur) */
+body.lp-reduce-motion *,
+body.lp-reduce-motion *::before,
+body.lp-reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+body.lp-reduce-motion .horde-vignette.active {
+  opacity: 0.75;
+}
+@media (prefers-reduced-motion: reduce) {
+  body *,
+  body *::before,
+  body *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* Renk körlüğü dostu: kırmızı ↔ yeşil yerine turuncu ↔ mavi */
+body.lp-cb {
+  --alert: #f07c0a;
+  --alert-deep: #b85a00;
+}
+body.lp-cb .f-moss,
+body.lp-cb .f-pine {
+  background: #2f7fd6;
+}
+body.lp-cb .horde-vignette {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(240, 124, 10, 0) 52%,
+    rgba(240, 124, 10, 0.28) 78%,
+    rgba(120, 40, 160, 0.6) 100%
+  );
+}

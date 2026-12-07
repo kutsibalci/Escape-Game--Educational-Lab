@@ -710,6 +710,7 @@ class VadiKacisiGame {
       this.baseDiscoveryCinematic.resize(window.innerWidth, window.innerHeight);
       this.renderer.setSize(window.innerWidth, window.innerHeight);
       this._pauseRendered = false;
+      this._applyUiScale();
     });
 
     window.addEventListener('keydown', (e) => {
@@ -1070,6 +1071,19 @@ class VadiKacisiGame {
       btn.addEventListener('click', () => this._applyLanguage(btn.dataset.lang, true));
     });
     this._syncLanguageUI();
+    // Erişilebilirlik (Faz 4.2)
+    const a11yGroups = [
+      ['#lp-set-shake', 'shake', (v) => ({ shake: Number(v) })],
+      ['#lp-set-motion', 'motion', (v) => ({ reduceMotion: v === '1' })],
+      ['#lp-set-uiscale', 'scale', (v) => ({ uiScale: Number(v) })],
+      ['#lp-set-color', 'color', (v) => ({ colorMode: v })],
+    ];
+    for (const [sel, key, toPatch] of a11yGroups) {
+      document.querySelectorAll(`${sel} button`).forEach((btn) => {
+        btn.addEventListener('click', () => this._applyAccessibility(toPatch(btn.dataset[key])));
+      });
+    }
+    this._applyAccessibility(null);
     document.querySelectorAll('#lp-set-eng button').forEach((btn) => {
       btn.addEventListener('click', () => {
         const eng = btn.dataset.eng;
@@ -3887,6 +3901,54 @@ class VadiKacisiGame {
       this.showToast(t('lang.changed'));
     }
     this._syncLanguageUI();
+  }
+
+  /**
+   * Erişilebilirlik ayarlarını uygular. `patch` verilirse önce kayda yazılır;
+   * null ise kayıttaki değerler (açılışta) uygulanır.
+   */
+  _applyAccessibility(patch) {
+    const a = patch ? this.saveManager.setAccessibility(patch) : this.saveManager.state.accessibility;
+    this.cameraRig.shakeScale = a.shake;
+    if (a.shake === 0) this.cameraRig.shakeIntensity = 0;
+    document.body.classList.toggle('lp-reduce-motion', a.reduceMotion);
+    document.body.classList.toggle('lp-cb', a.colorMode === 'cb');
+    this._applyUiScale();
+    const mark = (sel, key, val) =>
+      document.querySelectorAll(`${sel} button`).forEach((b) => b.classList.toggle('is-on', b.dataset[key] === val));
+    mark('#lp-set-shake', 'shake', String(a.shake));
+    mark('#lp-set-motion', 'motion', a.reduceMotion ? '1' : '0');
+    mark('#lp-set-uiscale', 'scale', String(a.uiScale));
+    mark('#lp-set-color', 'color', a.colorMode);
+  }
+
+  /**
+   * Arayüz büyütmesi, pencereye sığacak kadarla sınırlanır: HUD ~1000 px genişliğe
+   * tasarlandığı için dar pencerede büyütülünce pusula ve sayaçlar çakışır. Ana menü
+   * için ayrıca son menü düğmesinin alt çubuğa değip değmediği ölçülür.
+   */
+  _applyUiScale() {
+    const wanted = this.saveManager.state.accessibility?.uiScale ?? 1;
+    const fit = Math.max(1, Math.min(window.innerWidth / 1000, window.innerHeight / 640));
+    const zoom = Math.min(wanted, fit);
+    const root = document.documentElement.style;
+    root.setProperty('--lp-hud-zoom', zoom.toFixed(3));
+    root.setProperty('--lp-ui-zoom', this._fitMenuZoom(zoom).toFixed(3));
+  }
+
+  _fitMenuZoom(zoom) {
+    const nav = document.querySelector('.lp-menu__nav');
+    const foot = document.querySelector('.lp-menu__foot');
+    const last = nav?.lastElementChild;
+    if (!last || !foot) return zoom;
+    const root = document.documentElement.style;
+    for (let z = zoom; z > 1; z -= 0.05) {
+      root.setProperty('--lp-ui-zoom', z.toFixed(3));
+      const a = last.getBoundingClientRect();
+      const b = foot.getBoundingClientRect();
+      if (a.height === 0 || b.top - a.bottom >= 8) return z; // menü görünmüyorsa ölçme
+    }
+    return 1;
   }
 
   _syncLanguageUI() {

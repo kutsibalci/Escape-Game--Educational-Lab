@@ -67,4 +67,19 @@ export default {
   'save.corrupt': 'Save file could not be read; the broken save was backed up and a new one started.',
   'save.newer': 'This save comes from a newer version; it was backed up and compatible data loaded.',
   'lang.changed': 'Language: English',
+
+  // Accessibility
+  'a11y.head': 'ACCESSIBILITY',
+  'a11y.shake': 'Screen Shake',
+  'a11y.shakeFull': 'ON',
+  'a11y.shakeLow': 'LOW',
+  'a11y.shakeOff': 'OFF',
+  'a11y.motion': 'Reduce Motion',
+  'a11y.off': 'OFF',
+  'a11y.on': 'ON',
+  'a11y.uiScale': 'Interface Size',
+  'a11y.color': 'Color Mode',
+  'a11y.colorStd': 'STANDARD',
+  'a11y.colorCb': 'COLORBLIND',
+  'a11y.colorHint': 'Orange/blue warning colors instead of red/green',
 };

@@ -18,6 +18,25 @@ const BACKUP_KEY = 'vadi_kacisi_save_v1_yedek';
 export const SAVE_VERSION = 1;
 const SUPPORTED_LANGUAGES = ['tr', 'en'];
 
+// Erişilebilirlik seçenekleri (ayarlar ekranındaki düğmelerle birebir)
+export const SHAKE_LEVELS = [1, 0.4, 0];
+export const UI_SCALES = [1, 1.15, 1.3];
+export const COLOR_MODES = ['standard', 'cb'];
+
+function createDefaultAccessibility() {
+  return { shake: 1, reduceMotion: false, uiScale: 1, colorMode: 'standard' };
+}
+
+function sanitizeAccessibility(raw) {
+  const a = createDefaultAccessibility();
+  if (!raw || typeof raw !== 'object') return a;
+  if (SHAKE_LEVELS.includes(raw.shake)) a.shake = raw.shake;
+  a.reduceMotion = raw.reduceMotion === true;
+  if (UI_SCALES.includes(raw.uiScale)) a.uiScale = raw.uiScale;
+  if (COLOR_MODES.includes(raw.colorMode)) a.colorMode = raw.colorMode;
+  return a;
+}
+
 /**
  * Eski sürüm kayıtları güncel biçime taşır. Yeni alan eklenip eskisi değiştiğinde
  * buraya `if (v < 2) { ...; v = 2; }` biçiminde bir adım eklenir.
@@ -52,6 +71,7 @@ export function createDefaultSaveState() {
     difficulty: 'normal',
     graphicsQuality: 'medium',
     language: 'tr',
+    accessibility: createDefaultAccessibility(),
     baseUnlocked: false,
     baseLevel: 1,
     materials: createEmptyMaterials(DEFAULT_STARTER_MATERIALS),
@@ -88,6 +108,7 @@ function sanitizeSaveState(raw) {
   if (SUPPORTED_LANGUAGES.includes(raw.language)) {
     base.language = raw.language;
   }
+  base.accessibility = sanitizeAccessibility(raw.accessibility);
   base.version = SAVE_VERSION;
   base.baseLevel = Math.min(maxBaseLv, Math.max(1, Math.floor(Number(raw.baseLevel) || 1)));
   base.materials = createEmptyMaterials(raw.materials || DEFAULT_STARTER_MATERIALS);
@@ -308,6 +329,13 @@ export class SaveManager {
     this.state.difficulty = id;
     this.save();
     return true;
+  }
+
+  /** Erişilebilirlik ayarlarından yalnızca verilen alanları değiştirir. */
+  setAccessibility(patch = {}) {
+    this.state.accessibility = sanitizeAccessibility({ ...this.state.accessibility, ...patch });
+    this.save();
+    return this.state.accessibility;
   }
 
   setLanguage(id) {

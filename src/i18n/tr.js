@@ -67,4 +67,19 @@ export default {
   'save.corrupt': 'Kayıt dosyası okunamadı; bozuk kaydın yedeği alındı ve yeni kayıt başlatıldı.',
   'save.newer': 'Kayıt daha yeni bir sürümden geliyor; yedeği alındı, uyumlu alanlar yüklendi.',
   'lang.changed': 'Dil: Türkçe',
+
+  // Erişilebilirlik
+  'a11y.head': 'ERİŞİLEBİLİRLİK',
+  'a11y.shake': 'Ekran Sarsıntısı',
+  'a11y.shakeFull': 'AÇIK',
+  'a11y.shakeLow': 'AZ',
+  'a11y.shakeOff': 'KAPALI',
+  'a11y.motion': 'Hareketi Azalt',
+  'a11y.off': 'KAPALI',
+  'a11y.on': 'AÇIK',
+  'a11y.uiScale': 'Arayüz Boyutu',
+  'a11y.color': 'Renk Modu',
+  'a11y.colorStd': 'STANDART',
+  'a11y.colorCb': 'RENK KÖRÜ',
+  'a11y.colorHint': 'Kırmızı/yeşil yerine turuncu/mavi uyarı renkleri',
 };

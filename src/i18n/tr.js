@@ -358,4 +358,11 @@ export default {
   'log.log_8.body': "Bağışık örnek bulundu, ilk dozlar hazır. Ama NABIZ durmadı: vadinin ötesinden başka sinyaller geliyor. Bu kaydı dinliyorsan, yalnız değilsin. Bu bir son değil, bir başlangıç.",
   'ach.archivist.name': "Arşivci",
   'ach.archivist.desc': "Tüm telsiz kayıtlarını bul.",
+  'log.signal': "Telsiz sinyali: yolun {side}, {where}",
+  'log.dir.left': "solunda",
+  'log.dir.right': "sağında",
+  'log.dir.center': "üstünde",
+  'log.dir.ahead': "biraz ileride",
+  'log.dir.near': "çok yakında",
+  'perf.hint': "Oyun yavaş çalışıyor (~{fps} FPS). AYARLAR > Grafik'i DÜŞÜK yapmayı dene.",
 };

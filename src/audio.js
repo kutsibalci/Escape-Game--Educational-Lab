@@ -1863,6 +1863,21 @@ export class SoundFX {
     }
   }
 
+  /** Sürü yaklaşıyor uyarısı: iki kalp atışı + boğuk hırıltı */
+  playHordeWarning() {
+    this._beep({ type: 'sine', f0: 92, f1: 58, duration: 0.14, gain: 0.22 });
+    this._beep({ type: 'sine', f0: 86, f1: 52, duration: 0.16, gain: 0.2, delay: 0.2 });
+    this.playNoiseBurst({ duration: 0.5, gain: 0.07, filterFreq: 420, filterType: 'lowpass', delay: 0.1 });
+    this._playSample('zombieVoice', {
+      gain: 0.22,
+      playbackRate: 0.82,
+      offset: 0.2,
+      duration: 1.1,
+      fadeIn: 0.05,
+      fadeOut: 0.3,
+    });
+  }
+
   playHowlerScream() {
     this._beep({ type: 'sawtooth', f0: 320, f1: 880, duration: 0.28, gain: 0.12 });
     this._beep({ type: 'sawtooth', f0: 880, f1: 420, duration: 0.34, gain: 0.11, delay: 0.22 });

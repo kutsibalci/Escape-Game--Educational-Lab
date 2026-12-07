@@ -341,6 +341,14 @@ class VadiKacisiGame {
     this._syncMenuMetaUI();
     this._applyTimeLightingState(this.timeOfDay.state, 1.0);
 
+    if (this.saveManager.loadIssue) {
+      const msg =
+        this.saveManager.loadIssue === 'newer'
+          ? 'Kayıt daha yeni bir sürümden geliyor; yedeği alındı, uyumlu alanlar yüklendi.'
+          : 'Kayıt dosyası okunamadı; bozuk kaydın yedeği alındı ve yeni kayıt başlatıldı.';
+      setTimeout(() => this.showToast(msg, 'horde'), 1500);
+    }
+
     this.clock = new THREE.Clock();
     this._loop();
   }
@@ -366,6 +374,7 @@ class VadiKacisiGame {
       wpRepairLabel: document.getElementById('wp-repair-label'),
       hudFxLayer: document.getElementById('hud-fx-layer'),
       boostVignette: document.getElementById('boost-vignette'),
+      hordeVignette: document.getElementById('horde-vignette'),
       toastBox: document.getElementById('toast-box'),
       npcChatterBox: document.getElementById('npc-chatter-box'),
       npcSubtitleBar: document.getElementById('npc-subtitle-bar'),
@@ -799,8 +808,13 @@ class VadiKacisiGame {
         this.closeCabinWorkshop();
         return;
       }
+      if (this.state === 'hub_paused') {
+        if (e.code === 'KeyP' || e.code === 'Escape') this.togglePause();
+        return;
+      }
       if (this.state === 'cabin') {
-        if (e.code === 'KeyF') this.tryInteractCabinContext();
+        if (e.code === 'KeyP' || e.code === 'Escape') this.togglePause();
+        else if (e.code === 'KeyF') this.tryInteractCabinContext();
         else if (e.code === 'KeyC') this.toggleCamera();
         else if (e.code === 'KeyM') this.toggleMute();
         return;
@@ -1926,6 +1940,29 @@ class VadiKacisiGame {
     });
   }
 
+  /**
+   * Sürü uyarısı: sürü önü ya da peşteki sürü zombilerinden en yakını WARN_DIST içine
+   * girince ekran kenarı kırmızı titrer, bir kez ses + bildirim çalar.
+   */
+  _updateHordeWarning(focusPos) {
+    let threat = this.hordeZ - focusPos.z;
+    const zs = this.zombies.zombies;
+    for (let i = 0; i < zs.length; i++) {
+      const z = zs[i];
+      if (!z.isHordePack || z.state !== 'chase') continue;
+      const d = Math.hypot(z.pos.x - focusPos.x, z.pos.z - focusPos.z);
+      if (d < threat) threat = d;
+    }
+    this._hordeThreatDist = Math.max(0, threat);
+    if (!this._hordeWarned && threat < HORDE.WARN_DIST) {
+      this._hordeWarned = true;
+      this.sound.playHordeWarning();
+      this.showToast('SÜRÜ YAKLAŞIYOR!', 'horde');
+    } else if (this._hordeWarned && threat > HORDE.WARN_DIST + 15) {
+      this._hordeWarned = false;
+    }
+  }
+
   /** Düşük grafikte görüş mesafesi sisin bittiği yerde kesilir (ötesi zaten sis rengine gömülü). */
   _applyDrawDistance() {
     const farTarget =
@@ -2016,6 +2053,7 @@ class VadiKacisiGame {
     this.ui.hud.classList.add('hidden');
     this.ui.hud.classList.remove('is-base-mode', 'is-cabin-mode');
     this.ui.pauseOverlay.classList.add('hidden');
+    this.ui.pauseOverlay.classList.remove('is-hub-pause');
     this.ui.endOverlay.classList.add('hidden');
     this.ui.choiceModal.classList.add('hidden');
     this.ui.garageOverlay.classList.add('hidden');
@@ -2243,11 +2281,18 @@ class VadiKacisiGame {
   }
 
   togglePause() {
+    if (this.state === 'base' || this.state === 'cabin' || this.state === 'hub_paused') {
+      this._toggleHubPause();
+      return;
+    }
     if (this.state === 'playing') {
+      this.ui.pauseOverlay.classList.remove('is-hub-pause');
       this.state = 'paused';
       this.fpLook?.sync();
       this._clearInput();
       if (this.ui.boostVignette) this.ui.boostVignette.classList.remove('active');
+      this.ui.hordeVignette?.classList.remove('active', 'critical');
+    this.ui.hordeVignette?.classList.remove('active', 'critical');
       this.sound.updateEngine(0, false, false);
       this.sound.setBgmActive(false);
       this.ui.pauseZone.textContent = `Bölge: ${this.currentZoneName}`;
@@ -2264,6 +2309,25 @@ class VadiKacisiGame {
       this.sound.setBgmActive(true, { ducked: false });
       this.ui.pauseOverlay.classList.add('hidden');
       this._syncPauseButton();
+    }
+  }
+
+  /** Üs ve kulübede ESC/P: ses ayarları + ana menü (sefere ait düğmeler gizli). */
+  _toggleHubPause() {
+    if (this.state === 'base' || this.state === 'cabin') {
+      this._hubPauseFrom = this.state;
+      this.state = 'hub_paused';
+      this._clearInput();
+      this.fpLook?.sync();
+      this.sound.updateEngine(0, false, false);
+      this._syncPauseAudioUI();
+      this.ui.pauseOverlay.classList.add('is-hub-pause');
+      this.ui.pauseOverlay.classList.remove('hidden');
+    } else if (this.state === 'hub_paused') {
+      this.state = this._hubPauseFrom || 'base';
+      this.ui.pauseOverlay.classList.add('hidden');
+      this.ui.pauseOverlay.classList.remove('is-hub-pause');
+      this.fpLook?.sync();
     }
   }
 
@@ -3052,6 +3116,7 @@ class VadiKacisiGame {
     this.sound.unlock();
     this._clearInput();
     if (this.ui.boostVignette) this.ui.boostVignette.classList.remove('active');
+    this.ui.hordeVignette?.classList.remove('active', 'critical');
     this.garageReturnState = fromState;
     this.garageCockpitPreview = false;
     this.garageWideView = false;
@@ -3529,6 +3594,11 @@ class VadiKacisiGame {
     this._dialogueCamInit = false;
     this._exitDialogueFocus(false);
     this.hordeZ = HORDE.START_Z;
+    this._hordeHold = HORDE.START_GRACE;
+    this._hordeHoldOriginZ = null;
+    this._hordeWarned = false;
+    this._hordeThreatDist = Infinity;
+    this._runCounted = false;
     this.runTime = 0;
     this.zombieVoiceTimer = 1.8;
     this.waterfallMistTimer = 0;
@@ -3654,7 +3724,29 @@ class VadiKacisiGame {
       ownedUpgrades: Array.from(this.ownedUpgrades),
       selectedUpgrades: { ...this.selectedUpgrades },
       petDog: this.petDogs ? this.petDogs.getSnapshot() : null,
+      // Kontrol noktasından sonra toplanan eşyalar / kurtarılan NPC'ler geri dönüşte yeniden çıksın
+      collectedPickups: this.world.pickups.filter((p) => p.collected),
+      resolvedEncounters: this.survivors.encounters.filter((e) => e.resolved),
     };
+  }
+
+  _restoreWorldToCheckpoint(cp) {
+    const keptPickups = new Set(cp.collectedPickups || []);
+    for (const p of this.world.pickups) {
+      if (p.collected && !keptPickups.has(p)) {
+        p.collected = false;
+        p.mesh.visible = true;
+      }
+    }
+    // Enfekte reddedilenler saldırgan zombiye dönüştüğü için geri getirilmez
+    const keptEnc = new Set(cp.resolvedEncounters || []);
+    for (const enc of this.survivors.encounters) {
+      if (!enc.resolved || keptEnc.has(enc)) continue;
+      if (enc.outcome !== 'rescued' && enc.outcome !== 'left') continue;
+      enc.resolved = false;
+      enc.outcome = null;
+      if (enc.primary) enc.primary.group.visible = true;
+    }
   }
 
   respawnFromCheckpoint() {
@@ -3701,6 +3793,7 @@ class VadiKacisiGame {
     this._exitDialogueFocus(false);
     this._applyDifficultyToRun({ freshRun: false });
 
+    this._restoreWorldToCheckpoint(cp);
     this.reputation = cp.reputation;
     this.inventory = { ...cp.inventory };
     if (cp.runLoot) this.runLoot = { ...cp.runLoot };
@@ -3740,6 +3833,9 @@ class VadiKacisiGame {
       }
     });
     this.hordeZ = spawnZ + 62;
+    this._hordeHold = HORDE.RESPAWN_GRACE;
+    this._hordeHoldOriginZ = null;
+    this._hordeWarned = false;
     this.inVehicle = true;
     this._onFootAfterBreakdown = false;
     this.doorAnim = null;
@@ -6466,6 +6562,7 @@ class VadiKacisiGame {
     this._lastStealthState = '';
     this._lastContextPromptHtml = '';
     if (this.ui.boostVignette) this.ui.boostVignette.classList.remove('active');
+    this.ui.hordeVignette?.classList.remove('active', 'critical');
     if (this.ui.nitroRow) this.ui.nitroRow.classList.remove('is-nitro-full', 'is-gain-flash');
     if (this.ui.nitroReadyTag) this.ui.nitroReadyTag.classList.add('hidden');
   }
@@ -6683,7 +6780,9 @@ class VadiKacisiGame {
       rescuedNames: this.passengers.map((p) => p.name),
       reputation: this.reputation,
       runTimeSec: Math.round(this.runTime),
+      countRun: !this._runCounted,
     });
+    this._runCounted = true;
 
     // At the end of Level 1 (first clear), discover the hidden Base via 3D cinematic and enter Base!
     if (outcome === 'completed' && commitRes.newlyUnlockedBase) {
@@ -6763,6 +6862,11 @@ class VadiKacisiGame {
         this.ui.endLootSummary.innerHTML = `
           <div class="mini-head">${lootHead}</div>
           <div class="end-loot-pills">${pills}</div>
+        `;
+      } else if (this.savedCheckpoint) {
+        this.ui.endLootSummary.innerHTML = `
+          <div class="mini-head">GANİMET KONTROL NOKTASINDA BEKLİYOR</div>
+          <div>Kontrol noktasından devam edersen çantan ve ekibin o anki haline döner. Ayrılırsan bu seferdeki malzemeler kaybedilir.</div>
         `;
       } else {
         this.ui.endLootSummary.innerHTML = `
@@ -7176,6 +7280,11 @@ class VadiKacisiGame {
     const hordeGap = Math.max(0, Math.round(this.hordeZ - focusPos.z));
     setText(this.ui.hordeDist, `${hordeGap}m`);
     this.ui.hordeChip.classList.toggle('danger', hordeGap < 28);
+    if (this.ui.hordeVignette) {
+      const threat = this._hordeThreatDist ?? Infinity;
+      this.ui.hordeVignette.classList.toggle('active', threat < HORDE.WARN_DIST);
+      this.ui.hordeVignette.classList.toggle('critical', threat < HORDE.CRITICAL_DIST);
+    }
 
     // Salvage Parts counter & Crew Radio Chat button
     if (this.ui.cntParts) setText(this.ui.cntParts, `${this.inventory.parts ?? 0}`);
@@ -7257,7 +7366,7 @@ class VadiKacisiGame {
 
   _step(dt) {
     // Freeze world simulation cleanly when paused or configuring skills
-    if (this.state === 'paused' || this.state === 'skills') {
+    if (this.state === 'paused' || this.state === 'skills' || this.state === 'hub_paused') {
       this.sound.updateEngine(0, false, false);
       this._hideWorldPrompts();
       this.fpLook?.sync();
@@ -7801,9 +7910,29 @@ class VadiKacisiGame {
         (HORDE.BASE_SPEED + progress * HORDE.SPEED_PER_PROGRESS) *
         (this.activeLevelConfig?.hordeSpeedMult || levelCfg.hordeSpeedMult || 1.0) *
         (this.difficultyConfig?.hordeSpeedMult ?? 1.0);
-      this.hordeZ -= hordeSpeed * dt;
-      if (this.hordeZ - focusPos.z > HORDE.MAX_CATCHUP_GAP) {
-        this.hordeZ = focusPos.z + HORDE.MAX_CATCHUP_GAP;
+      // Başlangıçta güvenli süre: sürü birkaç saniye ya da oyuncu yola çıkana kadar bekler
+      let hordeHeld = false;
+      if (this._hordeHold > 0) {
+        // Oyuncu gaza basınca / yürüyünce hemen başlar (araç yokuşta kendiliğinden kayabildiği
+        // için mesafe yalnızca yedek koşul)
+        const acted = this.input.forward || this.input.backward || (!this.inVehicle && this.player.currentSpeed > 0.5);
+        if (this._hordeHoldOriginZ == null) {
+          this._hordeHoldOriginZ = focusPos.z;
+          this._hordeHoldAnnounced = !acted;
+          if (!acted) {
+            this.showToast(`Sürü ${Math.ceil(this._hordeHold)} sn içinde peşine düşecek — yola çık!`, 'horde');
+          }
+        }
+        this._hordeHold -= dt;
+        if (acted || Math.abs(this._hordeHoldOriginZ - focusPos.z) > HORDE.GRACE_MOVE_DIST) this._hordeHold = 0;
+        hordeHeld = this._hordeHold > 0;
+        if (!hordeHeld && this._hordeHoldAnnounced) this.showToast('Sürü harekete geçti!', 'horde');
+      }
+      if (!hordeHeld) {
+        this.hordeZ -= hordeSpeed * dt;
+        if (this.hordeZ - focusPos.z > HORDE.MAX_CATCHUP_GAP) {
+          this.hordeZ = focusPos.z + HORDE.MAX_CATCHUP_GAP;
+        }
       }
 
       this.zombies.update(
@@ -7956,8 +8085,10 @@ class VadiKacisiGame {
           targetSilent: !this.inVehicle && this.player.isSilent,
           targetInvulnerable: !this.inVehicle && this.player.isDashing,
           fireZones: this.fireRings.getActiveZones(),
+          holdHorde: hordeHeld,
         }
       );
+      this._updateHordeWarning(focusPos);
 
       // Ambient proximity zombie voices when active zombies are closing in
       this.zombieVoiceTimer -= dt;
@@ -8383,6 +8514,15 @@ class VadiKacisiGame {
       }
     }
 
+    if (this.state === 'hub_paused') {
+      this._step(dt);
+      if (!this._pauseRendered) {
+        const hubScene = this._hubPauseFrom === 'cabin' ? this.cabinInterior.scene : this.garageBase.scene;
+        this.renderer.render(hubScene, this.camera);
+        this._pauseRendered = true;
+      }
+      return;
+    }
     // Skip redundant WebGL rendering while paused or configuring skills (0% idle GPU!)
     if (this.state === 'paused' || this.state === 'skills') {
       this._step(dt);

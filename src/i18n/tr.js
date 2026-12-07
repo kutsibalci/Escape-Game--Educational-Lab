@@ -307,4 +307,8 @@ export default {
   'save.importFail.parse': "Dosya okunamadı: geçerli bir JSON değil.",
   'save.importFail.invalid': "Bu dosya bir Last Pulse kaydı değil.",
   'save.importFail.newer': "Bu kayıt oyunun daha yeni bir sürümünden; önce oyunu güncelle.",
+  'end.tipHead': "İPUCU",
+  'rec.time': "YENİ EN İYİ SÜRE {time} (önceki {prev})",
+  'rec.zombies': "YENİ REKOR: tek seferde {n} zombi (önceki {prev})",
+  'rec.rep': "YENİ REKOR İTİBAR: {n} (önceki {prev})",
 };

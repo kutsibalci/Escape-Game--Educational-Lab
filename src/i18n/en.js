@@ -307,4 +307,8 @@ export default {
   'save.importFail.parse': "Could not read the file: not valid JSON.",
   'save.importFail.invalid': "This file is not a Last Pulse save.",
   'save.importFail.newer': "This save is from a newer version of the game; update the game first.",
+  'end.tipHead': "TIP",
+  'rec.time': "NEW BEST TIME {time} (was {prev})",
+  'rec.zombies': "NEW RECORD: {n} zombies in one run (was {prev})",
+  'rec.rep': "NEW RECORD REPUTATION: {n} (was {prev})",
 };

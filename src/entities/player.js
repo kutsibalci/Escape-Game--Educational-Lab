@@ -58,6 +58,7 @@ export class PlayerCharacter {
     this.tauntCooldown = 0;
     this.tauntTimer = 0;
     this.bottleCooldown = 0;
+    this.maxBottleAmmo = BOTTLE.MAX_AMMO;
     this.bottleAmmo = BOTTLE.MAX_AMMO;
     this.fireRingCooldown = 0;
     this.fAbilityCooldown = 0;
@@ -200,6 +201,19 @@ export class PlayerCharacter {
     if (this.footLanternLight) this.footLanternLight.intensity = power * 5.5;
   }
 
+  /**
+   * Zorluk ayarını oyuncuya uygular. Her yeni seferde ve kontrol noktası
+   * dönüşünde çağrılır (oyuncu nesnesi o anlarda yeniden kurulur).
+   */
+  applyDifficulty(cfg = {}) {
+    this.difficultyDamageMult = cfg.zombieDamageMult ?? 1.0;
+    this.staminaRegenMult = cfg.staminaRegenMult ?? 1.0;
+    this.maxHealth = PLAYER.MAX_HEALTH + (cfg.maxHealthBonus || 0);
+    this.maxBottleAmmo = Math.max(1, BOTTLE.MAX_AMMO + (cfg.bottleAmmoBonus || 0));
+    this.health = Math.min(this.health, this.maxHealth);
+    this.bottleAmmo = Math.min(this.bottleAmmo, this.maxBottleAmmo);
+  }
+
   resetState() {
     this.health = this.maxHealth || PLAYER.MAX_HEALTH;
     this.stamina = PLAYER.MAX_STAMINA;
@@ -212,7 +226,7 @@ export class PlayerCharacter {
     this.tauntCooldown = 0;
     this.tauntTimer = 0;
     this.bottleCooldown = 0;
-    this.bottleAmmo = BOTTLE.MAX_AMMO;
+    this.bottleAmmo = this.maxBottleAmmo ?? BOTTLE.MAX_AMMO;
     this.fireRingCooldown = 0;
     this.fAbilityCooldown = 0;
     this.throwAnimTimer = 0;

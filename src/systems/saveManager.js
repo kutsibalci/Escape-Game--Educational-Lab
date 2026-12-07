@@ -13,6 +13,8 @@ import {
 } from '../data/progressionCatalog.js';
 
 const STORAGE_KEY = 'vadi_kacisi_save_v1';
+// Aynı bölüm tekrar bitirildiğinde verilen bölüm ödülü oranı (ilk bitiriş = 1)
+export const REPEAT_CLEAR_REWARD_SCALE = 0.25;
 
 const DEFAULT_STARTER_MATERIALS = {
   scrap: 2,
@@ -306,7 +308,14 @@ export class SaveManager {
         this.state.baseUnlocked = true;
         newlyUnlockedBase = true;
       }
-      bonusReward = createEmptyMaterials(completionReward);
+      // Bölüm ödülünün tamamı yalnızca ilk bitirişte verilir; tekrar bitirişlerde
+      // dörtte biri (aynı bölümü tekrar oynayarak sınırsız malzeme toplanmasın).
+      const rewardScale = isFirstClear ? 1 : REPEAT_CLEAR_REWARD_SCALE;
+      const scaledReward = {};
+      for (const [id, amount] of Object.entries(completionReward || {})) {
+        scaledReward[id] = Math.floor((Number(amount) || 0) * rewardScale);
+      }
+      bonusReward = createEmptyMaterials(scaledReward);
       const totalGain = addMaterials(runLoot, bonusReward);
       this.state.materials = addMaterials(this.state.materials, totalGain);
       banked = totalGain;

@@ -61,7 +61,7 @@ import {
   getPoolForMode,
   formatKeyLabel,
 } from './systems/skillLoadout.js';
-import { SaveManager } from './systems/saveManager.js';
+import { SaveManager, REPEAT_CLEAR_REWARD_SCALE } from './systems/saveManager.js';
 import {
   GarageBaseScene,
   BASE_CABIN_DOOR_POS,
@@ -257,6 +257,7 @@ class VadiKacisiGame {
     this._cabinCalloutEls = null;
 
     this.inVehicle = true;
+    this._onFootAfterBreakdown = false;
     this.doorAnim = null;
     this.repairAnim = null;
     this.extinguishAnim = null;
@@ -742,8 +743,16 @@ class VadiKacisiGame {
         e.preventDefault();
       }
       this._setKey(e.code, true, e.key);
+      // Basılı tutulan tuşun tekrarı (key repeat) aç-kapa eylemlerini tetiklemesin:
+      // P/ESC hızla duraklat-devam, B telsiz aç-kapa, Space ile diyalog atlama vb.
+      // Hareket tuşları yukarıda _setKey ile zaten kaydedildi.
+      if (e.repeat) return;
 
       if (this.state === 'title' && e.code === 'Enter') {
+        // Odakta bir buton/bağlantı varsa Enter onun kendi tıklamasını yapar;
+        // ikinci kez oyunu başlatmayalım.
+        const ae = document.activeElement;
+        if (ae && ae !== document.body && /^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)) return;
         this._startWithLoading(this.isBaseUnlocked() ? 'base' : 'level');
         return;
       }
@@ -977,6 +986,10 @@ class VadiKacisiGame {
     document.getElementById('btn-start-direct')?.addEventListener('click', () => this._startWithLoading('level'));
     const btnStartSkills = document.getElementById('btn-start-skills');
     if (btnStartSkills) btnStartSkills.addEventListener('click', () => this.openSkillsModal('title'));
+    // Menüdeki "SİNEMATİK" butonu açılış sinematiğini oynatır (eb68ef7'de bağlantısı düşmüştü)
+    document.getElementById('btn-start-garage')?.addEventListener('click', () => {
+      if (this.state === 'title') this.playTitleCinematic();
+    });
     document.getElementById('btn-pause-main-menu')?.addEventListener('click', () => this.returnToMainMenu());
     document.getElementById('btn-end-menu')?.addEventListener('click', () => this.returnToMainMenu());
 
@@ -1074,6 +1087,10 @@ class VadiKacisiGame {
     if (btnPauseSkills) btnPauseSkills.addEventListener('click', () => this.openSkillsModal('paused'));
     document.getElementById('btn-pause-restart').addEventListener('click', () => this.restartGame());
     document.getElementById('btn-pause-abort')?.addEventListener('click', () => this.abortLevelToBase());
+    // Duraklatmadaki "Giriş Sinematiği" butonu (eb68ef7'de bağlantısı düşmüştü)
+    document.getElementById('btn-pause-replay-intro')?.addEventListener('click', () => {
+      if (this.state === 'paused') this.replayIntro();
+    });
     if (this.ui.btnIntroSkip) {
       this.ui.btnIntroSkip.addEventListener('click', () => {
         if (this.state === 'base_discovery') this.baseDiscoveryCinematic.skip();
@@ -1358,6 +1375,24 @@ class VadiKacisiGame {
   // Mode-Aware 4-Slot Skill System, HUD Bar & Keybind Customization Modal
   // ============================================================================
 
+  /**
+   * Yaya ölümünde sebebe uygun mesaj: sürü yetişti mi, araç bozulduğu için mi
+   * yaya kalındı, yoksa oyuncu kendisi mi indi?
+   */
+  _getFootDeathReason(focusPos) {
+    const hordeCaught = focusPos ? this.hordeZ - focusPos.z <= 2 : false;
+    if (this._onFootAfterBreakdown && hordeCaught) {
+      return 'Sürü aracına yetişip onu parçaladı; yaya kalınca enfekteler seni durdurdu. Sürü her saniye yaklaşır, aracı hareket halinde tut.';
+    }
+    if (this._onFootAfterBreakdown) {
+      return `Araç bozulunca yaya kaldın ve enfekteler seni durdurdu. Aracın yanında ${this._getRepairHintText()} kullanmayı ya da Kaçınma, Şişe ve Ateş Çemberi ile mesafe korumayı dene.`;
+    }
+    if (hordeCaught) {
+      return 'Sürü sana yetişti. Durmadan ilerle; sürü her saniye biraz daha yaklaşır.';
+    }
+    return 'Yaya mücadele sırasında enfekteler seni durdurdu. Yaya yetenek barındaki Kaçınma, Şişe, Medkit ve Ateş Çemberi ile mesafeni koru.';
+  }
+
   _getRepairHintText() {
     return '[R] Tamir Et';
   }
@@ -1378,7 +1413,7 @@ class VadiKacisiGame {
       <div class="key-item"><kbd>E / R / F</kbd><span>İn-Bin / Araç Tamiri / Etkileşim</span></div>
       <div class="key-item"><kbd>ARAÇ (4)</kbd><span>${vehSummary}</span></div>
       <div class="key-item"><kbd>YAYA (4)</kbd><span>${footSummary}</span></div>
-      <div class="key-item"><kbd>C / G</kbd><span>1./3. Kişi Kamera / Garaj</span></div>
+      <div class="key-item"><kbd>C / G / B</kbd><span>Kamera / Ateş Çemberi (yaya) / Ekip Telsizi</span></div>
       <div class="key-item"><kbd>P / M</kbd><span>Duraklat / Ses</span></div>
     `;
   }
@@ -1719,7 +1754,8 @@ class VadiKacisiGame {
     this.difficultyConfig = getDifficultyConfig(id);
     this.saveManager.setDifficulty(id);
 
-    // Anlık aktif sefer/araç/oyuncu çarpanlarını hemen güncelle
+    // Sefer sırasında değiştirilirse hasar/batarya/stamina çarpanları hemen geçer;
+    // gövde, can ve başlangıç malzemesi farkı bir sonraki seferde uygulanır.
     if (this.vehicle) {
       this.vehicle.difficultyDamageMult = this.difficultyConfig.vehicleDamageMult;
       this.vehicle.difficultyBatteryDrainMult = this.difficultyConfig.batteryDrainMult;
@@ -1732,6 +1768,35 @@ class VadiKacisiGame {
     this._syncDifficultyUI();
     if (this.state !== 'title') {
       this.showToast(`Zorluk: ${this.difficultyConfig.label} (${this.difficultyConfig.tag})`, 'sliders');
+    }
+  }
+
+  /**
+   * Seçili zorluğu yeni kurulmuş araç ve oyuncuya uygular. Araç ve oyuncu her
+   * yeni seferde ve kontrol noktası dönüşünde baştan kurulduğu için bu orada
+   * çağrılmalı; aksi halde çarpanlar 1.0'a döner. freshRun: başlangıç
+   * malzemesi bonusunu da ekler (kontrol noktasında envanter snapshot'tan gelir).
+   */
+  _applyDifficultyToRun({ freshRun = false } = {}) {
+    const d = this.difficultyConfig || getDifficultyConfig(this.difficultyId);
+    const v = this.vehicle;
+    if (v) {
+      v.difficultyDamageMult = d.vehicleDamageMult;
+      v.difficultyBatteryDrainMult = d.batteryDrainMult;
+      v.maxHull = Math.round(v.maxHull * (d.hullMult || 1));
+      v.hull = v.maxHull;
+      v.maxBattery = Math.round(v.maxBattery * (d.batteryMult || 1));
+      v.battery = v.maxBattery;
+    }
+    if (this.player) {
+      this.player.applyDifficulty(d);
+      this.player.health = this.player.maxHealth;
+      this.player.bottleAmmo = this.player.maxBottleAmmo;
+    }
+    if (freshRun && this.inventory && d.bonusConsumables) {
+      for (const k of ['battery', 'scrap', 'medkit']) {
+        this.inventory[k] = (this.inventory[k] || 0) + (d.bonusConsumables[k] || 0);
+      }
     }
   }
 
@@ -1880,6 +1945,9 @@ class VadiKacisiGame {
   }
 
   _startWithLoading(target = 'level') {
+    // Yükleme sürerken ikinci bir başlatma isteğini (çift tık / Enter) yok say
+    if (this._launching) return;
+    this._launching = true;
     const resolvedTarget = target === 'base' && !this.isBaseUnlocked() ? 'level' : target;
     this.sound.unlock();
     this._clearInput();
@@ -1901,9 +1969,13 @@ class VadiKacisiGame {
           if (this.state === 'intro' && !this.introCinematic?.active) {
             this._ensureIntroCinematic().start();
           }
+        })
+        .finally(() => {
+          this._launching = false;
         });
     } else {
       launch();
+      this._launching = false;
     }
   }
 
@@ -1954,6 +2026,8 @@ class VadiKacisiGame {
   }
 
   deployToLevel({ playIntroIfFirst = false, deferIntroStart = false } = {}) {
+    // Sefere çıkarken açık kalmış bir yetenek penceresi intronun üstünde kalmasın
+    this.ui.skillsOverlay?.classList.add('hidden');
     this.sound.unlock();
     this.sound.stopSurvivorHelp();
     this.sound.setBgmActive(false);
@@ -1984,7 +2058,10 @@ class VadiKacisiGame {
 
     const isFirstLevel =
       this.selectedLevelId === LEVELS[0].id || (this.activeLevelConfig && this.activeLevelConfig.order === 1);
-    if (playIntroIfFirst && isFirstLevel) {
+    // Uzun açılış sineması oturum başına bir kez oynar; üsten/garajdan her
+    // dönüşte tekrar başlamaz. Tekrar izlemek için menüdeki "SİNEMATİK" veya
+    // duraklatmadaki "Giriş Sinematiği" butonu var.
+    if (playIntroIfFirst && isFirstLevel && !this._hasPlayedIntroThisSession) {
       this._hasPlayedIntroThisSession = true;
       this._introReturnToRun = false;
       this._introTargetAfter = 'playing';
@@ -2169,7 +2246,7 @@ class VadiKacisiGame {
     const isPaused = this.state === 'paused';
     this.ui.btnPause.classList.toggle('is-paused', isPaused);
     this.ui.icoPause.innerHTML = icon(isPaused ? 'play' : 'pause', 15);
-    this.ui.pauseBtnLabel.textContent = isPaused ? 'BAŞLAT' : 'DURDUR';
+    this.ui.pauseBtnLabel.textContent = isPaused ? 'DEVAM' : 'DURDUR';
   }
 
   _renderPauseCrew() {
@@ -2870,6 +2947,10 @@ class VadiKacisiGame {
         }
         this._confirmResetSave = false;
         const fresh = this.saveManager.reset();
+        // Bellekteki ayarlar da kayıtla birlikte varsayılana dönsün
+        this.setDifficulty(fresh.difficulty || 'normal');
+        this._applyGraphicsQuality(fresh.graphicsQuality || 'medium', false);
+        this.skills.resetAll();
         this.selectedModelId = fresh.selectedModelId;
         this.selectedUpgrades = { ...fresh.selectedUpgrades };
         this.selectedPaintHex = fresh.selectedPaintHex;
@@ -2893,8 +2974,11 @@ class VadiKacisiGame {
       this.ui.cabinTabLevels.innerHTML = LEVELS.map((lvl) => {
         const st = getLevelStatus(lvl.id, save);
         const active = save.selectedLevelId === lvl.id;
+        // Daha önce bitirilen bölümde tekrar ödülü azaltılmış oranla gösterilir
+        const isRepeatClear = (save.completedLevels || []).includes(lvl.id);
         const rewardChips = MATERIAL_DEFS.map((m) => {
-          const v = lvl.completionReward?.[m.id] || 0;
+          const base = lvl.completionReward?.[m.id] || 0;
+          const v = isRepeatClear ? Math.floor(base * REPEAT_CLEAR_REWARD_SCALE) : base;
           return v > 0 ? `<span class="cost-chip ok">${icon(m.icon, 11)}<span>+${v} ${m.name}</span></span>` : '';
         })
           .filter(Boolean)
@@ -3342,10 +3426,13 @@ class VadiKacisiGame {
     this.level = Math.max(1, Math.floor(levelConfig?.order || 1));
     this.levelSeed = levelConfig?.seed !== undefined ? levelConfig.seed : Math.floor(Math.random() * 0x7fffffff);
 
+    const diffCfg = this.difficultyConfig || getDifficultyConfig(this.difficultyId);
     const buildOpts = {
       ...(levelConfig || {}),
       level: this.level,
       seed: this.levelSeed,
+      // Zombi yoğunluğu = bölümün yoğunluğu × zorluk çarpanı
+      zombieDensityMult: (levelConfig?.zombieDensityMult ?? 1.0) * (diffCfg.zombieDensityMult ?? 1.0),
     };
 
     this.world = buildWorld(this.scene, buildOpts);
@@ -3397,6 +3484,7 @@ class VadiKacisiGame {
     }
 
     this.inVehicle = true;
+    this._onFootAfterBreakdown = false;
     this.doorAnim = null;
     this.repairAnim = null;
     this.extinguishAnim = null;
@@ -3451,6 +3539,7 @@ class VadiKacisiGame {
     if (this.ui.npcChatterBox) this.ui.npcChatterBox.classList.add('hidden');
     if (this.ui.npcSubtitleBar) this.ui.npcSubtitleBar.classList.add('hidden');
     if (this.ui.btnRespawnCheckpoint) this.ui.btnRespawnCheckpoint.classList.add('hidden');
+    this._applyDifficultyToRun({ freshRun: true });
   }
 
   _attachVehicleCallbacks() {
@@ -3548,6 +3637,7 @@ class VadiKacisiGame {
     this._clearDetachedParts();
     this._clearFlipHelpers();
     this._exitDialogueFocus(false);
+    this._applyDifficultyToRun({ freshRun: false });
 
     this.reputation = cp.reputation;
     this.inventory = { ...cp.inventory };
@@ -3589,6 +3679,7 @@ class VadiKacisiGame {
     });
     this.hordeZ = spawnZ + 62;
     this.inVehicle = true;
+    this._onFootAfterBreakdown = false;
     this.doorAnim = null;
     this.repairAnim = null;
     this.extinguishAnim = null;
@@ -3655,7 +3746,7 @@ class VadiKacisiGame {
         this.vehicle.setHandsVisible(false);
         this.inVehicle = false;
         this.sound.playDoorToggle(false);
-        this.showToast('Ters araçtan çıktın! Yanında [F] veya [V] ile ekibinle çevir.', 'flip');
+        this.showToast('Ters araçtan çıktın! Yanında [F] ile ekibinle çevir.', 'flip');
         return;
       }
       const poses = this.vehicle.getDoorEntryPoses();
@@ -3679,7 +3770,7 @@ class VadiKacisiGame {
       );
       if (this.vehicle.isFlipped) {
         if (dist <= PLAYER.ENTER_EXIT_RADIUS + 1.5) {
-          this.showToast('Araç ters dönmüş! Önce [F] veya [V] ile tekerleklerine çevir.', 'flip');
+          this.showToast('Araç ters dönmüş! Önce [F] ile tekerleklerine çevir.', 'flip');
         } else {
           this.showToast(`Ters dönen araç ${Math.round(dist)}m uzakta.`, 'flip');
         }
@@ -4002,6 +4093,8 @@ class VadiKacisiGame {
       this.player.spawnAt(exitPos, this.vehicle.yaw);
       this.vehicle.setDriverVisible(false);
       this.inVehicle = false;
+      // Oyuncu kendi isteğiyle değil, araç bozulduğu için yaya kaldı (ölüm mesajı için)
+      this._onFootAfterBreakdown = true;
     }
 
     this.spawnComicPopup(this.vehicle.position, 'ARAÇ BOZULDU!', '#f28b7c');
@@ -4238,7 +4331,7 @@ class VadiKacisiGame {
         return;
       }
       this.inventory.medkit--;
-      this.player.health = Math.min(PLAYER.MAX_HEALTH, this.player.health + 45);
+      this.player.health = Math.min(this.player.maxHealth || PLAYER.MAX_HEALTH, this.player.health + 45);
       this.player.stamina = PLAYER.MAX_STAMINA;
       this.sound.playUseItem();
       const pos = this.inVehicle ? this.vehicle.position : this.player.position;
@@ -5658,11 +5751,11 @@ class VadiKacisiGame {
   _applyCrewSupportEffect(prof, fx) {
     if (fx.hull) this.vehicle.repair(fx.hull);
     if (fx.battery) this.vehicle.battery = Math.min(this.vehicle.maxBattery, this.vehicle.battery + fx.battery);
-    if (fx.health) this.player.health = Math.min(PLAYER.MAX_HEALTH, this.player.health + fx.health);
+    if (fx.health) this.player.health = Math.min(this.player.maxHealth || PLAYER.MAX_HEALTH, this.player.health + fx.health);
     if (fx.fullStamina) this.player.stamina = PLAYER.MAX_STAMINA;
     if (fx.nitro) this.vehicle.nitro = Math.min(VEHICLE.MAX_NITRO, this.vehicle.nitro + fx.nitro);
     if (fx.parts) this.inventory.parts += fx.parts;
-    if (fx.bottles) this.player.bottleAmmo = Math.min(BOTTLE.MAX_AMMO, this.player.bottleAmmo + fx.bottles);
+    if (fx.bottles) this.player.bottleAmmo = Math.min(this.player.maxBottleAmmo ?? BOTTLE.MAX_AMMO, this.player.bottleAmmo + fx.bottles);
     if (fx.rep) this.reputation += fx.rep;
     if (fx.extinguishFire && this.vehicle.onFire) {
       this.vehicle.extinguishFire(100);
@@ -7247,6 +7340,7 @@ class VadiKacisiGame {
           }
           if (u >= 1) {
             this.inVehicle = true;
+            this._onFootAfterBreakdown = false;
             this.player.hideInVehicle();
             this.vehicle.setDoorOpenProgress(0);
             this.vehicle.setDriverVisible(this.cameraRig.mode !== 'fp');
@@ -7644,7 +7738,8 @@ class VadiKacisiGame {
       const progress = THREE.MathUtils.clamp((WORLD.START_Z - focusPos.z) / (WORLD.START_Z - goalZ), 0, 1);
       const hordeSpeed =
         (HORDE.BASE_SPEED + progress * HORDE.SPEED_PER_PROGRESS) *
-        (this.activeLevelConfig?.hordeSpeedMult || levelCfg.hordeSpeedMult || 1.0);
+        (this.activeLevelConfig?.hordeSpeedMult || levelCfg.hordeSpeedMult || 1.0) *
+        (this.difficultyConfig?.hordeSpeedMult ?? 1.0);
       this.hordeZ -= hordeSpeed * dt;
       if (this.hordeZ - focusPos.z > HORDE.MAX_CATCHUP_GAP) {
         this.hordeZ = focusPos.z + HORDE.MAX_CATCHUP_GAP;
@@ -7657,7 +7752,9 @@ class VadiKacisiGame {
         this.vehicle,
         this.world.colliders,
         this.hordeZ,
-        zone.zombieSpeedMult * (this.activeLevelConfig?.zombieSpeedMult || levelCfg.zombieSpeedMult || 1.0),
+        zone.zombieSpeedMult *
+          (this.activeLevelConfig?.zombieSpeedMult || levelCfg.zombieSpeedMult || 1.0) *
+          (this.difficultyConfig?.zombieSpeedMult ?? 1.0),
         {
           onHowlerScream: (howler, howlRadius, alertedCount) => {
             this.sound.playHowlerScream();
@@ -7871,8 +7968,8 @@ class VadiKacisiGame {
             fuel: { fuel: 2 },
           };
           const gained = this._addRunLoot(lootGrantMap[p.type] || { scrap: 1 });
-          const gotBottle = this.player.bottleAmmo < BOTTLE.MAX_AMMO;
-          if (gotBottle) this.player.bottleAmmo = Math.min(BOTTLE.MAX_AMMO, this.player.bottleAmmo + 1);
+          const gotBottle = this.player.bottleAmmo < (this.player.maxBottleAmmo ?? BOTTLE.MAX_AMMO);
+          if (gotBottle) this.player.bottleAmmo = Math.min(this.player.maxBottleAmmo ?? BOTTLE.MAX_AMMO, this.player.bottleAmmo + 1);
           this.sound.playPickup();
           const labelMap = {
             battery: [`+1 ENERJİ · +${gained.fuel || 1} YAKIT`, 0x38f2ff, '#7ae6de'],
@@ -8074,10 +8171,7 @@ class VadiKacisiGame {
           this.endGame('completed', finishNote);
         }
       } else if (this.player.health <= 0) {
-        this.endGame(
-          'failed',
-          'Yaya mücadele sırasında enfekteler seni durdurdu. Yaya yetenek barındaki Kaçınma, Şişe, Medkit ve Ateş Çemberi ile mesafeni koru.'
-        );
+        this.endGame('failed', this._getFootDeathReason(focusPos));
       }
 
       // Autonomous live NPC AI Cabin Radio Chatter & Secret Infected Betrayal Timers

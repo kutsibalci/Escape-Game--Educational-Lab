@@ -159,4 +159,18 @@ export default {
   'stat.bestTime': 'Bölüm {n} En İyi Süre',
   'stat.h': 'sa',
   'stat.min': 'dk',
+
+  // Gamepad (Faz 4.5)
+  'pad.connected': 'Gamepad bağlandı',
+  'pad.disconnected': 'Gamepad bağlantısı kesildi',
+  'pad.head': 'GAMEPAD',
+  'pad.gas': 'Gaz / Fren-Geri',
+  'pad.stick': 'Direksiyon / Yürüyüş',
+  'pad.slots': 'Yetenek 1–4 (Nitro, Drift…)',
+  'pad.interact': 'İn-Bin / Etkileşim',
+  'pad.dpad': 'Tamir · Telsiz · Ateş Çemberi · Kamera',
+  'pad.start': 'Duraklat',
+  'pad.look': '1. kişi kokpitte bakış',
+  'pad.menuKey': 'MENÜLER',
+  'pad.menu': 'Yönler: seç · A: onayla · B: geri',
 };

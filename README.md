@@ -1,6 +1,6 @@
 # Last Pulse — Vadi Kaçışı 2035
 
-**Sürüm 1.0.0** · Türkçe / English · Klavye-fare, gamepad ve dokunmatik
+**Sürüm 1.1.0** · Türkçe / English · Klavye-fare, gamepad ve dokunmatik
 
 Three.js ile yazılmış, low-poly bir zombi kaçış oyunu. 2035 model elektrikli pickup **KAÇIŞ-35** ile sürüden kaçıp
 **Tahliye Tepesi'ne (1160 m)** ulaşmaya, yolda saklanan insanları bulup kimi kurtaracağına karar vermeye çalışırsın.
@@ -19,16 +19,20 @@ bir **fork**'udur. Ekibimiz oyunun güncel halini burada geliştirir; ana depoya
 - **Ana Üs:** kulübe, garaj, araç ve yükseltmeler, üs seviyeleri ve Dr. Selin'in atölyesi.
 - **Hayatta kalanlar:** her birinin kendine özgü kişiliği var. Isırılmış olabilirler; kimi alacağına sen karar verirsin. Tüccar karakolları ve ekip telsizi de var.
 - **Yıldızlar ve yan görevler:** her bölümde 3 yıldız, her seferde 2 rastgele yan görev. Yıldızlar yeni boyaların kilidini açar.
-- **24 başarım**, ömür boyu istatistikler ve **günlük meydan okuma** (puan, seri, günlük ödül).
+- **26 başarım**, ömür boyu istatistikler ve **günlük meydan okuma** (puan, seri, günlük ödül).
+- **Telsiz arşivi:** her bölümde yol kenarına saklanmış 2 telsiz kaydı salgının hikâyesini anlatır.
+- **Final ve KABUS:** son bölüm bitince kapanış hikâyesi ve jenerik oynar, ardından ustalar için KABUS zorluğu açılır.
+- **Sonuç ekranı:** rekor rozetleri ve yenilgi sebebine göre ipucu.
 - **Öğretici, erişilebilirlik ayarları ve tam İngilizce:**
   - Erişilebilirlik: sarsıntı, hareketi azalt, arayüz boyutu, renk körü modu.
-  - İngilizce dil anında değişir.
+  - İngilizce dil anında değişir; ilk açılışta sistem diline göre seçilir.
+- **Ayarlar:** FPS göstergesi, kaydı dosyaya yedekleme ve başka bilgisayara taşıma.
 
 Ayrıntılı geçmiş: [`CHANGELOG.md`](CHANGELOG.md)
 
 ## İndirme (Windows)
 
-Hazır kurulum dosyası fork'un **Releases** sayfasında: `Last.Pulse.Setup.1.0.0.exe` (kurulum) ya da `Last.Pulse-1.0.0-win.zip` (kurulumsuz).
+Hazır kurulum dosyası fork'un **Releases** sayfasında: `Last.Pulse.Setup.1.1.0.exe` (kurulum) ya da `Last.Pulse-1.1.0-win.zip` (kurulumsuz).
 
 ## Çalıştırma
 
@@ -49,7 +53,13 @@ npm run build:win  # Windows kurulum dosyası (release/ klasörüne)
 npm run electron:dev   # geliştirme sunucusu açıkken masaüstü penceresinde dene (Windows/macOS)
 ```
 
-Dil kontrolü: `node scripts/i18n-check.mjs` (eksik ya da tek dilde kalan anahtar varsa hata verir).
+Testler ve kontroller:
+
+```bash
+npm test             # birim testleri (Node'un yerleşik test koşucusu, ek bağımlılık yok)
+npm run i18n:check   # dil sözlüğü: eksik ya da tek dilde kalan anahtar varsa hata verir
+npm run check        # test + sözlük + derleme (CI'da da her push'ta çalışır)
+```
 
 ## Kontroller
 
@@ -81,12 +91,14 @@ index.html            Oyunun arayüzü (Last Pulse menü, HUD, duraklatma, sonu�
 lab.html              Atölye / test labları (harita, araç, yaya-zombi, ses)
 src/main.js           Oyunun ana sınıfı: durum makinesi, döngü, HUD
 src/i18n/             TR/EN sözlükleri (tr.js, en.js ve parts/ altındaki parçalar)
-src/data/             Bölümler, başarımlar, malzemeler, üs aşamaları
+src/data/             Bölümler, başarımlar, telsiz kayıtları, malzemeler, üs aşamaları
 src/config.js         Ayarlanabilir değerler (araç, oyuncu, zombi, zorluk)
 src/entities/         Araç, oyuncu, zombi sınıfları, NPC'ler, karakter modelleri
 src/systems/          Kamera, mini harita, kayıt, gece-gündüz, NPC yapay zekâsı, parçacıklar
 src/world/            Arazi, dünya kurulumu, köprü, binalar
 src/base/             Üs, kulübe ve garaj sahneleri
+src/ui/               Simgeler, hata ekranı, final sahnesi
+tests/                Birim testleri (npm test)
 src/lab/              Test labları
 public/               Sesler, arayüz stilleri (public/ui) ve görseller
 electron/             Masaüstü sarmalayıcı

@@ -86,6 +86,21 @@ Hedef: çizim çağrısını 300'ün altına indirmek, takılmaları yok etmek, 
 - [x] Son ölçüm tablosu (aşağıda).
 - [x] Sürüm 1.0.0 ve Windows paketi. GitHub Release taslak olarak hazırlandı; yayınlamak ve hocaya link göndermek ekibe kalıyor.
 
+## Faz 6 · Cila ve içerik (1.1.0)
+- [x] 6.1 Birim testleri (`npm test`), CI iş akışı, beklenmeyen hata ekranı (#20)
+- [x] 6.2 FPS göstergesi, kayıt dosyası dışa/içe aktarma, ilk açılışta sistem dili (#21)
+- [x] 6.3 Sonuç ekranında rekor rozetleri ve yenilgi ipucu (#22)
+- [x] 6.4 Final sahnesi, jenerik ve KABUS zorluğu (#23)
+- [x] 6.5 Telsiz kayıtları ve telsiz arşivi (#24)
+- [x] 6.6 Telsiz sinyali ve performans önerisi (#25)
+- [x] 6.7 Sürüm 1.1.0, belgeler ve Windows paketi (#26)
+
+### Sonraki fikirler (yapılmadı)
+- Gerçek telefon ve gamepad ile test; macOS paketi.
+- En iyi seferin "hayalet" aracıyla yarışma.
+- Yeni bölümler (ör. gece şehir, baraj) ve yeni araç modelleri.
+- Kare hızına göre grafik kalitesini kendiliğinden ayarlama.
+
 ### Son ölçümler
 
 Faz 2 öncesi ve sonrası (Bölüm 1, 25 sn sürüş, normal zorluk, orta grafik; `__lpBench`, PR #4):

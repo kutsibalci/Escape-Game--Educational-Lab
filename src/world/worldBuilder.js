@@ -692,6 +692,12 @@ export function buildWorld(scene, options = {}) {
   }
 
   // 7. Forest Trees (spread organically across the widened 180m valley floor!)
+  // Performans: ağaçlar sahneye tek tek eklenmez. Her bölge (chunk) + ağaç
+  // geometrisi + gölge ayarı için bir InstancedMesh kurulur (aşağıda), böylece
+  // ~1000 ayrı çizim çağrısı bölge başına birkaç çağrıya iner. Her ağacın
+  // kaydı (treeRecord.mesh) yalnızca konum/dönüş tutan bir taşıyıcıdır;
+  // devrilme animasyonu bu taşıyıcıyı değiştirip instance matrisini yazar.
+  const treeBatches = new Map();
   for (let z = 30; z > WORLD.GOAL_Z - 60; z -= 9.5) {
     const treesInRow = 6 + Math.floor(rand() * 3);
 
@@ -741,7 +747,7 @@ export function buildWorld(scene, options = {}) {
       if (distFromEdge > 28) {
         tree.castShadow = false;
       }
-      addToChunk(tree, tz);
+      const treeChunk = getChunkForZ(tz);
 
       const treeRecord = {
         mesh: tree,
@@ -758,7 +764,38 @@ export function buildWorld(scene, options = {}) {
       if (distFromEdge < 70) {
         colliders.push({ x, z: tz, radius: colRadius, origRadius: colRadius, tree: treeRecord });
       }
+
+      const batchKey = `${treeChunk.group.id}|${tree.geometry.uuid}|${tree.castShadow ? 1 : 0}|${tree.receiveShadow ? 1 : 0}`;
+      let batch = treeBatches.get(batchKey);
+      if (!batch) {
+        batch = {
+          chunk: treeChunk,
+          geometry: tree.geometry,
+          material: tree.material,
+          castShadow: tree.castShadow,
+          receiveShadow: tree.receiveShadow,
+          records: [],
+        };
+        treeBatches.set(batchKey, batch);
+      }
+      batch.records.push(treeRecord);
     }
+  }
+
+  for (const batch of treeBatches.values()) {
+    const im = new THREE.InstancedMesh(batch.geometry, batch.material, batch.records.length);
+    im.castShadow = batch.castShadow;
+    im.receiveShadow = batch.receiveShadow;
+    batch.records.forEach((rec, index) => {
+      rec.mesh.updateMatrix();
+      im.setMatrixAt(index, rec.mesh.matrix);
+      rec.instance = { mesh: im, index };
+    });
+    im.instanceMatrix.needsUpdate = true;
+    im.computeBoundingSphere();
+    im.matrixAutoUpdate = false;
+    im.updateMatrix();
+    batch.chunk.group.add(im);
   }
 
   // 8. Meadow Boulders, Stumps, Occasional Roadside Scrap Cars & Cliff Outcrops
@@ -1244,7 +1281,7 @@ export function buildWorld(scene, options = {}) {
     minZ: goalZ - 31,
   };
 
-  return {
+  const world = {
     worldGroup,
     terrain,
     levelState,
@@ -1268,7 +1305,64 @@ export function buildWorld(scene, options = {}) {
     militaryBase,
     goalPos: new THREE.Vector3(goalX, goalY, goalZ),
   };
+  freezeStaticWorldObjects(world);
+  return world;
 }
+
+/**
+ * Dünyadaki hareketsiz nesnelerin yerel matrisini bir kez hesaplayıp her karedeki
+ * yeniden hesaplamayı kapatır (~6 bin nesne). `world` üzerindeki herhangi bir alanda
+ * (yıkılabilir, animasyonlu, toplanabilir vb.) referansı tutulan nesneler ve
+ * çocukları dokunulmadan bırakılır; sonradan eklenen nesneler de etkilenmez.
+ */
+function freezeStaticWorldObjects(world) {
+  const dynamic = new Set();
+  const skip = new Set(['worldGroup', 'terrain', 'chunks', 'terrainChunks', 'mountainMeshes', 'goalPos']);
+  // Kayıtlardaki `chunk` alanı parça grubunu gösterir; onu hareketli saymayalım
+  const containers = new Set([world.worldGroup]);
+  for (const ch of world.chunks) containers.add(ch.group);
+  const scan = (val, depth) => {
+    if (!val || typeof val !== 'object' || depth > 5) return;
+    if (val.isObject3D) {
+      if (containers.has(val)) return;
+      val.traverse((c) => dynamic.add(c));
+      return;
+    }
+    if (val.isVector3 || val.isBufferGeometry || val.isMaterial || val.isTexture) return;
+    if (Array.isArray(val)) {
+      for (let i = 0; i < val.length; i++) scan(val[i], depth + 1);
+    } else if (val.constructor === Object) {
+      for (const k in val) if (k !== 'chunk') scan(val[k], depth + 1);
+    }
+  };
+  for (const k in world) if (!skip.has(k)) scan(world[k], 0);
+
+  let frozen = 0;
+  world.worldGroup.traverse((o) => {
+    if (o === world.worldGroup || dynamic.has(o) || !o.matrixAutoUpdate) return;
+    o.updateMatrix();
+    o.matrixAutoUpdate = false;
+    frozen++;
+  });
+  world.frozenStaticCount = frozen;
+}
+
+// Görünmeyen zombi sahne ağacından geçici olarak çıkarılır: three.js gizli nesnelerin
+// matrislerini de her karede hesapladığı için (zombi başına ~50 nesne) bu ciddi CPU tasarrufu.
+function detachCulledZombie(z) {
+  const parent = z.mesh.parent;
+  if (!parent) return;
+  z._cullParent = parent;
+  parent.remove(z.mesh);
+}
+
+function reattachZombie(z) {
+  if (z.mesh.parent || !z._cullParent || z._disposed) return;
+  z._cullParent.add(z.mesh);
+}
+
+// Bu mesafeden (m) uzaktaki zombilerde küçük yüz/pençe parçaları gizlenir
+const ZOMBIE_DETAIL_DIST_SQ = 26 * 26;
 
 // Strict Camera Frustum Culling: disables rendering for all terrain chunks, world objects,
 // mountains, encounters, and zombies outside the active camera frustum!
@@ -1317,11 +1411,23 @@ export function cullWorldByCamera(world, camera, options = null) {
       const z = options.zombies[i];
       if (z.state === 'dead') {
         z.mesh.visible = false;
+        detachCulledZombie(z);
         continue;
       }
       _tmpSphere.center.copy(z.pos);
       _tmpSphere.radius = 2.6;
       z.mesh.visible = _frustum.intersectsSphere(_tmpSphere);
+      if (z.mesh.visible) reattachZombie(z);
+      else detachCulledZombie(z);
+      // Mesafe LOD'u: uzaktaki zombide yüz/pençe ayrıntılarını çizme (zombi başına ~8 çizim çağrısı)
+      const detail = z.parts && z.parts.lodDetail;
+      if (detail && z.mesh.visible) {
+        const near = camera.position.distanceToSquared(z.pos) < ZOMBIE_DETAIL_DIST_SQ;
+        if (near !== z._lodNear) {
+          z._lodNear = near;
+          for (let k = 0; k < detail.length; k++) detail[k].visible = near;
+        }
+      }
     }
   }
 
@@ -1415,8 +1521,17 @@ export function updateTrees(trees, dt) {
       _tmpTreeQuat.setFromAxisAngle(t.fallAxis, angle);
       t.mesh.quaternion.multiplyQuaternions(_tmpTreeQuat, t.initialRot);
       t.mesh.position.y = t.initialY - progress * 0.32;
+      syncTreeInstance(t);
     }
   }
+}
+
+// Ağacın taşıyıcı nesnesindeki konum/dönüşü toplu çizimdeki (InstancedMesh) kopyasına yazar
+function syncTreeInstance(t) {
+  if (!t.instance) return;
+  t.mesh.updateMatrix();
+  t.instance.mesh.setMatrixAt(t.instance.index, t.mesh.matrix);
+  t.instance.mesh.instanceMatrix.needsUpdate = true;
 }
 
 export function resetTrees(trees, colliders) {
@@ -1428,6 +1543,7 @@ export function resetTrees(trees, colliders) {
       t.fallTimer = 0;
       t.mesh.quaternion.copy(t.initialRot);
       t.mesh.position.y = t.initialY;
+      syncTreeInstance(t);
     }
   }
   if (colliders) {

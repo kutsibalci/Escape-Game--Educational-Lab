@@ -1248,6 +1248,9 @@ export function createZombieMeshParts(variant, standPivotY = 0.9) {
   const pantsMat = getSharedFlatMat(pantsHex, 0.86, 0);
   const eyeMat = getSharedBasicMat(variant.eye);
 
+  // Uzakta görünmeyen küçük parçalar (mesafe LOD'u; cullWorldByCamera açıp kapatır)
+  const lodDetail = [];
+
   const makeZombieLeg = (x) => {
     const leg = new THREE.Group();
     leg.position.set(x, 0.62 - standPivotY, 0);
@@ -1274,6 +1277,7 @@ export function createZombieMeshParts(variant, standPivotY = 0.9) {
     claw.position.y = -0.52;
     claw.scale.set(0.95, 1.25, 0.95);
     arm.add(shoulder, limb, claw);
+    lodDetail.push(shoulder, claw);
     return arm;
   };
   const armL = makeZombieArm(-0.36);
@@ -1308,6 +1312,7 @@ export function createZombieMeshParts(variant, standPivotY = 0.9) {
   mouth.position.set(0, -0.14, -0.21);
 
   head.add(skull, brow, jaw, eyeL, eyeR, pupL, pupR, mouth);
+  lodDetail.push(brow, pupL, pupR, mouth);
 
   const stunStars = new THREE.Group();
   stunStars.position.set(0, 0.56, 0);
@@ -1514,6 +1519,7 @@ export function createZombieMeshParts(variant, standPivotY = 0.9) {
     skinMat,
     shirtMat,
     throatMat,
+    lodDetail,
     buildScale: { x: zBuild.sx, y: zBuild.sy, z: zBuild.sx },
   };
 }

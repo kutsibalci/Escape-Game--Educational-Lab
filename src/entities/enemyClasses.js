@@ -284,6 +284,8 @@ export class BaseZombie {
   }
 
   dispose() {
+    this._disposed = true;
+    this._cullParent = null;
     if (this.mesh) {
       if (this.mesh.parent) this.mesh.parent.remove(this.mesh);
       disposeObject3D(this.mesh);

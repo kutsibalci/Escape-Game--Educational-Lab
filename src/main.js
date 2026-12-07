@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { t, setLanguage, getLanguage } from './i18n/index.js';
 import { installErrorOverlay } from './ui/errorOverlay.js';
 import { showEpilogue, isEpilogueOpen } from './ui/epilogue.js';
+import { RADIO_LOGS, getRadioLogsForLevel } from './data/radioLogs.js';
 // public/ui/lp-ui.js (modül değil) telsiz ve yükleme ipuçlarını bu kancayla çevirir
 window.__lpT = t;
 import { Tutorial } from './systems/tutorial.js';
@@ -4022,6 +4023,8 @@ class VadiKacisiGame {
       seed: this.levelSeed,
       // Zombi yoğunluğu = bölümün yoğunluğu × zorluk çarpanı
       zombieDensityMult: (levelConfig?.zombieDensityMult ?? 1.0) * (diffCfg.zombieDensityMult ?? 1.0),
+      // Henüz bulunmamış telsiz kayıtları (Faz 6.5)
+      radioLogs: getRadioLogsForLevel(levelConfig?.id, this.saveManager.state.radioLogs),
     };
 
     this.world = buildWorld(this.scene, buildOpts);
@@ -4280,6 +4283,8 @@ class VadiKacisiGame {
   _restoreWorldToCheckpoint(cp) {
     const keptPickups = new Set(cp.collectedPickups || []);
     for (const p of this.world.pickups) {
+      // Telsiz kaydı bir kez bulununca arşivde kalır; kontrol noktasında geri gelmez
+      if (p.type === 'radio') continue;
       if (p.collected && !keptPickups.has(p)) {
         p.collected = false;
         p.mesh.visible = true;
@@ -4665,6 +4670,7 @@ class VadiKacisiGame {
     // Açılanlar üstte
     cards.sort((x, y) => Number(y.classList.contains('is-done')) - Number(x.classList.contains('is-done')));
     grid.replaceChildren(...cards);
+    this._renderRadioArchive();
 
     const s = save.stats;
     const fmtTime = (sec) => {
@@ -7929,6 +7935,42 @@ class VadiKacisiGame {
     }
   }
 
+  /** Telsiz kaydı bulundu (Faz 6.5): sefer sonucu ne olursa olsun arşivde kalır. */
+  _collectRadioLog(id) {
+    if (!this.saveManager.addRadioLog(id)) return;
+    const n = this.saveManager.state.radioLogs.length;
+    this.sound.playStar?.(1) ?? this.sound.playPickup();
+    this.showToast(t('log.found', { title: t(`log.${id}.title`), n, total: RADIO_LOGS.length }), 'audio');
+  }
+
+  /** BAŞARIMLAR panelindeki telsiz arşivi (Faz 6.5). */
+  _renderRadioArchive() {
+    const list = document.getElementById('archive-list');
+    if (!list) return;
+    const have = new Set(this.saveManager.state.radioLogs || []);
+    const countEl = document.getElementById('archive-count');
+    if (countEl) countEl.textContent = `${have.size}/${RADIO_LOGS.length}`;
+    const levelNo = (id) => LEVELS.find((l) => l.id === id)?.order || 1;
+    list.replaceChildren(
+      ...RADIO_LOGS.map((log, i) => {
+        const found = have.has(log.id);
+        const el = document.createElement(found ? 'details' : 'div');
+        el.className = `archive-item${found ? ' is-found' : ''}`;
+        if (found) {
+          el.innerHTML = '<summary><span class="archive-item__no"></span><b></b><span class="archive-item__from"></span></summary><p></p>';
+          el.querySelector('b').textContent = t(`log.${log.id}.title`);
+          el.querySelector('.archive-item__from').textContent = t(`log.${log.id}.from`);
+          el.querySelector('p').textContent = t(`log.${log.id}.body`);
+        } else {
+          el.innerHTML = '<span class="archive-item__no"></span><b></b>';
+          el.querySelector('b').textContent = t('log.locked', { n: levelNo(log.levelId) });
+        }
+        el.querySelector('.archive-item__no').textContent = String(i + 1).padStart(2, '0');
+        return el;
+      }),
+    );
+  }
+
   /** Final sahnesi ve jenerik (Faz 6.4). */
   _playEpilogue({ unlockNightmare = false } = {}) {
     if (isEpilogueOpen()) return;
@@ -9224,6 +9266,10 @@ class VadiKacisiGame {
         if (dist < lootRadius) {
           p.collected = true;
           p.mesh.visible = false;
+          if (p.type === 'radio') {
+            this._collectRadioLog(p.logId);
+            continue;
+          }
           this._runPickups = (this._runPickups || 0) + 1;
           if (this._runStats) this._runStats.pickups++;
           if (this._objCounters) this._objCounters.pickups++;

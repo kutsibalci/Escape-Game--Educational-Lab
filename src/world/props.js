@@ -688,6 +688,50 @@ export function createSupplyPickup(type) {
   return group;
 }
 
+// 13a. Telsiz kaydı (Faz 6.5): yol kenarında yanıp sönen eski bir el telsizi
+export function createRadioLog() {
+  const group = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0x4a5a32, roughness: 0.7, flatShading: true });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e241f, roughness: 0.8, flatShading: true });
+  const glowMat = new THREE.MeshStandardMaterial({
+    color: 0xffb04a,
+    emissive: 0xff9a1f,
+    emissiveIntensity: 1.8,
+    roughness: 0.3,
+    flatShading: true,
+  });
+  const stand = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.36, 0.6), darkMat);
+  stand.position.y = 0.18;
+  stand.castShadow = true;
+  group.add(stand);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.78, 0.24), bodyMat);
+  body.position.y = 0.78;
+  body.castShadow = true;
+  group.add(body);
+  const grille = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.3, 0.04), darkMat);
+  grille.position.set(0, 0.86, 0.13);
+  group.add(grille);
+  const screen = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 0.04), glowMat);
+  screen.position.set(0, 0.6, 0.13);
+  group.add(screen);
+  const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.9, 6), darkMat);
+  antenna.position.set(0.14, 1.6, 0);
+  group.add(antenna);
+  const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), glowMat);
+  tip.position.set(0.14, 2.08, 0);
+  group.add(tip);
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.95, 1.22, 18),
+    new THREE.MeshBasicMaterial({ color: 0xffb04a, side: THREE.DoubleSide, transparent: true, opacity: 0.6 })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.12;
+  group.add(ring);
+  // Yol kenarından fark edilsin diye eşyalardan biraz büyük
+  group.scale.setScalar(1.35);
+  return group;
+}
+
 // 13b. Safe Extraction Beacon Pad (Mid-Level Return to Base Extraction Point)
 export function createExtractionPad() {
   const group = new THREE.Group();

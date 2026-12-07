@@ -7,8 +7,19 @@
 //
 // Yeni metin eklerken anahtarı hem tr.js hem en.js'e yaz. İngilizce karşılığı yoksa
 // Türkçe gösterilir, Türkçe de yoksa anahtarın kendisi (geliştirmede konsola uyarı düşer).
-import tr from './tr.js';
-import en from './en.js';
+import trCore from './tr.js';
+import enCore from './en.js';
+// Faz 4.9: metinler alanlara göre parçalara bölündü (her parça { tr, en } döner)
+import html from './parts/html.js';
+import mainA from './parts/mainA.js';
+import mainB from './parts/mainB.js';
+import mainC from './parts/mainC.js';
+import sys from './parts/sys.js';
+import data from './parts/data.js';
+
+const PARTS = [html, mainA, mainB, mainC, sys, data];
+const tr = Object.assign({}, trCore, ...PARTS.map((p) => p.tr));
+const en = Object.assign({}, enCore, ...PARTS.map((p) => p.en));
 
 export const LANGUAGES = [
   { id: 'tr', label: 'TÜRKÇE' },
@@ -19,6 +30,8 @@ const DICTS = { tr, en };
 let current = 'tr';
 const listeners = new Set();
 const warned = new Set();
+// Veri tablolarındaki (bölüm adı, malzeme adı…) metinleri dile göre yeniden yazan fonksiyonlar
+const dataLocalizers = [];
 
 export function getLanguage() {
   return current;
@@ -36,8 +49,19 @@ export function setLanguage(id) {
     document.documentElement.lang = id;
     applyStaticTranslations(document);
   }
+  for (const fn of dataLocalizers) fn(id);
   for (const fn of listeners) fn(id);
   return true;
+}
+
+/**
+ * Veri tablolarının ad/açıklama alanlarını geçerli dile çeviren bir fonksiyon kaydeder.
+ * Fonksiyon hemen bir kez, sonra her dil değişiminde (arayüz dinleyicilerinden önce)
+ * çağrılır. Böylece `lvl.name` gibi alanları okuyan her yer otomatik olarak çevrilir.
+ */
+export function registerDataLocalizer(fn) {
+  dataLocalizers.push(fn);
+  fn(current);
 }
 
 /** Dil değişince çağrılacak fonksiyonu kaydeder; kaydı silen fonksiyonu döner. */
@@ -70,12 +94,22 @@ export function applyStaticTranslations(root = document) {
   root.querySelectorAll('[data-i18n]').forEach((el) => {
     el.textContent = t(el.dataset.i18n);
   });
+  // İçinde <b>, <br> gibi biçim olan metinler (sözlükteki değer HTML olarak yazılır;
+  // yalnızca bizim yazdığımız sabit metinler için — kullanıcı girdisi asla)
+  root.querySelectorAll('[data-i18n-html]').forEach((el) => {
+    el.innerHTML = t(el.dataset.i18nHtml);
+  });
   root.querySelectorAll('[data-i18n-attr]').forEach((el) => {
     for (const pair of el.dataset.i18nAttr.split(';')) {
       const [attr, key] = pair.split(':').map((s) => s.trim());
       if (attr && key) el.setAttribute(attr, t(key));
     }
   });
+}
+
+/** Birleşik sözlük (kontrol betiği için). */
+export function getDict(lang = 'tr') {
+  return DICTS[lang] || {};
 }
 
 /** Sözlük tutarlılığı (testler ve geliştirme için): tr'de olup en'de olmayan anahtarlar. */

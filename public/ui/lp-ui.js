@@ -12,6 +12,12 @@
   const RADIO_TEXT =
     "> Sabah 05:45. Vadiye sürü indi. KAÇIŞ-35 garajda hazır; zorluk seviyeni seç, ekibi topla ve Tahliye Tepesi'ne ulaş...";
 
+  // Oyun dili (main.js window.__lpT = t atar); yoksa Türkçe varsayılan kullanılır
+  const tr = (key, fallback) => {
+    const v = typeof window.__lpT === 'function' ? window.__lpT(key) : null;
+    return v && v !== key ? v : fallback;
+  };
+
   const LOAD_TIPS = [
     'İlk kez oynuyorsan KOLAY zorluk daha yavaş sürü, düşük hasar ve ekstra malzeme sunar.',
     'Hareketsiz kalınca birkaç saniyede sessizleşirsin; zombiler seni görmezse izini kaybeder.',
@@ -73,7 +79,7 @@
       if (name === 'play') UI.typeRadio();
     },
 
-    typeRadio(text = RADIO_TEXT) {
+    typeRadio(text = tr('ui.radio', RADIO_TEXT)) {
       const el = $('#lp-radio');
       if (!el) return;
       clearInterval(typeTimer);
@@ -131,7 +137,8 @@
 
       const tipEl = $('#lp-load-tip', root);
       if (tipEl) {
-        tipEl.textContent = LOAD_TIPS[Math.floor(Math.random() * LOAD_TIPS.length)];
+        const tipIdx = Math.floor(Math.random() * LOAD_TIPS.length);
+        tipEl.textContent = tr(`ui.tip.${tipIdx + 1}`, LOAD_TIPS[tipIdx]);
       }
       UI.setLoading(0, label);
       root.classList.remove('hidden');

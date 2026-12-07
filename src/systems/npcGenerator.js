@@ -1,6 +1,7 @@
 // Procedural NPC Generator for "Vadi Kaçışı 2035"
 // Expands name library (36+ unique names, non-repeating across runs),
 // randomizes true roles, buff-lies, secret infections, temperaments, and reputation gates.
+import { t, registerDataLocalizer } from '../i18n/index.js';
 
 const MALE_NAMES = [
   'Kerem', 'Emir', 'Bora', 'Kaan', 'Arda', 'Ozan', 'Yiğit', 'Mert', 'Uğur',
@@ -25,11 +26,12 @@ const FEMALE_HAIR_STYLES = ['ponytail', 'bob', 'twin_braids', 'curly_puff', 'bun
 const MALE_HAIR_STYLES = ['short_crop', 'side_sweep', 'curly_top', 'buzz', 'bald'];
 const MALE_FACIAL_HAIR = ['none', 'none', 'stubble', 'moustache', 'goatee', 'full_beard'];
 
+// label alanı dile göre yazılır (sys.npc.build.<id>)
 const BODY_BUILDS = [
-  { id: 'slim', label: 'Uzun & İnce', scaleY: 1.05, scaleXZ: 0.91, torsoW: 0.92 },
-  { id: 'athletic', label: 'Atletik', scaleY: 1.0, scaleXZ: 1.0, torsoW: 1.0 },
-  { id: 'broad', label: 'Geniş Omuzlu', scaleY: 1.03, scaleXZ: 1.11, torsoW: 1.15 },
-  { id: 'compact', label: 'Kısa & Dinç', scaleY: 0.93, scaleXZ: 1.02, torsoW: 1.04 },
+  { id: 'slim', scaleY: 1.05, scaleXZ: 0.91, torsoW: 0.92 },
+  { id: 'athletic', scaleY: 1.0, scaleXZ: 1.0, torsoW: 1.0 },
+  { id: 'broad', scaleY: 1.03, scaleXZ: 1.11, torsoW: 1.15 },
+  { id: 'compact', scaleY: 0.93, scaleXZ: 1.02, torsoW: 1.04 },
 ];
 
 const ROLE_COAT_VARIANTS = {
@@ -69,59 +71,35 @@ export function generateNpcPhenotype(gender = 'male', roleKey = 'mechanic', seed
 export const ROLE_DEFS = {
   doctor: {
     id: 'doctor',
-    label: 'Doktor',
     roleIcon: 'medic',
     roleKey: 'medic',
     perk: 'doctor',
-    perkLabel: 'Can barın yavaş yavaş dolmaya başlar (+2.4/sn)',
     coatColor: 0xf1f5f9,
     hatColor: 0x10b981,
-    trueSkillQ: '“Madem doktorsun, ağır kanamada turnike nereye uygulanır?”',
-    trueSkillA: '“Yaranın kalbe yakın üst tarafına, eklem üstüne sıkıca sarılır ve saati not edilir. Revir çantam yanımda.”',
-    fakeSkillA: '“Şey... direkt yaranın üstüne bant yapıştırıp biraz kolonya dökeriz, geçer herhalde?”',
-    storyLine: 'Acil servis tahliyesinde konvoydan koptum; tıbbi çantamla buraya sığındım. Beni alırsan yolda yaralarını sürekli iyileştiririm.',
   },
   mechanic: {
     id: 'mechanic',
-    label: 'Tamirci',
     roleIcon: 'mechanic',
     roleKey: 'mechanic',
     perk: 'mechanic',
-    perkLabel: 'Tamir hızın %65 artar & gövde yavaşça onarılır',
     coatColor: 0xe67e22,
     hatColor: 0x3b82f6,
-    trueSkillQ: '“Madem tamircisin, gevşeyen bijon somunu hangi sırayla sıkılır?”',
-    trueSkillA: '“Karşılıklı çapraz yıldız düzeniyle sıkılır ki jant eğilmesin! Bijon anahtarınla yarı sürede iş bitiririz.”',
-    fakeSkillA: '“Önce hepsini elinle çevirip biraz yağ sürersin, sonra teker kendiliğinden oturur ya!”',
-    storyLine: 'Kargo dronum bozulunca enfekteler sardı. Beni alırsan araç tamirini yarı sürede bitirir, gövdeyi de yolda toparlarım.',
   },
   chef: {
     id: 'chef',
-    label: 'Aşçı',
     roleIcon: 'chef',
     roleKey: 'chef',
     perk: 'chef',
-    perkLabel: 'Yemek takviyesiyle staminan %85 daha hızlı dolar',
     coatColor: 0xfef3c7,
     hatColor: 0xd97706,
-    trueSkillQ: '“Madem aşçısın, yolda enerjisi biten sürücüye en hızlı hangi erzakı verirsin?”',
-    trueSkillA: '“Kavrulmuş yulaf, hurma ve elektrolitli sıcak çorba karışımı — 2 dakikada kondisyonu toplar. Çantamda hazır!”',
-    fakeSkillA: '“Valla kuru ekmekle bol tuzlu su içeriz, miden dolsun yeter işte ne fark eder?”',
-    storyLine: 'Kamp mutfağından yüksek kalorili erzakları toplayıp kaçtım. Beni alırsan sıcak öğünlerle nefesin hiç kesilmez!',
   },
   firefighter: {
     id: 'firefighter',
-    label: 'İtfaiyeci',
     roleIcon: 'firefighter',
     roleKey: 'firefighter',
     perk: 'firefighter',
-    perkLabel: 'Araç yandığında söndürme hızın %75 artar & alev hasarı azalır',
     coatColor: 0xb91c1c,
     hatColor: 0xfacc15,
-    trueSkillQ: '“Madem itfaiyecisin, yanan elektrikli araca söndürücü nasıl sıkılır?”',
-    trueSkillA: '“Alevin ucuna değil doğrudan tabanına, rüzgârı arkana alarak süpürme hareketiyle! Tüpüm sırtımda, saniyeler içinde söndürürüz.”',
-    fakeSkillA: '“Üstüne bolca su döküp kaputu açık bırakırsın, dumanı çıkınca kendi kendine söner!”',
-    storyLine: 'Orman yangın ekibindeydim, alev püskürten zombiler çıkınca ekibim dağıldı. Aracın tutuşursa beni yanından ayırma!',
   },
 };
 
@@ -130,47 +108,97 @@ export const ROLE_IDS = Object.keys(ROLE_DEFS);
 export const TEMPERAMENTS = {
   disiplinli: {
     id: 'disiplinli',
-    label: 'Disiplinli',
     clashesWith: 'fevri',
-    motiveLine: '“Kurallı ve planlı hareket ederim. Panik yapan fevri tiplerle aynı arabada olmak istemem.”',
-    clashComplaint: 'Arabadaki fevri tavırlı yolcuyla aynı kabine binmek istemiyorum!',
   },
   fevri: {
     id: 'fevri',
-    label: 'Fevri',
     clashesWith: 'disiplinli',
-    motiveLine: '“Hızlı karar verip basıp gitmekten yanayım! Sürekli emir veren disiplinli tipler beni boğar.”',
-    clashComplaint: 'İçerideki aşırı kuralcı disiplinli tip bana karışacaksa binmem!',
   },
   titiz: {
     id: 'titiz',
-    label: 'Titiz',
     clashesWith: 'gergin',
-    motiveLine: '“Temiz ve soğukkanlı kalmalıyız. Sürekli panikleyen gergin insanlarla zor anlaşırım.”',
-    clashComplaint: 'Arabadaki gergin yolcu hepimizi paniğe sokacak, onunla binmek istemiyorum!',
   },
   gergin: {
     id: 'gergin',
-    label: 'Gergin',
     clashesWith: 'titiz',
-    motiveLine: '“Açık konuşayım, sinirlerim biraz yıprandı. Her şeye laf eden titiz tiplerle geçinemem.”',
-    clashComplaint: 'İçerideki fazla titiz yolcu üstüme gelecek gibi, onunla aynı araçta duramam!',
   },
 };
 
 const TEMP_IDS = Object.keys(TEMPERAMENTS);
 
-const HEALTH_CLEAN_ANSWERS = [
-  '“Bak, bileklerim ve boynum tertemiz. Nabzım biraz hızlı ama o da korkudan, ateşim yok.”',
-  '“İşte ellerim, tek bir çizik bile yok. Sığınağa sürü gelmeden önce girdim.”',
-  '“Gözlerime bak kaptan, tamamen ayığım. Sadece toz toprak içindeyim, ısırık yok.”',
-];
+// Sağlık sorusu cevapları: sözlük anahtarları (metin okunurken çevrilir)
+const HEALTH_CLEAN_ANSWERS = ['sys.npc.health.clean1', 'sys.npc.health.clean2', 'sys.npc.health.clean3'];
 
-const HEALTH_INFECTED_ANSWERS = [
-  '“Ş-şey... kolumdaki sargı sadece ağaç dalı çiziği! Terliyorum çünkü hava çok sıcak, yaklaşma lütfen...”',
-  '“Ateşim falan yok! Sadece biraz üşütüyorum... Öhö! Boynuma niye öyle bakıyorsun, normalim ben!”',
-  '“Ellerim titriyor ama açlıktan! Şu morluk eski bir kaza... Hadi çabuk al beni içeri, sürü geliyor!”',
-];
+const HEALTH_INFECTED_ANSWERS = ['sys.npc.health.infected1', 'sys.npc.health.infected2', 'sys.npc.health.infected3'];
+
+// Rol / mizaç / beden tablolarının metin alanları dile göre yazılır
+registerDataLocalizer(() => {
+  for (const b of BODY_BUILDS) b.label = t(`sys.npc.build.${b.id}`);
+  for (const r of Object.values(ROLE_DEFS)) {
+    const k = `sys.npc.role.${r.id}`;
+    r.label = t(`${k}.label`);
+    r.perkLabel = t(`${k}.perk`);
+    r.trueSkillQ = t(`${k}.q`);
+    r.trueSkillA = t(`${k}.a`);
+    r.fakeSkillA = t(`${k}.fake`);
+    r.storyLine = t(`${k}.story`);
+  }
+  for (const tp of Object.values(TEMPERAMENTS)) {
+    const k = `sys.npc.temp.${tp.id}`;
+    tp.label = t(`${k}.label`);
+    tp.motiveLine = t(`${k}.motive`);
+    tp.clashComplaint = t(`${k}.clash`);
+  }
+});
+
+/**
+ * Verilen alanları okunduğu anda geçerli dilde üreten getter'lar olarak tanımlar
+ * (NPC metinleri sefer ortasında dil değişse de güncel kalır). Alana değer atanırsa
+ * getter yerini düz değere bırakır.
+ */
+function defineLocalized(obj, getters) {
+  for (const [key, get] of Object.entries(getters)) {
+    Object.defineProperty(obj, key, {
+      get,
+      set(value) {
+        Object.defineProperty(obj, key, { value, writable: true, enumerable: true, configurable: true });
+      },
+      enumerable: true,
+      configurable: true,
+    });
+  }
+  return obj;
+}
+
+/** Sığınak sorgusunun 3 sorusu (etiket/rozet/cevap dile göre). */
+function buildInspectQuestions(roleId, healthKey, skillReplyField, isInfected, liesAboutBuff, motiveReply) {
+  return [
+    defineLocalized(
+      { id: 'health', suspicious: isInfected },
+      {
+        label: () => t('sys.npc.ask.health'),
+        badge: () => t('sys.npc.badge.health'),
+        reply: () => t(healthKey),
+      }
+    ),
+    defineLocalized(
+      { id: 'skill', suspicious: liesAboutBuff },
+      {
+        label: () => ROLE_DEFS[roleId].trueSkillQ,
+        badge: () => t('sys.npc.badge.skill'),
+        reply: () => ROLE_DEFS[roleId][skillReplyField],
+      }
+    ),
+    defineLocalized(
+      { id: 'motive', suspicious: false },
+      {
+        label: () => t('sys.npc.ask.motive'),
+        badge: () => t('sys.npc.badge.motive'),
+        reply: motiveReply,
+      }
+    ),
+  ];
+}
 
 function shuffle(arr) {
   const copy = [...arr];
@@ -269,29 +297,22 @@ export function generateRunEncounters(baseSlots) {
     const fullName = `${person.first} ${surname}`;
     const npcId = `npc_${lvl}_${idx}_${person.first.toLowerCase()}`;
 
-    const healthAnswer = isInfected
+    const healthKey = isInfected
       ? HEALTH_INFECTED_ANSWERS[idx % HEALTH_INFECTED_ANSWERS.length]
       : HEALTH_CLEAN_ANSWERS[idx % HEALTH_CLEAN_ANSWERS.length];
 
-    const skillAnswer = liesAboutBuff ? claimedRole.fakeSkillA : claimedRole.trueSkillA;
+    const skillReplyField = liesAboutBuff ? 'fakeSkillA' : 'trueSkillA';
 
-    const motiveAnswer = isInfected
-      ? `${temperament.motiveLine} (Gözlerini kaçırıp acele ettiriyor: “Çok soru sordun, kapıyı aç artık!”)`
-      : kind === 'bluffer'
-        ? `${temperament.motiveLine} (“Aslında tek istediğim buradan sağ çıkmak, ne iş olsa yaparım...”)`
-        : `${temperament.motiveLine} (“İtibarın en az ${minRep} ise gözüm kapalı güvenirim.”)`;
+    const motiveKey = isInfected ? 'sys.npc.motive.infected' : kind === 'bluffer' ? 'sys.npc.motive.bluffer' : 'sys.npc.motive.clean';
+    const motiveAnswer = () => t(motiveKey, { line: temperament.motiveLine, rep: minRep });
 
-    const shoutTemplates = [
-      `HEY! BEN ${person.first.toUpperCase()}! ${claimedRole.label.toUpperCase()}YIM, DUR!`,
-      `BURADAYIM! ${claimedRole.label.toUpperCase()} LAZIMSA BENİ AL!`,
-      `YARDIM ET! SÜRÜ GELİYOR, KONUŞALIM!`,
-    ];
+    const shoutKey = ['sys.npc.shout1', 'sys.npc.shout2', 'sys.npc.shout3'][idx % 3];
 
     const actualPerk = actualRoleId === 'none' || actualRoleId === 'infected' ? null : ROLE_DEFS[actualRoleId].perk;
     const phenotype = generateNpcPhenotype(person.gender, claimedRole.roleKey, idx);
     const finalCoatColor = phenotype.coatHex || claimedRole.coatColor;
 
-    return {
+    const profile = {
       ...slot,
       npcId,
       name: fullName,
@@ -302,8 +323,6 @@ export function generateRunEncounters(baseSlots) {
       phenotype,
       claimedRoleId,
       actualRoleId,
-      role: claimedRole.label,
-      claimedRole: claimedRole.label,
       roleIcon: claimedRole.roleIcon,
       roleKey: claimedRole.roleKey,
       coatColor: finalCoatColor,
@@ -311,49 +330,32 @@ export function generateRunEncounters(baseSlots) {
       perk: actualPerk,
       actualPerk,
       claimedPerk: claimedRole.perk,
-      claimedPerkLabel: claimedRole.perkLabel,
-      actualPerkLabel:
-        actualRoleId === 'none'
-          ? 'Mesleği hakkında yalan söyledi (Pasif buff yok!)'
-          : actualRoleId === 'infected'
-            ? 'ENFEKTE! Yolda saldıracak!'
-            : ROLE_DEFS[actualRoleId].perkLabel,
       truthKind: kind, // 'clean' | 'bluffer' | 'infected'
       isBluffer: kind === 'bluffer',
       isInfected,
       liesAboutBuff,
       temperament: temperament.id,
-      temperamentLabel: temperament.label,
       clashesWith: temperament.clashesWith,
-      clashComplaint: temperament.clashComplaint,
       minRep,
       seatsNeeded: 1,
-      shoutText: shoutTemplates[idx % shoutTemplates.length],
-      story: `${claimedRole.storyLine} Adım ${fullName}.`,
-      inspectQuestions: [
-        {
-          id: 'health',
-          label: '“Ellerini ve boynunu göster — ısırık ya da ateşin var mı?”',
-          badge: 'SAĞLIK',
-          reply: healthAnswer,
-          suspicious: isInfected,
-        },
-        {
-          id: 'skill',
-          label: claimedRole.trueSkillQ,
-          badge: 'UZMANLIK',
-          reply: skillAnswer,
-          suspicious: liesAboutBuff,
-        },
-        {
-          id: 'motive',
-          label: '“Nasıl bir insansın, ekiptekilerle anlaşabilir misin?”',
-          badge: 'KARAKTER',
-          reply: motiveAnswer,
-          suspicious: false,
-        },
-      ],
+      inspectQuestions: buildInspectQuestions(claimedRoleId, healthKey, skillReplyField, isInfected, liesAboutBuff, motiveAnswer),
     };
+    // Görünen metinler okunduğu anda geçerli dilde üretilir
+    return defineLocalized(profile, {
+      role: () => claimedRole.label,
+      claimedRole: () => claimedRole.label,
+      claimedPerkLabel: () => claimedRole.perkLabel,
+      actualPerkLabel: () =>
+        actualRoleId === 'none'
+          ? t('sys.npc.perk.lied')
+          : actualRoleId === 'infected'
+            ? t('sys.npc.perk.infected')
+            : ROLE_DEFS[actualRoleId].perkLabel,
+      temperamentLabel: () => temperament.label,
+      clashComplaint: () => temperament.clashComplaint,
+      shoutText: () => t(shoutKey, { name: person.first.toUpperCase(), role: claimedRole.label.toUpperCase() }),
+      story: () => t('sys.npc.story', { line: claimedRole.storyLine, name: fullName }),
+    });
   });
 
   saveRecentNames(usedFirstNames);
@@ -379,7 +381,7 @@ export function createEmergencyBackupEncounter(level, z, sideOffset, existingNam
   const fullName = `${person.first} ${surname}`;
   const npcId = `npc_backup_${Date.now()}_${person.first.toLowerCase()}`;
 
-  return {
+  const profile = {
     id: `backup-${Date.now()}`,
     level,
     z,
@@ -395,8 +397,6 @@ export function createEmergencyBackupEncounter(level, z, sideOffset, existingNam
     phenotype,
     claimedRoleId: roleId,
     actualRoleId: roleId,
-    role: role.label,
-    claimedRole: role.label,
     roleIcon: role.roleIcon,
     roleKey: role.roleKey,
     coatColor: phenotype.coatHex || role.coatColor,
@@ -404,42 +404,26 @@ export function createEmergencyBackupEncounter(level, z, sideOffset, existingNam
     perk: role.perk,
     actualPerk: role.perk,
     claimedPerk: role.perk,
-    claimedPerkLabel: role.perkLabel,
-    actualPerkLabel: role.perkLabel,
     truthKind: 'clean',
     isBluffer: false,
     isInfected: false,
     liesAboutBuff: false,
     temperament: temperament.id,
-    temperamentLabel: temperament.label,
     clashesWith: temperament.clashesWith,
-    clashComplaint: temperament.clashComplaint,
     minRep: 20,
     seatsNeeded: 1,
-    shoutText: `ACİL SİNYAL! BEN ${person.first.toUpperCase()} — TEMİZİM, BENİ AL!`,
-    story: `Telsiz çağrını duydum! ${role.storyLine} Adım ${fullName}, tamamen temizim.`,
-    inspectQuestions: [
-      {
-        id: 'health',
-        label: '“Ellerini ve boynunu göster — ısırık ya da ateşin var mı?”',
-        badge: 'SAĞLIK',
-        reply: HEALTH_CLEAN_ANSWERS[0],
-        suspicious: false,
-      },
-      {
-        id: 'skill',
-        label: role.trueSkillQ,
-        badge: 'UZMANLIK',
-        reply: role.trueSkillA,
-        suspicious: false,
-      },
-      {
-        id: 'motive',
-        label: '“Nasıl bir insansın, ekiptekilerle anlaşabilir misin?”',
-        badge: 'KARAKTER',
-        reply: `${temperament.motiveLine} (“Acil durumdayız, hemen yola çıkalım!”)`,
-        suspicious: false,
-      },
-    ],
+    inspectQuestions: buildInspectQuestions(roleId, HEALTH_CLEAN_ANSWERS[0], 'trueSkillA', false, false, () =>
+      t('sys.npc.motive.backup', { line: temperament.motiveLine })
+    ),
   };
+  return defineLocalized(profile, {
+    role: () => role.label,
+    claimedRole: () => role.label,
+    claimedPerkLabel: () => role.perkLabel,
+    actualPerkLabel: () => role.perkLabel,
+    temperamentLabel: () => temperament.label,
+    clashComplaint: () => temperament.clashComplaint,
+    shoutText: () => t('sys.npc.shoutBackup', { name: person.first.toUpperCase() }),
+    story: () => t('sys.npc.storyBackup', { line: role.storyLine, name: fullName }),
+  });
 }

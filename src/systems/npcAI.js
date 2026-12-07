@@ -2,46 +2,43 @@
 // Works seamlessly with procedurally generated NPCs (unlimited unique names, 4 scenario roles,
 // temperaments, secret infections, buff lies, and Hurdacı Kaya Trader NPC).
 import { CHECKPOINT_RESTRICTIONS_ENABLED } from '../config.js';
+import { t, registerDataLocalizer } from '../i18n/index.js';
 
+// label alanı dile göre yazılır (sys.npc.mood.<id>)
 export const MOOD_META = {
-  sakin: { label: 'SAKİN', tone: 'calm' },
-  tetikte: { label: 'TETİKTE', tone: 'alert' },
-  heyecanli: { label: 'HEYECANLI', tone: 'hyped' },
-  gergin: { label: 'GERGİN', tone: 'tense' },
+  sakin: { tone: 'calm' },
+  tetikte: { tone: 'alert' },
+  heyecanli: { tone: 'hyped' },
+  gergin: { tone: 'tense' },
 };
 
+// label / desc / reply alanları dile göre yazılır (sys.npc.support.<rol>.*)
 const ROLE_SUPPORT = {
   doctor: {
-    label: 'Acil İlk Yardım (+24 Can & Tam Stamina)',
-    desc: 'Doktor revir çantasından hızlı destek uygular (Koşu başına 1 kez).',
-    reply: 'Nabzını topladım kaptan! Canın +24 doldu, nefesin açıldı.',
     effect: { health: 24, fullStamina: true },
   },
   mechanic: {
-    label: 'Hızlı Şasi Takviyesi (+20 Araç Gövdesi)',
-    desc: 'Tamirci gevşek bağlantıları sıkıp gövdeyi toparlar (Koşu başına 1 kez).',
-    reply: 'Anahtarla iki somun sıktım, şasi +20 toparlandı! Devam et kaptan.',
     effect: { hull: 20 },
   },
   chef: {
-    label: 'Sıcak Saha Öğünü (+Tam Stamina & +30% Nitro)',
-    desc: 'Aşçı yüksek enerjili sıcak öğün ve yakıt takviyesi hazırlar (Koşu başına 1 kez).',
-    reply: 'Sıcak çorba ve enerji barı hazır! Staminan %100 doldu, moral nitro +30%!',
     effect: { fullStamina: true, nitro: 30 },
   },
   firefighter: {
-    label: 'Acil Köpük & Zırh Kontrolü (+Yangın Söndür & +15 Gövde)',
-    desc: 'İtfaiyeci kabinden yangını anında bastırır ve kaportayı güçlendirir (Koşu başına 1 kez).',
-    reply: 'Köpük tüpünü bastım! Alev varsa söndü, gövde +15 güçlendi!',
     effect: { extinguishFire: true, hull: 15 },
   },
   none: {
-    label: 'Dürüst Destek (+1 Hurda Parça & +10 İtibar)',
-    desc: 'Çantasındaki saklı hurdayı paylaşıp özür diler (Koşu başına 1 kez).',
-    reply: 'Bak mesleğimde biraz abarttım ama işe yaramak istiyorum — şu Hurda Parçayı al (+1 Hurda)!',
     effect: { parts: 1, rep: 10 },
   },
 };
+
+registerDataLocalizer(() => {
+  for (const [id, m] of Object.entries(MOOD_META)) m.label = t(`sys.npc.mood.${id}`);
+  for (const [id, sp] of Object.entries(ROLE_SUPPORT)) {
+    sp.label = t(`sys.npc.support.${id}.label`);
+    sp.desc = t(`sys.npc.support.${id}.desc`);
+    sp.reply = t(`sys.npc.support.${id}.reply`);
+  }
+});
 
 export class NpcAISystem {
   constructor() {
@@ -73,8 +70,8 @@ export class NpcAISystem {
     const support = ROLE_SUPPORT[roleId] || ROLE_SUPPORT.mechanic;
     const hasConflict = !!(opts.hasConflict || passenger.hasConflict);
     const shortName = passenger.firstName || passenger.shortName || passenger.name.split(' ')[0];
-    const roleLabel = passenger.role || passenger.claimedRole || 'Kurtulan';
-    const tempLabel = passenger.temperamentLabel || 'Sakin';
+    const roleLabel = passenger.role || passenger.claimedRole || t('sys.npc.defaultRole');
+    const tempLabel = passenger.temperamentLabel || t('sys.npc.defaultTrait');
 
     this.profiles.set(id, {
       id,
@@ -82,7 +79,10 @@ export class NpcAISystem {
       shortName,
       role: roleLabel,
       trait: tempLabel,
-      greeting: `${shortName} dinliyor kaptan! (${roleLabel} · ${tempLabel}) — ne konuşalım?`,
+      // Görünen metinler okunduğu anda geçerli dilde (getter)
+      get greeting() {
+        return t('sys.npc.greeting', { name: shortName, role: this.role, trait: this.trait });
+      },
       roleIcon: passenger.roleIcon,
       claimedRoleId: passenger.claimedRoleId,
       actualRoleId: roleId,
@@ -92,9 +92,15 @@ export class NpcAISystem {
       voicePitch: passenger.voicePitch || 400,
       isInfected: !!passenger.isInfected,
       liesAboutBuff: !!passenger.liesAboutBuff,
-      supportLabel: support.label,
-      supportDesc: support.desc,
-      supportReply: support.reply,
+      get supportLabel() {
+        return support.label;
+      },
+      get supportDesc() {
+        return support.desc;
+      },
+      get supportReply() {
+        return support.reply;
+      },
       supportEffect: support.effect,
     });
 
@@ -148,7 +154,7 @@ export class NpcAISystem {
     const emit = (cd, speaker, text, tone = 'neutral') => {
       this.subtitleCooldowns[eventType] = cd;
       const prof = speaker ? this.profiles.get(speaker.npcId) : null;
-      const speakerLabel = prof ? prof.shortName : extra.speakerName || 'Telsiz';
+      const speakerLabel = prof ? prof.shortName : extra.speakerName || t('sys.npc.radio');
       const cssTone = tone === 'alert' || tone === 'warn' || tone === 'danger' ? 'danger' : tone === 'good' ? 'good' : 'neutral';
       return {
         npcId: prof ? prof.id : null,
@@ -164,12 +170,7 @@ export class NpcAISystem {
     if (eventType === 'crash') {
       const sp = pick();
       if (!sp) return null;
-      const lines = [
-        'Dikkat et kaptan! Sert çarptık, şasi sallandı!',
-        'Ah! Kayaya vurduk — biraz daha dikkatli dön!',
-        'Kaporta inledi! Bir parça daha kopmasın!',
-        'Sıkı tutunun! Bu gidişle aracı dağıtacağız!',
-      ];
+      const lines = [t('sys.npc.ev.crash1'), t('sys.npc.ev.crash2'), t('sys.npc.ev.crash3'), t('sys.npc.ev.crash4')];
       return emit(4.5, sp, lines[Math.floor(Math.random() * lines.length)], 'warn');
     }
 
@@ -177,16 +178,16 @@ export class NpcAISystem {
       const sp = pick();
       if (!sp) return null;
       if (eventType === 'zombie_dog_near') {
-        return emit(6.5, sp, 'DİKKAT! Enfekte köpek araca çok yaklaştı — çok hızlı koşuyor!', 'danger');
+        return emit(6.5, sp, t('sys.npc.ev.dogNear'), 'danger');
       }
       if (eventType === 'pyro_near') {
-        return emit(6.5, sp, 'ALEV ZOMBİSİ! Ateş püskürtmeden uzaklaş ya da ez geç kaptan!', 'danger');
+        return emit(6.5, sp, t('sys.npc.ev.pyroNear'), 'danger');
       }
-      const zName = extra.zombieLabel || 'Zombiler';
+      const zName = extra.zombieLabel || t('sys.npc.ev.zombies');
       const lines = [
-        `${zName} çok yaklaştı! Gazı kökle ya da mesafe aç!`,
-        `Yan camda ${zName.toLowerCase()} var, dikkat et kaptan!`,
-        `Aracın dibine kadar geldiler! Ezip geç ya da kaç!`,
+        t('sys.npc.ev.near1', { z: zName }),
+        t('sys.npc.ev.near2', { z: zName.toLowerCase() }),
+        t('sys.npc.ev.near3'),
       ];
       return emit(6.5, sp, lines[Math.floor(Math.random() * lines.length)], 'danger');
     }
@@ -194,68 +195,72 @@ export class NpcAISystem {
     if (eventType === 'pet_joined') {
       const sp = pick();
       if (!sp) return null;
-      return emit(4.0, sp, `${extra.petName || 'Köpek'} ekibe katıldı! Yolda zombilere karşı bize kol kanat gerer.`, 'good');
+      return emit(4.0, sp, t('sys.npc.ev.petJoined', { pet: extra.petName || t('sys.dog.default') }), 'good');
     }
 
     if (eventType === 'pet_died') {
       const sp = pick();
-      const text = `OLAMAZ!! ${extra.petName || 'Sadık köpeğimiz'} ısırılıp ZOMBİ KÖPEĞE DÖNÜŞTÜ! Üstümüze geliyor, onu durdurmalıyız!`;
+      const text = t('sys.npc.ev.petDied', { pet: extra.petName || t('sys.npc.ev.petDiedDefault') });
       return emit(2.0, sp, text, 'danger');
     }
 
     if (eventType === 'infected_attack') {
       const sp = pick();
       if (!sp) return null;
-      return emit(3.0, sp, `ENFEKTE SALDIRIYOR! ${extra.name || 'O kişi'} üstümüze geliyor, dikkat et!`, 'danger');
+      return emit(3.0, sp, t('sys.npc.ev.infectedAttack', { name: extra.name || t('sys.npc.ev.infectedDefault') }), 'danger');
     }
 
     if (eventType === 'crew_murdered') {
       const sp = pick();
-      const text = `OLAMAZ!! ${extra.killerName || 'O yolcu'} enfekteymiş — ${extra.victimName || 'ekip arkadaşımızı'} öldürdü! Nasıl fark etmedik?!`;
+      const text = t('sys.npc.ev.crewMurdered', {
+        killer: extra.killerName || t('sys.npc.ev.killerDefault'),
+        victim: extra.victimName || t('sys.npc.ev.victimDefault'),
+      });
       return emit(1.0, sp, text, 'danger');
     }
 
     if (eventType === 'crew_saved_eject') {
       const sp = pick();
       if (!sp) return null;
-      return emit(3.0, sp, `Tam zamanında yakaladın kaptan! ${extra.killerName || 'Enfekte'} az kalsın içimizden birini öldürecekti!`, 'good');
+      return emit(3.0, sp, t('sys.npc.ev.crewSaved', { killer: extra.killerName || t('sys.npc.ev.savedKillerDefault') }), 'good');
     }
 
     if (eventType === 'backup_survivor') {
-      return emit(2.0, null, `ACİL TELSİZ SİNYALİ: İleride yol kenarında ${extra.name || 'yeni bir kurtulan'} yardım istiyor! Radarda işaretlendi.`, 'good');
+      return emit(2.0, null, t('sys.npc.ev.backup', { name: extra.name || t('sys.npc.ev.backupDefault') }), 'good');
     }
 
     if (eventType === 'vehicle_fire') {
       const ff = crew.find((p) => p.actualRoleId === 'firefighter') || pick();
       const text =
         ff && ff.actualRoleId === 'firefighter'
-          ? 'ARAÇ TUTUŞTU! [E] ile inip [F] bas, tüpümle saniyeler içinde söndürelim!'
-          : 'EYVAH! Alev zombisi aracı yaktı! [E] ile inip [F] ile hemen söndür!';
+          ? t('sys.npc.ev.fireFF')
+          : t('sys.npc.ev.fire');
       return emit(5.0, ff, text, 'alert');
     }
 
     if (eventType === 'infected_cough') {
       const sp = extra.passenger;
       if (!sp) return null;
-      return emit(2.0, sp, 'Öhö... öhö! Kaptan... gözlerim kararıyor... durdurma şu arabayı...', 'alert');
+      return emit(2.0, sp, t('sys.npc.ev.cough'), 'alert');
     }
 
     if (eventType === 'infected_betray') {
       const sp = extra.passenger;
       const victim = extra.victimName;
+      const who = sp ? sp.firstName : t('sys.npc.ev.passengerDefault');
       const msg = victim
-        ? `ENFEKTEYMİŞ! ${sp ? sp.firstName : 'Yolcu'} dönüşüp ${victim}'e saldırdı ve araçtan atladı!`
-        : `${sp ? sp.firstName : 'Yolcu'} enfekteymiş! Bize saldırıp araçtan fırladı — dikkat et!`;
+        ? t('sys.npc.ev.betrayVictim', { name: who, victim })
+        : t('sys.npc.ev.betray', { name: who });
       return emit(1.0, null, msg, 'alert');
     }
 
     if (eventType === 'pet_bark') {
-      return emit(5.5, null, `${extra.petName || 'Dostun'} havlayıp zombiye atıldı!`, 'good');
+      return emit(5.5, null, t('sys.npc.ev.petBark', { pet: extra.petName || t('sys.npc.ev.petBarkDefault') }), 'good');
     }
 
     if (eventType === 'pet_hurt') {
       const sp = pick();
-      return emit(5.5, sp, `${extra.petName || 'Köpeğimiz'} yara aldı (%${extra.hp})! Onu koru kaptan!`, 'warn');
+      return emit(5.5, sp, t('sys.npc.ev.petHurt', { pet: extra.petName || t('sys.npc.ev.petHurtDefault'), hp: extra.hp }), 'warn');
     }
 
     if (eventType === 'checkpoint_locked') {
@@ -263,7 +268,7 @@ export class NpcAISystem {
       return emit(
         4.0,
         sp,
-        `Checkpoint bariyeri kilitli! Geçmek için araçta en az ${extra.required} temiz kurtulan olmalı.`,
+        t('sys.npc.ev.checkpointLocked', { n: extra.required }),
         'warn'
       );
     }
@@ -354,15 +359,15 @@ export class NpcAISystem {
 
     if (ctx.vehicleOnFire) {
       const sp = pickByRole(['firefighter', 'mechanic']);
-      return tryEmit('fire', 14, sp, 'ARAÇ YANIYOR! [E] ile in, [F] basıp söndürme tüpünü sık!');
+      return tryEmit('fire', 14, sp, t('sys.npc.chat.fire'));
     }
     if (ctx.vehicleFlipped) {
       const sp = pickByRole(['mechanic', 'firefighter']);
-      return tryEmit('flipped', 18, sp, 'Ters döndük! [E] ile inip [F] bas — hepimiz omuz verip çevirelim!');
+      return tryEmit('flipped', 18, sp, t('sys.npc.chat.flipped'));
     }
     if (ctx.bridgeNearRaised) {
       const sp = pickByRole(['mechanic', 'doctor']);
-      return tryEmit('bridge', 24, sp, 'İlerideki asma köprü kalkık! İnip sağdaki kırmızı vanayı [F] ile çevir!');
+      return tryEmit('bridge', 24, sp, t('sys.npc.chat.bridge'));
     }
     if (ctx.nearTraderOutpost) {
       const sp = pickByRole(['mechanic', 'chef']);
@@ -370,17 +375,17 @@ export class NpcAISystem {
         `trader_${ctx.nearTraderOutpost.cfg.id}`,
         45,
         sp,
-        `Solda ${ctx.nearTraderOutpost.cfg.label} var! ${ctx.inventory.parts} Hurda Parçanla [F] üzerinden geliştirme bakabiliriz.`
+        t('sys.npc.chat.trader', { label: ctx.nearTraderOutpost.cfg.label, parts: ctx.inventory.parts })
       );
     }
     if (ctx.hordeGap < 28) {
       const sp = pickByRole(['firefighter', 'mechanic']);
-      return tryEmit('horde_close', 22, sp, `Sürü ${ctx.hordeGap} metreye kadar indi! Gazı kesme kaptan!`);
+      return tryEmit('horde_close', 22, sp, t('sys.npc.chat.horde', { gap: ctx.hordeGap }));
     }
     if (ctx.comboCount >= 3 && ctx.comboCount > this.lastComboNotified) {
       this.lastComboNotified = ctx.comboCount;
       const sp = pickByRole(['chef', 'mechanic']);
-      return tryEmit('combo', 14, sp, `x${ctx.comboCount} kombo! Hem nitro doldu hem Hurda Parça koptu!`);
+      return tryEmit('combo', 14, sp, t('sys.npc.chat.combo', { n: ctx.comboCount }));
     }
     if (ctx.comboCount < 2) this.lastComboNotified = 0;
 
@@ -388,10 +393,10 @@ export class NpcAISystem {
       this.lastZoneNotified = ctx.zoneId;
       const sp = pickByRole(['doctor', 'firefighter']);
       if (ctx.zoneId === 'rocky-slopes') {
-        return tryEmit('zone_rocky', 99, sp, 'Seviye 2: Kayalık Yamaçlar! Burada hızlı Enfekte Köpekler dolaşıyor, dikkat!');
+        return tryEmit('zone_rocky', 99, sp, t('sys.npc.chat.zoneRocky'));
       }
       if (ctx.zoneId === 'horde-pass') {
-        return tryEmit('zone_pass', 99, sp, 'Seviye 3: Sürü Geçidi! Alev püskürten zombiler aracı yakabilir, hazır ol!');
+        return tryEmit('zone_pass', 99, sp, t('sys.npc.chat.zonePass'));
       }
     }
 
@@ -403,7 +408,7 @@ export class NpcAISystem {
           'conflict',
           26,
           clashing.npcId,
-          'Bu kabinde gerginlik çok yüksek kaptan! [B] Telsizden aramızı bulmazsan verimimiz düşüyor.'
+          t('sys.npc.chat.conflict')
         );
       }
     }
@@ -417,7 +422,7 @@ export class NpcAISystem {
         'bluff',
         30,
         unconfessedBluffer.npcId,
-        `Kaptan dürüst olacağım... beni alman için mesleğimde biraz abarttım (${unconfessedBluffer.actualPerkLabel}). Kusura bakma!`
+        t('sys.npc.chat.bluff', { perk: unconfessedBluffer.actualPerkLabel })
       );
     }
 
@@ -427,8 +432,17 @@ export class NpcAISystem {
   getLiveStatusReport(npcId, ctx) {
     const prof = this.profiles.get(npcId);
     const nextTrader =
-      ctx.nextTraderDist !== null ? `En yakın Hurdacı Kaya tezgâhı ${ctx.nextTraderDist}m ileride.` : 'Kaya\'nın tüm tezgâhlarını geçtik.';
-    return `${prof.shortName} (${prof.role}) rapor veriyor: Tahliye Tepesi ${ctx.distToGoal}m, sürü ${ctx.hordeGap}m arkada. Gövde %${ctx.hullPct}, batarya %${ctx.batteryPct}, canın %${ctx.health}. ${nextTrader}`;
+      ctx.nextTraderDist !== null ? t('sys.npc.report.nextTrader', { d: ctx.nextTraderDist }) : t('sys.npc.report.noTrader');
+    return t('sys.npc.report.text', {
+      name: prof.shortName,
+      role: prof.role,
+      goal: ctx.distToGoal,
+      horde: ctx.hordeGap,
+      hull: ctx.hullPct,
+      battery: ctx.batteryPct,
+      health: ctx.health,
+      trader: nextTrader,
+    });
   }
 
   getCrewChatMenu(npcId, ctx, activeSubmenu = null) {
@@ -438,24 +452,24 @@ export class NpcAISystem {
 
     if (activeSubmenu === 'story') {
       return {
-        prompt: `Ben ${prof.name}. (${prof.temperamentLabel} karakter) Bu vadiden sağ çıkacağımıza inanıyor musun?`,
+        prompt: t('sys.npc.menu.storyPrompt', { name: prof.name, trait: prof.temperamentLabel }),
         options: [
           {
             id: 'branch:encourage',
-            label: '“Birbirimize güvenirsek bu vadiden hep birlikte çıkarız.”',
-            badge: 'MORAL',
+            label: t('sys.npc.menu.encourage'),
+            badge: t('sys.npc.menu.encourageBadge'),
             tone: 'good',
           },
           {
             id: 'branch:realistic',
-            label: '“Enfekte ve yalancılar her yerde, gözümüzü açık tutmalıyız.”',
-            badge: 'TEMKİN',
+            label: t('sys.npc.menu.realistic'),
+            badge: t('sys.npc.menu.realisticBadge'),
             tone: 'warn',
           },
           {
             id: 'branch:joke',
-            label: '“En azından yürümek yerine pickup\'ta gidiyoruz, fena mı?”',
-            badge: 'ESPRİ',
+            label: t('sys.npc.menu.joke'),
+            badge: t('sys.npc.menu.jokeBadge'),
             tone: 'good',
           },
         ],
@@ -465,16 +479,16 @@ export class NpcAISystem {
     const opts = [
       {
         id: 'status',
-        label: '“Yol, araç ve sürü durumu nasıl?”',
-        sub: 'Canlı NPC yapay zeka durum raporu',
-        badge: 'RAPOR',
+        label: t('sys.npc.menu.status'),
+        sub: t('sys.npc.menu.statusSub'),
+        badge: t('sys.npc.menu.statusBadge'),
         tone: 'good',
       },
       {
         id: 'story',
-        label: st.talkedStory ? '“Tekrar sohbet edelim”' : '“Kendinden ve bu yolculuktan bahset”',
-        sub: 'Seçenekli sohbet · Güven & Moral etkiler',
-        badge: 'SOHBET',
+        label: st.talkedStory ? t('sys.npc.menu.storyAgain') : t('sys.npc.menu.storyFirst'),
+        sub: t('sys.npc.menu.storySub'),
+        badge: t('sys.npc.menu.storyBadge'),
         tone: 'warn',
       },
     ];
@@ -482,17 +496,17 @@ export class NpcAISystem {
     if (st.hasConflict || this.hasActiveConflict()) {
       opts.push({
         id: 'resolve_conflict',
-        label: '“Aradaki gerginliği bitirin, hepimiz aynı gemideyiz!”',
-        sub: 'Ekip çatışmasını çözer ve tam pasif buff verimini geri getirir',
-        badge: 'ARABUL',
+        label: t('sys.npc.menu.resolve'),
+        sub: t('sys.npc.menu.resolveSub'),
+        badge: t('sys.npc.menu.resolveBadge'),
         tone: 'warn',
       });
     } else {
       opts.push({
         id: 'banter',
-        label: '“Ekipteki diğerleri hakkında ne düşünüyorsun?”',
-        sub: 'Araçtaki diğer NPC\'lere göre dinamik yorum',
-        badge: 'EKİP',
+        label: t('sys.npc.menu.banter'),
+        sub: t('sys.npc.menu.banterSub'),
+        badge: t('sys.npc.menu.banterBadge'),
         tone: 'good',
       });
     }
@@ -500,8 +514,8 @@ export class NpcAISystem {
     opts.push({
       id: 'support',
       label: prof.supportLabel,
-      sub: st.specialUsed ? 'Bu koşuda zaten kullanıldı' : prof.supportDesc,
-      badge: st.specialUsed ? 'KULLANILDI' : 'DESTEK',
+      sub: st.specialUsed ? t('sys.npc.menu.supportUsedSub') : prof.supportDesc,
+      badge: st.specialUsed ? t('sys.npc.menu.supportUsedBadge') : t('sys.npc.menu.supportBadge'),
       tone: 'good',
       disabled: st.specialUsed,
     });
@@ -509,13 +523,9 @@ export class NpcAISystem {
     // Şüpheli / Öksüren Yolcuyu Araçtan Atma (Müdahale Şansı!)
     opts.push({
       id: 'eject_suspect',
-      label: st.infectionWarned
-        ? `“Öksürüyorsun — ENFEKTESİN! Hemen araçtan in!”`
-        : `“Senden şüpheleniyorum — Araçtan İndir”`,
-      sub: st.infectionWarned
-        ? 'ACİL MÜDAHALE: Temiz ekibi öldürmeden önce araçtan at! (Gerçekten enfekteyse +10 İtibar)'
-        : 'Enfekteyse ekibi kurtarırsın (+10 İtibar); temizse -12 İtibar kaybedersin!',
-      badge: st.infectionWarned ? 'ACİL AT!' : 'AT / KOV',
+      label: st.infectionWarned ? t('sys.npc.menu.ejectWarned') : t('sys.npc.menu.eject'),
+      sub: st.infectionWarned ? t('sys.npc.menu.ejectWarnedSub') : t('sys.npc.menu.ejectSub'),
+      badge: st.infectionWarned ? t('sys.npc.menu.ejectWarnedBadge') : t('sys.npc.menu.ejectBadge'),
       tone: 'bad',
     });
 
@@ -532,7 +542,7 @@ export class NpcAISystem {
     }
     if (actionId === 'story') {
       return {
-        reply: `Ben ${prof.name}, ${prof.temperamentLabel} biriyim. Sürü arkamızda ama senin direksiyonuna güvendim. Sen ne diyorsun?`,
+        reply: t('sys.npc.reply.story', { name: prof.name, trait: prof.temperamentLabel }),
         submenu: 'story',
         effect: null,
         voicePitch: prof.voicePitch,
@@ -547,10 +557,10 @@ export class NpcAISystem {
       st.mood = br === 'encourage' ? 'heyecanli' : br === 'realistic' ? 'tetikte' : 'sakin';
       const reply =
         br === 'encourage'
-          ? 'Bu sözler ekibe ilaç gibi geldi kaptan! Sonuna kadar arkandayım.'
+          ? t('sys.npc.reply.encourage')
           : br === 'realistic'
-            ? 'Doğru diyorsun, özellikle sığınaktakilere soru sormadan kapıyı açmamak lazım.'
-            : 'Haha! Gerçekten de zombilerden yaya kaçmaktan bin kat iyidir!';
+            ? t('sys.npc.reply.realistic')
+            : t('sys.npc.reply.joke');
       return { reply, submenu: null, effect: null, voicePitch: prof.voicePitch };
     }
     if (actionId === 'resolve_conflict') {
@@ -560,7 +570,7 @@ export class NpcAISystem {
         s.trust = Math.min(100, s.trust + 10);
       }
       return {
-        reply: 'Haklısın kaptan, şu an kavga sırası değil. Barıştık — pasif yeteneklerimizi tam güçle kullanıyoruz!',
+        reply: t('sys.npc.reply.resolve'),
         submenu: null,
         effect: { clearConflict: true },
         voicePitch: prof.voicePitch,
@@ -570,10 +580,10 @@ export class NpcAISystem {
       const others = (ctx.passengers || []).filter((p) => p.npcId !== npcId);
       const reply =
         others.length > 0
-          ? `${others[0].firstName || others[0].name} ile fena ekip olmadık! Yeter ki yeni alacağımız kişi enfekte çıkmasın.`
+          ? t('sys.npc.reply.banterOther', { name: others[0].firstName || others[0].name })
           : CHECKPOINT_RESTRICTIONS_ENABLED
-            ? 'Şimdilik ikimiziz kaptan, checkpointleri aşmak için yoldan temiz ekip arkadaşları bulalım!'
-            : 'Şimdilik ikimiziz kaptan, yoldan güvenilir ekip arkadaşları bulursak elimiz daha da güçlenir!';
+            ? t('sys.npc.reply.banterAloneCp')
+            : t('sys.npc.reply.banterAlone');
       return { reply, submenu: null, effect: null, voicePitch: prof.voicePitch };
     }
     if (actionId === 'support' && !st.specialUsed) {
@@ -585,8 +595,8 @@ export class NpcAISystem {
     if (actionId === 'eject_suspect') {
       return {
         reply: prof.isInfected
-          ? 'Lanet olsun... anladın demek!! Sana gösteririm!'
-          : 'Ne?! Ben temizim kaptan, beni burada bırakıp büyük hata yapıyorsun!',
+          ? t('sys.npc.reply.ejectInfected')
+          : t('sys.npc.reply.ejectClean'),
         submenu: null,
         effect: { ejectPassengerId: npcId },
         voicePitch: prof.voicePitch,
@@ -600,24 +610,24 @@ export class NpcAISystem {
   // =========================================================================
 
   getTraderShout(outpost, ctx) {
-    if (ctx.vehicleOnFire) return 'ARACIN YANIYOR EVLAT! ÖNCE SÖNDÜR, SONRA ZIRH TAKALIM!';
-    if (ctx.hullPct < 45) return 'KAPORTAN DAĞILIYOR EVLAT, UĞRA DA ZIRH TAKAYIM!';
-    if (ctx.inventory.parts >= 4) return 'CEBİN HURDA DOLU! GEL DE ARACI CANAVARA ÇEVİRELİM!';
+    if (ctx.vehicleOnFire) return t('sys.trader.shout.fire');
+    if (ctx.hullPct < 45) return t('sys.trader.shout.hull');
+    if (ctx.inventory.parts >= 4) return t('sys.trader.shout.rich');
     return outpost.cfg.defaultShout;
   }
 
   getTraderGreeting(outpost, ctx) {
     const hasMech = (ctx.passengers || []).some((p) => p.actualRoleId === 'mechanic');
     if (outpost.index === 1 && !outpost.visited) {
-      return '“Kestirme keçi yolundan senden önce geldim evlat! Kayalık Yamaçlar\'da enfekte köpekler var — tezgâhtan sağlam parça al!”';
+      return t('sys.trader.greet.rocky');
     }
     if (outpost.index === 2 && !outpost.visited) {
-      return '“Sürü Geçidi son durağına hoş geldin! İleride alev püskürten zombiler kol geziyor, cebindeki hurdaları araca bas!”';
+      return t('sys.trader.greet.pass');
     }
     if (hasMech) {
-      return '“Vay, araçta usta bir tamirci var! Meslektaşıma hürmet ederim — pazarlıkta güzellik yaparım!”';
+      return t('sys.trader.greet.mech');
     }
-    return `“Hoş geldin kaptan! ${outpost.cfg.label}'nda taze parçalar var. Malzemeni çıkar, konuşup takas edelim!”`;
+    return t('sys.trader.greet.default', { label: outpost.cfg.label });
   }
 
   getTraderChatOptions(outpost, ctx) {
@@ -626,37 +636,35 @@ export class NpcAISystem {
     return [
       {
         id: 'haggle',
-        label: hasMech
-          ? '“Ekibimde tamirci var, usta indirimi yapmaz mısın?”'
-          : '“Fiyatlar biraz sert Kaya usta, bir indirim koparalım?”',
+        label: hasMech ? t('sys.trader.opt.haggleMech') : t('sys.trader.opt.haggle'),
         sub: alreadyHaggled
-          ? 'Bu tezgâhta pazarlık yapıldı'
+          ? t('sys.trader.opt.haggleDoneSub')
           : this.traderState.discountAvailable
-            ? 'Aktif -1 Hurda indirimin var!'
-            : 'Başarılı olursa sonraki geliştirmede -1 Hurda Parça',
-        badge: alreadyHaggled ? 'BİTTİ' : 'PAZARLIK',
+            ? t('sys.trader.opt.haggleActiveSub')
+            : t('sys.trader.opt.haggleSub'),
+        badge: alreadyHaggled ? t('sys.trader.opt.haggleDoneBadge') : t('sys.trader.opt.haggleBadge'),
         tone: 'warn',
         disabled: alreadyHaggled || this.traderState.discountAvailable,
       },
       {
         id: 'intel',
-        label: '“İlerideki seviye ve tehlikeler ne durumda?”',
-        sub: `${outpost.cfg.zoneHint} için canlı istihbarat`,
-        badge: 'BİLGİ',
+        label: t('sys.trader.opt.intel'),
+        sub: t('sys.trader.opt.intelSub', { zone: outpost.cfg.zoneHint }),
+        badge: t('sys.trader.opt.intelBadge'),
         tone: 'good',
       },
       {
         id: 'tips',
-        label: '“Hurda Parça ve İtibar en hızlı nasıl kazanılır?”',
-        sub: 'Ekonomi & itibar tüyoları',
-        badge: 'TÜYO',
+        label: t('sys.trader.opt.tips'),
+        sub: t('sys.trader.opt.tipsSub'),
+        badge: t('sys.trader.opt.tipsBadge'),
         tone: 'good',
       },
       {
         id: 'crew_comment',
-        label: '“Aracım ve ekibim hakkında ne diyorsun?”',
-        sub: 'Hurdacı Kaya\'nın canlı değerlendirmesi',
-        badge: 'YORUM',
+        label: t('sys.trader.opt.crew'),
+        sub: t('sys.trader.opt.crewSub'),
+        badge: t('sys.trader.opt.crewBadge'),
         tone: 'good',
       },
     ];
@@ -673,15 +681,15 @@ export class NpcAISystem {
         this.traderState.mood = 'heyecanli';
         return {
           reply: hasMech
-            ? '“Tamirci dostun hatırına sonraki parça alımında -1 Hurda Parça benden! Hayırlı olsun!”'
-            : `“Vadide itibarın sağlam kaptan (İtibar ${ctx.reputation}). Sonraki geliştirmede -1 Hurda Parça indirimin hazır!”`,
+            ? t('sys.trader.reply.haggleMech')
+            : t('sys.trader.reply.haggleRep', { rep: ctx.reputation }),
           discountGranted: true,
           voicePitch,
         };
       }
       this.traderState.mood = 'tetikte';
       return {
-        reply: '“Kusura bakma evlat! İtibarını 68+ yap ya da ekibe bir Tamirci al, sonraki tezgâhta indirim konuşalım.”',
+        reply: t('sys.trader.reply.haggleFail'),
         discountGranted: false,
         voicePitch,
       };
@@ -691,30 +699,30 @@ export class NpcAISystem {
       if (outpost.index === 0) {
         return {
           reply: CHECKPOINT_RESTRICTIONS_ENABLED
-            ? '“410m noktasında 1. Checkpoint bariyeri var — en az 1 temiz NPC almadan açılmaz! Ardından kalkık nehir köprüsü ve Enfekte Köpekler başlayacak.”'
-            : '“410m noktasında 1. Checkpoint açık durumda! Geçtikten sonra kalkık nehir köprüsü ve Enfekte Köpekler başlayacak, dikkatli ol.”',
+            ? t('sys.trader.reply.intel0Locked')
+            : t('sys.trader.reply.intel0'),
           voicePitch,
         };
       }
       if (outpost.index === 1) {
         return {
           reply: CHECKPOINT_RESTRICTIONS_ENABLED
-            ? '“810m noktasındaki 2. Checkpoint için en az 2 temiz NPC şart! Sonrasında Sürü Geçidi\'nde Alev Püskürten zombiler çıkacak — İtfaiyeci bulursan hemen al!”'
-            : '“810m noktasındaki 2. Checkpoint açık! Sonrasında Sürü Geçidi\'nde Alev Püskürten zombiler çıkacak — İtfaiyeci bulursan hemen al!”',
+            ? t('sys.trader.reply.intel1Locked')
+            : t('sys.trader.reply.intel1'),
           voicePitch,
         };
       }
       return {
         reply: CHECKPOINT_RESTRICTIONS_ENABLED
-          ? '“Tahliye Tepesi hemen ileride! Final kapısı en az 3 temiz NPC olmadan açılmıyor. Sığınaktakilere soru sormadan sakın içeri alma, enfekte çıkabilirler!”'
-          : '“Tahliye Tepesi hemen ileride, üs kapısı açık! Yine de sığınaktakilere soru sormadan içeri alma, enfekte çıkabilirler!”',
+          ? t('sys.trader.reply.intel2Locked')
+          : t('sys.trader.reply.intel2'),
         voicePitch,
       };
     }
 
     if (actionId === 'tips') {
       return {
-        reply: '“Kamplardaki turuncu dişli sandıklardan, x3 zombi kombolarından ve ağır/köpek/alev zombilerinden Hurda Parça düşer. Enfekteleri deşifre edip devirmek ve temiz insan kurtarmak da itibarını hızla yükseltir!”',
+        reply: t('sys.trader.reply.tips'),
         voicePitch,
       };
     }
@@ -722,7 +730,12 @@ export class NpcAISystem {
     const upCount = ctx.ownedUpgradeCount || 0;
     const cleanCount = (ctx.passengers || []).filter((p) => !p.isInfected).length;
     return {
-      reply: `“${ctx.vehicleName} üzerinde ${upCount} geliştirme, içeride ${cleanCount} temiz yolcu görünüyor. ${cleanCount < 3 ? 'Final kapısı için temiz ekip toplamaya devam et!' : 'Final kapısı kotasını doldurmuşsun, tebrikler!' }”`,
+      reply: t('sys.trader.reply.crew', {
+        vehicle: ctx.vehicleName,
+        up: upCount,
+        clean: cleanCount,
+        verdict: cleanCount < 3 ? t('sys.trader.reply.crewLow') : t('sys.trader.reply.crewOk'),
+      }),
       voicePitch,
     };
   }

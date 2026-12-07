@@ -9,6 +9,10 @@ Araç bozulursa yaya devam edersin: şişe at, taunt ile dikkat çek, ateş çem
 Bu repo, dersin ana deposunun ([erselaktas/Escape-Game--Educational-Lab](https://github.com/erselaktas/Escape-Game--Educational-Lab))
 bir **fork**'udur. Ekibimiz oyunun güncel halini burada geliştirir; ana depoya hiçbir değişiklik gönderilmez.
 
+**Ana depodaki sürümle farkları ekran görüntüleriyle görmek için:** [docs/karsilastirma.md](docs/karsilastirma.md)
+
+![Ana menü: hocanın sürümü ve 1.1.0](docs/karsilastirma/1-ana-menu.jpg)
+
 ## Özellikler
 
 - **4 bölüm:**

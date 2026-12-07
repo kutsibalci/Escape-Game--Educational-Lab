@@ -1102,6 +1102,34 @@ class VadiKacisiGame {
     document.querySelectorAll('#lp-set-lang button').forEach((btn) => {
       btn.addEventListener('click', () => this._applyLanguage(btn.dataset.lang, true));
     });
+    // Kayıt yedekleme (Faz 6.2): içe aktarma iki adımlı onay ister
+    document.getElementById('lp-save-export')?.addEventListener('click', () => this._exportSave());
+    const importBtn = document.getElementById('lp-save-import');
+    const importFile = document.getElementById('lp-save-file');
+    importBtn?.addEventListener('click', () => {
+      if (!this._confirmImport) {
+        this._confirmImport = true;
+        importBtn.textContent = t('save.importConfirm');
+        importBtn.classList.add('is-warn');
+        clearTimeout(this._confirmImportT);
+        this._confirmImportT = setTimeout(() => {
+          this._confirmImport = false;
+          importBtn.textContent = t('save.import');
+          importBtn.classList.remove('is-warn');
+        }, 4000);
+        return;
+      }
+      this._confirmImport = false;
+      clearTimeout(this._confirmImportT);
+      importBtn.textContent = t('save.import');
+      importBtn.classList.remove('is-warn');
+      importFile?.click();
+    });
+    importFile?.addEventListener('change', () => {
+      const f = importFile.files?.[0];
+      importFile.value = '';
+      this._importSave(f);
+    });
     // Hakkında paneli ve masaüstü sürümde oyundan çıkış (Faz 4.12)
     document.getElementById('lp-btn-about')?.addEventListener('click', () => {
       window.LastPulseUI?.setMenuPanel?.('about');
@@ -1137,6 +1165,7 @@ class VadiKacisiGame {
       ['#lp-set-uiscale', 'scale', (v) => ({ uiScale: Number(v) })],
       ['#lp-set-color', 'color', (v) => ({ colorMode: v })],
       ['#lp-set-touch', 'touch', (v) => ({ touch: v })],
+      ['#lp-set-fps', 'fps', (v) => ({ showFps: v === '1' })],
     ];
     for (const [sel, key, toPatch] of a11yGroups) {
       document.querySelectorAll(`${sel} button`).forEach((btn) => {
@@ -4658,7 +4687,15 @@ class VadiKacisiGame {
     mark('#lp-set-uiscale', 'scale', String(a.uiScale));
     mark('#lp-set-color', 'color', a.colorMode);
     mark('#lp-set-touch', 'touch', a.touch);
+    mark('#lp-set-fps', 'fps', a.showFps ? '1' : '0');
     this.touch?.setMode(a.touch);
+    // FPS göstergesi (Faz 6.2)
+    this._fpsEl = this._fpsEl || document.getElementById('lp-fps');
+    if (this._fpsEl) {
+      this._fpsEl.hidden = !a.showFps;
+      this._fpsFrames = 0;
+      this._fpsT0 = 0;
+    }
   }
 
   /**
@@ -9434,8 +9471,56 @@ class VadiKacisiGame {
     this._updateWorldPrompts();
   }
 
+  /** Yarım saniyede bir ortalama kare hızını yazar (Faz 6.2). */
+  _tickFps() {
+    const now = performance.now();
+    this._fpsFrames += 1;
+    if (!this._fpsT0) this._fpsT0 = now;
+    const span = now - this._fpsT0;
+    if (span < 500) return;
+    const fps = Math.round((this._fpsFrames * 1000) / span);
+    this._fpsEl.textContent = `${fps} FPS`;
+    this._fpsEl.classList.toggle('is-low', fps < 30);
+    this._fpsFrames = 0;
+    this._fpsT0 = now;
+  }
+
+  /** Kaydı JSON dosyası olarak indirir (Faz 6.2). */
+  _exportSave() {
+    const blob = new Blob([this.saveManager.exportJson()], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `last-pulse-kayit-${dateKey()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    this.showToast(t('save.exported'));
+  }
+
+  /** Seçilen JSON dosyasını kayıt olarak yükler; başarılıysa oyunu yeniden açar. */
+  async _importSave(file) {
+    if (!file) return;
+    let text = '';
+    try {
+      text = await file.text();
+    } catch {
+      this.showToast(t('save.importFail.parse'));
+      return;
+    }
+    const res = this.saveManager.importJson(text);
+    if (!res.ok) {
+      this.showToast(t(`save.importFail.${res.reason}`));
+      return;
+    }
+    this.showToast(t('save.imported'));
+    setTimeout(() => window.location.reload(), 900);
+  }
+
   _loop() {
     requestAnimationFrame(this._boundLoop);
+    if (this._fpsEl && !this._fpsEl.hidden) this._tickFps();
     let dt = Math.min(0.05, this.clock.getDelta());
     // Sert çarpmada çok kısa "hitstop": dünya bir an neredeyse durur (Faz 4.11)
     if (this._hitstopT > 0) {

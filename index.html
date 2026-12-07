@@ -125,6 +125,7 @@
     <!-- Opening Cartoon Cinematic Overlay -->
     <!-- Ekran geçişi kararması ve çarpma parlaması (Faz 4.11) -->
     <div id="lp-fade" class="lp-fade" aria-hidden="true"></div>
+    <div id="lp-fps" class="lp-fps" aria-hidden="true" hidden></div>
     <div id="lp-hit-flash" class="lp-hit-flash" aria-hidden="true"></div>
     <div id="intro-overlay" class="intro-overlay hidden">
       <div id="intro-notes-layer" class="intro-fx-layer"></div>
@@ -1174,6 +1175,21 @@
                 <span data-i18n="tut.setting">İlk Oyun Öğreticisi</span>
                 <div class="lp-seg" id="lp-set-tutorial">
                   <button type="button" id="lp-tutorial-replay" data-i18n="tut.replay">TEKRAR GÖSTER</button>
+                </div>
+              </div>
+              <div class="lp-row">
+                <span data-i18n="set.fps">FPS Göstergesi</span>
+                <div class="lp-seg" id="lp-set-fps">
+                  <button type="button" data-fps="0" class="is-on" data-i18n="a11y.off">KAPALI</button>
+                  <button type="button" data-fps="1" data-i18n="a11y.on">AÇIK</button>
+                </div>
+              </div>
+              <div class="lp-row">
+                <span data-i18n="save.head" data-i18n-attr="title:save.hint" title="İlerlemeni dosyaya yedekle ya da başka bir bilgisayara taşı">Kayıt Dosyası</span>
+                <div class="lp-seg" id="lp-set-save">
+                  <button type="button" id="lp-save-export" data-i18n="save.export">DIŞA AKTAR</button>
+                  <button type="button" id="lp-save-import" data-i18n="save.import">İÇE AKTAR</button>
+                  <input type="file" id="lp-save-file" accept="application/json,.json" hidden>
                 </div>
               </div>
               <h3 class="lp-set-subhead" data-i18n="a11y.head">ERİŞİLEBİLİRLİK</h3>

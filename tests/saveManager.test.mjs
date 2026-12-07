@@ -65,3 +65,59 @@ test('depolama hata verse de oyun çökmez', () => {
   assert.ok(sm.state);
   assert.doesNotThrow(() => sm.save());
 });
+
+test('dışa aktarılan kayıt geri içe aktarılabilir (Faz 6.2)', () => {
+  const st = installStorage();
+  const sm = new SaveManager();
+  sm.recordStars('level_1', 3);
+  sm.save();
+  const json = sm.exportJson();
+  installStorage();
+  const other = new SaveManager();
+  assert.equal(other.getTotalStars(), 0);
+  assert.deepEqual(other.importJson(json), { ok: true });
+  assert.equal(other.state.bestStars.level_1, 3);
+  assert.equal(other.state.exportedAt, undefined);
+  assert.ok(st);
+});
+
+test('geçersiz içe aktarma mevcut kaydı bozmaz', () => {
+  const st = installStorage();
+  const sm = new SaveManager();
+  sm.recordStars('level_1', 2);
+  sm.save();
+  const before = st.getItem(KEY);
+  assert.deepEqual(sm.importJson('{bozuk'), { ok: false, reason: 'parse' });
+  assert.deepEqual(sm.importJson('[1,2]'), { ok: false, reason: 'invalid' });
+  assert.deepEqual(sm.importJson('{"a":1}'), { ok: false, reason: 'invalid' });
+  assert.deepEqual(sm.importJson(JSON.stringify({ version: SAVE_VERSION + 1 })), { ok: false, reason: 'newer' });
+  assert.equal(st.getItem(KEY), before);
+});
+
+test('başarılı içe aktarmada önceki kayıt yedeklenir', () => {
+  const st = installStorage();
+  const sm = new SaveManager();
+  const before = JSON.stringify(sm.state);
+  assert.equal(sm.importJson(JSON.stringify({ version: 1 })).ok, true);
+  assert.equal(st.getItem(BACKUP), before);
+});
+
+test('ilk açılışta dil sistem diline göre seçilir', async () => {
+  const { detectBrowserLanguage } = await import('../src/systems/saveManager.js');
+  const orig = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const setNav = (languages, language) =>
+    Object.defineProperty(globalThis, 'navigator', { value: { languages, language }, configurable: true });
+  try {
+    setNav(['tr-TR', 'en-US'], 'tr-TR');
+    assert.equal(detectBrowserLanguage(), 'tr');
+    setNav(['de-DE'], 'de-DE');
+    assert.equal(detectBrowserLanguage(), 'en');
+    setNav([], undefined);
+    assert.equal(detectBrowserLanguage(), 'tr');
+    setNav(['en-GB'], 'en-GB');
+    installStorage();
+    assert.equal(new SaveManager().state.language, 'en');
+  } finally {
+    if (orig) Object.defineProperty(globalThis, 'navigator', orig);
+  }
+});

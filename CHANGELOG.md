@@ -3,6 +3,23 @@
 Başlangıç noktası: ana deponun `6c34f47` commit'i (Electron sarmalayıcısı eklenen sürüm).
 Her faz bu fork'ta ayrı bir PR olarak açıldı; ayrıntılar PR açıklamalarında.
 
+## 1.1.0 — 2026-12-07
+
+Cila ve içerik sürümü. Oyunun artık bir sonu, toplanacak bir hikâyesi ve otomatik testleri var.
+
+### Faz 6 · Cila ve içerik
+- **6.1 Kalite (#20):**
+  - 39 birim testi (`npm test`, ek bağımlılık yok): yıldızlar, yan görevler, kayıt, günlük meydan okuma, sözlük, başarımlar, telsiz kayıtları.
+  - GitHub Actions CI: her push'ta test, sözlük kontrolü ve derleme.
+  - Beklenmeyen hata ekranı: sefer duraklatılır, "devam et / yeniden yükle" seçeneği sunulur.
+- **6.2 Ayarlar (#21):** FPS göstergesi; kaydı JSON dosyasına dışa aktarma ve içe aktarma; ilk açılışta dil sistem diline göre seçilir.
+- **6.3 Sonuç ekranı (#22):** kırılan kişisel rekorlar için rozet (süre, zombi, itibar); yenilgide ölüm sebebine göre ipucu, 3. yenilgide KOLAY önerisi.
+- **6.4 Final (#23):**
+  - Bölüm 4 ilk kez bitince kapanış hikâyesi ve jenerik; HAKKINDA'dan yeniden izlenebilir.
+  - Yeni KABUS zorluğu (Bölüm 4 bitince açılır) ve Kabus Avcısı başarımı.
+- **6.5 Telsiz arşivi (#24):** her bölümde 2 gizli telsiz kaydı (toplam 8), BAŞARIMLAR panelinde okunur; Arşivci başarımı (toplam 26).
+- **6.6 Yardımcılar (#25):** telsize yaklaşınca yön bildiren sinyal; oyun yavaşsa grafik ayarı önerisi.
+
 ## 1.0.0 — 2026-12-07
 
 İlk tam sürüm. Oyun, Türkçe ve İngilizce olarak baştan sona oynanabilir. Klavye-fare, gamepad ve dokunmatik ekranla oynanabilir.

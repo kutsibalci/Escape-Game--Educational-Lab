@@ -85,15 +85,33 @@ export function createDefaultSaveState() {
     selectedLevelId: LEVELS[0]?.id ?? 'level_1',
     rescuedRoster: [],
     lastRun: null,
-    stats: {
-      totalRuns: 0,
-      totalExtractions: 0,
-      totalCompletions: 0,
-      totalRescued: 0,
-      bestReputation: 50,
-    },
+    stats: createDefaultStats(),
+    // Başarımlar (Faz 4.4): { [id]: açılma zamanı (ms) }
+    achievements: {},
+    // Bölüm başına en hızlı bitiriş süresi (sn)
+    bestTimes: {},
   };
 }
+
+function createDefaultStats() {
+  return {
+    totalRuns: 0,
+    totalExtractions: 0,
+    totalCompletions: 0,
+    totalRescued: 0,
+    bestReputation: 50,
+    // Faz 4.4 ile eklenenler
+    totalDeaths: 0,
+    zombiesDowned: 0,
+    bestRunZombies: 0,
+    distanceM: 0,
+    pickups: 0,
+    nitroUses: 0,
+    playTimeSec: 0,
+  };
+}
+
+const nonNeg = (v) => Math.max(0, Math.floor(Number(v) || 0));
 
 function sanitizeSaveState(raw) {
   const base = createDefaultSaveState();
@@ -188,13 +206,20 @@ function sanitizeSaveState(raw) {
   }
 
   if (raw.stats && typeof raw.stats === 'object') {
-    base.stats = {
-      totalRuns: Math.max(0, Math.floor(Number(raw.stats.totalRuns) || 0)),
-      totalExtractions: Math.max(0, Math.floor(Number(raw.stats.totalExtractions) || 0)),
-      totalCompletions: Math.max(0, Math.floor(Number(raw.stats.totalCompletions) || 0)),
-      totalRescued: Math.max(0, Math.floor(Number(raw.stats.totalRescued) || 0)),
-      bestReputation: Math.max(0, Math.floor(Number(raw.stats.bestReputation) || 50)),
-    };
+    for (const key of Object.keys(base.stats)) {
+      if (raw.stats[key] !== undefined) base.stats[key] = nonNeg(raw.stats[key]);
+    }
+    if (raw.stats.bestReputation === undefined) base.stats.bestReputation = 50;
+  }
+  if (raw.achievements && typeof raw.achievements === 'object') {
+    for (const [id, ts] of Object.entries(raw.achievements)) {
+      if (typeof id === 'string' && Number(ts) > 0) base.achievements[id] = Number(ts);
+    }
+  }
+  if (raw.bestTimes && typeof raw.bestTimes === 'object') {
+    for (const [id, sec] of Object.entries(raw.bestTimes)) {
+      if (Number(sec) > 0) base.bestTimes[id] = Math.round(Number(sec));
+    }
   }
 
   return base;
@@ -340,6 +365,36 @@ export class SaveManager {
     this.state.accessibility = sanitizeAccessibility({ ...this.state.accessibility, ...patch });
     this.save();
     return this.state.accessibility;
+  }
+
+  /**
+   * Bir seferin (ya da kontrol noktasına kadarki parçasının) sayaçlarını ömür boyu
+   * istatistiklere ekler. Kaydetmez; ardından commitRunOutcome çağrılır.
+   */
+  addRunStats(run = {}) {
+    const s = this.state.stats;
+    s.zombiesDowned += nonNeg(run.zombies);
+    s.bestRunZombies = Math.max(s.bestRunZombies, nonNeg(run.zombiesTotal ?? run.zombies));
+    s.distanceM += nonNeg(run.distance);
+    s.pickups += nonNeg(run.pickups);
+    s.nitroUses += nonNeg(run.nitroUses);
+    s.playTimeSec += nonNeg(run.time);
+    if (run.outcome === 'failed') s.totalDeaths += 1;
+    if (run.outcome === 'completed' && run.levelId && run.totalTime > 0) {
+      const prev = this.state.bestTimes[run.levelId];
+      const sec = Math.round(run.totalTime);
+      if (!prev || sec < prev) this.state.bestTimes[run.levelId] = sec;
+    }
+  }
+
+  /** Başarımları açık olarak işaretler; yeni açılanları döner. */
+  unlockAchievements(ids = []) {
+    const fresh = ids.filter((id) => !this.state.achievements[id]);
+    if (!fresh.length) return fresh;
+    const now = Date.now();
+    for (const id of fresh) this.state.achievements[id] = now;
+    this.save();
+    return fresh;
   }
 
   setTutorialDone(done) {

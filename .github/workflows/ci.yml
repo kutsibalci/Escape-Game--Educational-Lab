@@ -1,0 +1,23 @@
+# Her push ve PR'da: birim testleri, dil sözlüğü kontrolü ve üretim derlemesi (Faz 6.1)
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      # Electron ikili dosyası yalnızca paketleme için gerekli; CI'da indirme
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run i18n:check
+      - run: npm run build

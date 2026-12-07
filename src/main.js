@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { t, setLanguage, getLanguage } from './i18n/index.js';
+import { installErrorOverlay } from './ui/errorOverlay.js';
 // public/ui/lp-ui.js (modül değil) telsiz ve yükleme ipuçlarını bu kancayla çevirir
 window.__lpT = t;
 import { Tutorial } from './systems/tutorial.js';
@@ -9518,7 +9519,11 @@ class VadiKacisiGame {
   }
 }
 
+// Beklenmeyen hata olursa sefer duraklatılır ve oyuncuya bilgi verilir (Faz 6.1)
+let gameRef = null;
+installErrorOverlay(() => gameRef?._autoPause?.());
 const game = new VadiKacisiGame();
+gameRef = game;
 if (import.meta.env.DEV) {
   window.__vadiGame = game;
   // Performans ölçümü (konsolda: await __lpBench())

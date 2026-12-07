@@ -291,4 +291,9 @@ export default {
   'ach.side_20.desc': 'Complete 20 side objectives.',
   'ach.snow_escape.name': 'Snow Runner',
   'ach.snow_escape.desc': 'Complete the snowy Level 4.',
+  'err.title': "Something went wrong",
+  'err.body': "The game hit an unexpected error. Your progress is saved; you can try to continue or reload the game.",
+  'err.details': "Technical details",
+  'err.continue': "CONTINUE",
+  'err.reload': "RELOAD",
 };

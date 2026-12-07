@@ -3,6 +3,7 @@ import { t, setLanguage, getLanguage } from './i18n/index.js';
 import { installErrorOverlay } from './ui/errorOverlay.js';
 import { showEpilogue, isEpilogueOpen } from './ui/epilogue.js';
 import { RADIO_LOGS, getRadioLogsForLevel } from './data/radioLogs.js';
+const RADIO_SIGNAL_RADIUS = 60;
 // public/ui/lp-ui.js (modül değil) telsiz ve yükleme ipuçlarını bu kancayla çevirir
 window.__lpT = t;
 import { Tutorial } from './systems/tutorial.js';
@@ -7943,6 +7944,34 @@ class VadiKacisiGame {
     this.showToast(t('log.found', { title: t(`log.${id}.title`), n, total: RADIO_LOGS.length }), 'audio');
   }
 
+  /** Yakındaki telsiz için yön bildirimi (Faz 6.6). Yol -Z yönünde ilerler. */
+  _radioSignal(p, focusPos) {
+    const dx = p.x - focusPos.x;
+    const ahead = p.z < focusPos.z - 4;
+    const sideKey = Math.abs(dx) < 3 ? 'log.dir.center' : dx > 0 ? 'log.dir.right' : 'log.dir.left';
+    const msg = t('log.signal', { side: t(sideKey), where: t(ahead ? 'log.dir.ahead' : 'log.dir.near') });
+    this.showToast(msg, 'audio');
+    this.sound.playUiHover?.();
+  }
+
+  /**
+   * Performans önerisi (Faz 6.6): seferde 10 sn boyunca ortalama kare hızı ~32'nin
+   * altında kalırsa ve grafik DÜŞÜK değilse oturumda bir kez ayar önerilir.
+   */
+  _tickPerfHint(dt) {
+    if (this._perfHinted || this.state !== 'playing' || this.graphicsQuality === 'low') {
+      this._perfT = 0;
+      return;
+    }
+    this._perfAvg = this._perfAvg ? this._perfAvg * 0.97 + dt * 0.03 : dt;
+    this._perfT = (this._perfT || 0) + dt;
+    if (this._perfT < 10) return;
+    if (this._perfAvg > 1 / 32) {
+      this._perfHinted = true;
+      this.showToast(t('perf.hint', { fps: Math.round(1 / this._perfAvg) }), 'sliders');
+    }
+  }
+
   /** BAŞARIMLAR panelindeki telsiz arşivi (Faz 6.5). */
   _renderRadioArchive() {
     const list = document.getElementById('archive-list');
@@ -9263,6 +9292,11 @@ class VadiKacisiGame {
       for (const p of this.world.pickups) {
         if (p.collected) continue;
         const dist = Math.hypot(focusPos.x - p.x, focusPos.z - p.z);
+        // Telsiz sinyali (Faz 6.6): kayda ilk kez yaklaşınca yönü söylenir
+        if (p.type === 'radio' && !p.signaled && dist < RADIO_SIGNAL_RADIUS) {
+          p.signaled = true;
+          this._radioSignal(p, focusPos);
+        }
         if (dist < lootRadius) {
           p.collected = true;
           p.mesh.visible = false;
@@ -9677,6 +9711,7 @@ class VadiKacisiGame {
     }
     this.gamepad?.poll(dt);
     this.touch?.update();
+    this._tickPerfHint(dt);
     if (this.state === 'intro' && this.introCinematic) {
       this._pauseRendered = false;
       this.introCinematic.update(dt);

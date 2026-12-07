@@ -358,4 +358,11 @@ export default {
   'log.log_8.body': "We found an immune sample; the first doses are ready. But the PULSE hasn't stopped: other signals are coming from beyond the valley. If you're hearing this, you're not alone. This isn't an end. It's a beginning.",
   'ach.archivist.name': "Archivist",
   'ach.archivist.desc': "Find every radio log.",
+  'log.signal': "Radio signal: on the {side} of the road, {where}",
+  'log.dir.left': "left side",
+  'log.dir.right': "right side",
+  'log.dir.center': "middle",
+  'log.dir.ahead': "a little ahead",
+  'log.dir.near': "very close",
+  'perf.hint': "The game is running slowly (~{fps} FPS). Try SETTINGS > Graphics: LOW.",
 };

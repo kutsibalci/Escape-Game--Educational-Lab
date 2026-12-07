@@ -1,11 +1,34 @@
 # Last Pulse — Vadi Kaçışı 2035
 
+**Sürüm 1.0.0** · Türkçe / English · Klavye-fare, gamepad ve dokunmatik
+
 Three.js ile yazılmış, low-poly bir zombi kaçış oyunu. 2035 model elektrikli pickup **KAÇIŞ-35** ile sürüden kaçıp
 **Tahliye Tepesi'ne (1160 m)** ulaşmaya, yolda saklanan insanları bulup kimi kurtaracağına karar vermeye çalışırsın.
 Araç bozulursa yaya devam edersin: şişe at, taunt ile dikkat çek, ateş çemberine sığın.
 
 Bu repo, dersin ana deposunun ([erselaktas/Escape-Game--Educational-Lab](https://github.com/erselaktas/Escape-Game--Educational-Lab))
 bir **fork**'udur. Ekibimiz oyunun güncel halini burada geliştirir; ana depoya hiçbir değişiklik gönderilmez.
+
+## Özellikler
+
+- **4 bölüm:**
+  - Çamlı Vadi Tahliyesi
+  - Kayalık Konvoy Hattı
+  - Kızıl Sürü Kuşatması
+  - Karlı Geçit: kar yağışı ve buzda kayma
+- **Ana Üs:** kulübe, garaj, araç ve yükseltmeler, üs seviyeleri ve Dr. Selin'in atölyesi.
+- **Hayatta kalanlar:** her birinin kendine özgü kişiliği var. Isırılmış olabilirler; kimi alacağına sen karar verirsin. Tüccar karakolları ve ekip telsizi de var.
+- **Yıldızlar ve yan görevler:** her bölümde 3 yıldız, her seferde 2 rastgele yan görev. Yıldızlar yeni boyaların kilidini açar.
+- **24 başarım**, ömür boyu istatistikler ve **günlük meydan okuma** (puan, seri, günlük ödül).
+- **Öğretici, erişilebilirlik ayarları ve tam İngilizce:**
+  - Erişilebilirlik: sarsıntı, hareketi azalt, arayüz boyutu, renk körü modu.
+  - İngilizce dil anında değişir.
+
+Ayrıntılı geçmiş: [`CHANGELOG.md`](CHANGELOG.md)
+
+## İndirme (Windows)
+
+Hazır kurulum dosyası fork'un **Releases** sayfasında: `Last.Pulse.Setup.1.0.0.exe` (kurulum) ya da `Last.Pulse-1.0.0-win.zip` (kurulumsuz).
 
 ## Çalıştırma
 
@@ -23,7 +46,10 @@ Masaüstü uygulaması (Electron):
 ```bash
 npm run electron   # derler ve masaüstü penceresinde açar
 npm run build:win  # Windows kurulum dosyası (release/ klasörüne)
+npm run electron:dev   # geliştirme sunucusu açıkken masaüstü penceresinde dene (Windows/macOS)
 ```
+
+Dil kontrolü: `node scripts/i18n-check.mjs` (eksik ya da tek dilde kalan anahtar varsa hata verir).
 
 ## Kontroller
 
@@ -37,12 +63,25 @@ npm run build:win  # Windows kurulum dosyası (release/ klasörüne)
 
 Tam liste oyundaki **Kontroller** panelinde.
 
+- **Gamepad (Xbox düzeni):**
+  - RT/LT gaz-fren, sol çubuk direksiyon.
+  - RB·A·X·Y yetenekler, B araca in/bin.
+  - START duraklatır.
+  - Menülerde yön tuşlarıyla gezinilir.
+- **Dokunmatik:**
+  - Sol yarıda sanal çubuk.
+  - Sağ yarıda bakış ve nişan.
+  - Sağdaki düğmelerle etkileşim, tamir ve ateş.
+  - Ayarlar > Erişilebilirlik'ten açılıp kapatılır.
+
 ## Klasör yapısı
 
 ```
 index.html            Oyunun arayüzü (Last Pulse menü, HUD, duraklatma, sonuç ekranları)
 lab.html              Atölye / test labları (harita, araç, yaya-zombi, ses)
 src/main.js           Oyunun ana sınıfı: durum makinesi, döngü, HUD
+src/i18n/             TR/EN sözlükleri (tr.js, en.js ve parts/ altındaki parçalar)
+src/data/             Bölümler, başarımlar, malzemeler, üs aşamaları
 src/config.js         Ayarlanabilir değerler (araç, oyuncu, zombi, zorluk)
 src/entities/         Araç, oyuncu, zombi sınıfları, NPC'ler, karakter modelleri
 src/systems/          Kamera, mini harita, kayıt, gece-gündüz, NPC yapay zekâsı, parçacıklar

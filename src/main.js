@@ -1105,6 +1105,8 @@ class VadiKacisiGame {
     document.getElementById('lp-btn-about')?.addEventListener('click', () => {
       window.LastPulseUI?.setMenuPanel?.('about');
     });
+    // Masaüstü derlemesi app:// kökeninden yüklenir: test laboratuvarı orada gizlenir
+    if (location.protocol === 'app:') document.getElementById('lp-btn-lab')?.classList.add('hidden');
     const btnQuit = document.getElementById('lp-btn-quit');
     if (btnQuit && /Electron/i.test(navigator.userAgent)) {
       btnQuit.classList.remove('hidden');
